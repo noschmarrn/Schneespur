@@ -10,6 +10,7 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ### Security
 
+- **Logging out clears the cached driver pages** on the device. They could contain internal notes and were kept for up to 24 hours.
 - CSV exports (jobs export and the driver data export) escape cells that a spreadsheet would run as a formula. Plain numbers, including negative ones, stay numbers.
 
 ### Changed

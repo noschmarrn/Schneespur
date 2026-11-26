@@ -6,6 +6,7 @@ import { foregroundSync } from './services/foreground-sync.js';
 import { SyncQueue } from './services/sync-queue.js';
 import { generateOwntracksQr } from './qrcode.js';
 import { formatDate, formatTime } from './format.js';
+import { installLogoutCacheClear } from './services/logout-cache.js';
 
 window.Alpine = Alpine;
 window.L = L;
@@ -27,5 +28,10 @@ if (window.location.pathname.startsWith('/driver')) {
     // the queue before init() has actually finished.
     window.foregroundSync.ready = foregroundSync.init();
 }
+
+// Auf jeder Seite, nicht nur unter /driver: ein Admin mit Fahrerrolle meldet
+// sich womöglich im Admin-Bereich ab, der Fahrer-Cache liegt aber trotzdem
+// auf dem Gerät.
+installLogoutCacheClear();
 
 Alpine.start();
