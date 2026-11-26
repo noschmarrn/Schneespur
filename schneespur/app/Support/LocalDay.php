@@ -40,10 +40,14 @@ final class LocalDay
         ];
     }
 
-    /** Heutiges lokales Datum, 00:00, in lokaler Zone. */
+    /**
+     * Heutiges lokales Datum als schlichtes Datum (00:00 in der App-Zone) —
+     * nicht in lokaler Zone: sonst verglich SeasonService/PeriodRevenue es als
+     * Zeitpunkt mit UTC-Daten und zählte z. B. im April die Saisonpauschale.
+     */
     public static function today(): Carbon
     {
-        return Carbon::now(self::zone())->startOfDay();
+        return Carbon::parse(Carbon::now(self::zone())->format('Y-m-d'));
     }
 
     public static function localDate(CarbonInterface $moment): string

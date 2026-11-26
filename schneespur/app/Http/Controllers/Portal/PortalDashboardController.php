@@ -17,7 +17,7 @@ class PortalDashboardController extends Controller
 
         $totalJobs = Job::where('customer_id', $customer->id)
             ->whereNotNull('ended_at')
-            ->whereBetween('started_at', [$season->start, $season->end])
+            ->where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))
             ->count();
 
         $isSqlite = DB::getDriverName() === 'sqlite';
@@ -28,7 +28,7 @@ class PortalDashboardController extends Controller
         $totalMinutes = (int) Job::selectRaw("{$durationExpr} as total_minutes")
             ->where('customer_id', $customer->id)
             ->whereNotNull('ended_at')
-            ->whereBetween('started_at', [$season->start, $season->end])
+            ->where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))
             ->value('total_minutes');
 
         $totalHours = app(\App\Services\Format\Formatter::class)->number($totalMinutes / 60, 1);
