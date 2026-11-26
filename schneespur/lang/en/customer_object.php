@@ -79,4 +79,5 @@ return [
     'notification_email_hint' => 'Used when recipients are set to “Object contact only” or “Customer and object contact”.',
     'notify_recipients_auto_switched' => 'Recipients set to “Customer and object contact” so this address is used.',
     'notification_email_unused' => 'Notification e-mail not used (recipients: customer only)',
+    'geocode_auto_failed' => 'Saved, but no coordinates were found for the address. Without coordinates the proof of service has no weather. Please use the map in the form.',
 ];

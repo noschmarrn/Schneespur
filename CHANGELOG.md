@@ -8,6 +8,10 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ## [Unreleased]
 
+### Added
+
+- Saving a site with an address but **without coordinates looks them up automatically**. If nothing is found, the site is still saved and a warning stays on screen. Coordinates set by hand are never replaced.
+
 ### Security
 
 - **Logging out clears the cached driver pages** on the device, from the driver view as well as from the admin menu. They could contain internal notes and were kept for up to 24 hours.

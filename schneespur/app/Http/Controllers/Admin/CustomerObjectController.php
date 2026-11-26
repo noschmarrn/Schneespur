@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\StoreCustomerObjectRequest;
 use App\Http\Requests\Admin\UpdateCustomerObjectRequest;
 use App\Models\Customer;
 use App\Models\CustomerObject;
+use App\Services\GeocodingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -41,9 +42,9 @@ class CustomerObjectController extends Controller
             return $object;
         });
 
-        return redirect()
+        return $this->withGeocodeWarning($object, redirect()
             ->route('admin.customers.objects.index', $customer)
-            ->with('success', __('customer_object.flash_created', ['name' => $object->name]));
+            ->with('success', __('customer_object.flash_created', ['name' => $object->name])));
     }
 
     public function edit(Customer $customer, CustomerObject $object): View
@@ -62,9 +63,9 @@ class CustomerObjectController extends Controller
             $object->syncPrices($request->priceRows());
         });
 
-        return redirect()
+        return $this->withGeocodeWarning($object, redirect()
             ->route('admin.customers.objects.index', $customer)
-            ->with('success', __('customer_object.flash_updated', ['name' => $object->name]));
+            ->with('success', __('customer_object.flash_updated', ['name' => $object->name])));
     }
 
     public function destroy(Customer $customer, CustomerObject $object): RedirectResponse
@@ -83,5 +84,48 @@ class CustomerObjectController extends Controller
         return redirect()
             ->route('admin.customers.objects.index', $customer)
             ->with('success', __('customer_object.flash_deleted', ['name' => $name]));
+    }
+
+    /**
+     * Ohne Koordinaten gibt es kein Wetter im Nachweis (bei Julian traf das
+     * alle zehn Objekte). Gesucht wird nur, wenn beide Werte fehlen und eine
+     * Adresse da ist — eine von Hand gesetzte Kartennadel bleibt immer, auch
+     * bei geänderter Adresse. Der Netzaufruf liegt bewußt außerhalb der
+     * Speicher-Transaktion; ein Fehlschlag verhindert das Speichern nie.
+     */
+    private function withGeocodeWarning(CustomerObject $object, RedirectResponse $redirect): RedirectResponse
+    {
+        return $this->fillMissingCoordinates($object) === false
+            ? $redirect->with('warning', __('customer_object.geocode_auto_failed'))
+            : $redirect;
+    }
+
+    /**
+     * @return bool|null null = nicht versucht, true = gefunden, false = nichts gefunden
+     */
+    private function fillMissingCoordinates(CustomerObject $object): ?bool
+    {
+        if ($object->lat !== null && $object->lon !== null) {
+            return null;
+        }
+
+        if (trim((string) $object->street) === '' && trim((string) $object->city) === '') {
+            return null;
+        }
+
+        $coordinates = app(GeocodingService::class)->resolve(
+            (string) $object->street,
+            (string) $object->zip,
+            (string) $object->city,
+            $object->state,
+        );
+
+        if ($coordinates === null) {
+            return false;
+        }
+
+        $object->update(['lat' => $coordinates['lat'], 'lon' => $coordinates['lon']]);
+
+        return true;
     }
 }
