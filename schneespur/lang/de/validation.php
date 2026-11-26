@@ -156,4 +156,6 @@ return [
     ],
 
     'attributes' => [],
+    'month_day' => ':attribute ist kein gültiges Datum (MM-TT).',
+
 ];

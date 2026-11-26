@@ -18,6 +18,7 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ### Fixed
 
+- **Season start and end** are validated as real calendar days. “02-30” used to be accepted and silently became 2 March.
 - **Date quick filters** use the local date: “Today” returned yesterday shortly after midnight, and “Last month” started on the last day of the month before. **“Season”** now follows the season configured under *Operations & location* instead of a fixed October–April.
 - The per-site **notification e-mail** is now actually used. Previously the site's contact e-mail received the proof of service, and an address entered only in that field reached nobody. Proof-of-service mails, report mails and the check before sending a report now use the same recipient rule.
 

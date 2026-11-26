@@ -58,8 +58,8 @@ class CompanyController extends Controller
             'company_email' => ['nullable', 'email', 'max:255'],
             'dpo_contact' => ['nullable', 'string', 'max:255'],
             'dpo_email' => ['nullable', 'email', 'max:255'],
-            'season_from' => ['required', 'string', 'regex:/^\d{2}-\d{2}$/'],
-            'season_to' => ['required', 'string', 'regex:/^\d{2}-\d{2}$/'],
+            'season_from' => ['required', 'string', new \App\Rules\MonthDay],
+            'season_to' => ['required', 'string', new \App\Rules\MonthDay],
             'alert_overdue_hours' => ['required', 'integer', 'min:1'],
             // 'sometimes': ein älteres Formular oder ein API-Client, der das
             // Feld nicht schickt, behält den gespeicherten Takt.
