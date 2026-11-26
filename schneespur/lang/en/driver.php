@@ -198,4 +198,5 @@ return [
     'gps_no_drivers'                     => 'No drivers available.',
     'gps_no_active_job'                  => '—',
     'gps_auto_refresh_note'              => 'This page refreshes automatically every 60 seconds.',
+    'no_objects_assigned' => 'No sites have been assigned to you yet. Please contact your dispatcher.',
 ];

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\JobLifecycleException;
+use App\Services\ObjectVisibility;
 use App\Http\Requests\Admin\StoreManualJobRequest;
 use App\Models\Customer;
 use App\Models\CustomerObject;
@@ -26,7 +28,10 @@ class ManualJobController extends Controller
 
         return view('admin.jobs.manual.create', [
             'customers' => Customer::with('objects')->orderBy('name')->get(),
-            'drivers' => User::drivers()->get(),
+            'drivers' => $drivers = User::drivers()->get(),
+            // Je Fahrer die sichtbaren Objekt-IDs (null = alle) — das Formular
+            // bietet nur diese an; die Sperre selbst sitzt im Service.
+            'visibleByDriver' => (object) $drivers->mapWithKeys(fn ($d) => [$d->id => app(ObjectVisibility::class)->visibleObjectIds($d)])->all(),
             'vehicles' => Vehicle::all(),
             'jobTypes' => app(\App\Services\Extension\JobTypeRegistry::class)->types(),
         ]);
@@ -45,7 +50,8 @@ class ManualJobController extends Controller
         $customerObject = CustomerObject::findOrFail($validated['customer_object_id']);
         $vehicle = isset($validated['vehicle_id']) ? Vehicle::find($validated['vehicle_id']) : null;
 
-        $this->service->createManualJob(
+        try {
+            $this->service->createManualJob(
             driver: $driver,
             customerObject: $customerObject,
             type: $validated['type'],
@@ -54,7 +60,10 @@ class ManualJobController extends Controller
             notes: $validated['notes'] ?? null,
             internalNotes: $validated['internal_notes'] ?? null,
             vehicle: $vehicle,
-        );
+            );
+        } catch (JobLifecycleException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('admin.jobs.manual.create')
             ->with('success', __('job.manual_created'));

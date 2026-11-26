@@ -198,4 +198,5 @@ return [
     'gps_no_drivers'                     => 'Keine Fahrer vorhanden.',
     'gps_no_active_job'                  => '—',
     'gps_auto_refresh_note'              => 'Diese Seite aktualisiert sich automatisch alle 60 Sekunden.',
+    'no_objects_assigned' => 'Ihnen sind noch keine Objekte zugewiesen. Bitte wenden Sie sich an die Disposition.',
 ];

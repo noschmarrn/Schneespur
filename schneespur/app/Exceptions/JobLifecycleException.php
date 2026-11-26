@@ -42,4 +42,10 @@ class JobLifecycleException extends RuntimeException
     {
         return new self(__('driver.error_critical_field_failed'), 0, $previous);
     }
+
+    /** Seit 1.3.0: das Objekt ist dem Fahrer nicht zugewiesen (ObjectVisibility). */
+    public static function objectNotVisible(): self
+    {
+        return new self(__('job.object_not_visible'));
+    }
 }

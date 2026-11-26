@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\LifecyclePoint;
+use App\Services\ObjectVisibility;
 use Carbon\CarbonInterface;
 use App\Enums\WeatherMoment;
 use App\Events\JobCompleted;
@@ -71,6 +72,11 @@ class JobLifecycleService
 
     public function startJob(User $user, CustomerObject $customerObject, string $type, ?Vehicle $vehicle = null, array $extra = [], ?CarbonInterface $at = null): Job
     {
+        // Vor allem anderen: auch das Tour-Modul startet über diese Methode.
+        if (! app(ObjectVisibility::class)->canSee($user, $customerObject)) {
+            throw JobLifecycleException::objectNotVisible();
+        }
+
         $shift = $this->findActiveShift($user);
 
         if (! $shift) {
@@ -201,6 +207,11 @@ class JobLifecycleService
         ?Vehicle $vehicle = null,
         ?string $internalNotes = null,
     ): Job {
+        // Gilt auch für den Admin-Nachtrag: nur Objekte, die der Fahrer sieht.
+        if (! app(ObjectVisibility::class)->canSee($driver, $customerObject)) {
+            throw JobLifecycleException::objectNotVisible();
+        }
+
         $shift = WorkShift::create([
             'user_id' => $driver->id,
             'started_at' => $startedAt,

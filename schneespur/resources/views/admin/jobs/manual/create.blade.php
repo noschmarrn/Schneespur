@@ -34,8 +34,19 @@
               x-data="{
                   selectedCustomerId: {{ $oldCustomerId ?? 'null' }},
                   selectedObjectId: {{ $oldObjectId ?? 'null' }},
+                  selectedDriverId: {{ old('user_id') ? (int) old('user_id') : 'null' }},
                   allObjects: {{ json_encode($allObjects) }},
-                  get objects() { return this.allObjects.filter(o => o.customer_id === this.selectedCustomerId); },
+                  visibleByDriver: {{ json_encode($visibleByDriver) }},
+                  visible(o) {
+                      const ids = this.selectedDriverId ? this.visibleByDriver[this.selectedDriverId] : null;
+                      return ids === null || ids === undefined || ids.includes(o.id);
+                  },
+                  customerVisible(id) { return this.allObjects.some(o => o.customer_id === id && this.visible(o)); },
+                  get objects() { return this.allObjects.filter(o => o.customer_id === this.selectedCustomerId && this.visible(o)); },
+                  onDriverChange() {
+                      if (this.selectedCustomerId && ! this.customerVisible(this.selectedCustomerId)) { this.selectedCustomerId = null; }
+                      this.onCustomerChange();
+                  },
                   onCustomerChange() {
                       const objs = this.objects;
                       this.selectedObjectId = objs.length === 1 ? objs[0].id : null;
@@ -50,7 +61,7 @@
                         {{-- Driver --}}
                         <div>
                             <x-input-label for="user_id" :value="__('job.field_driver')" :required="true" />
-                            <select id="user_id" name="user_id" required class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                            <select id="user_id" name="user_id" required x-model.number="selectedDriverId" @change="onDriverChange()" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
                                 <option value="">— {{ __('job.field_driver') }} —</option>
                                 @foreach ($drivers as $driver)
                                     <option value="{{ $driver->id }}" @selected(old('user_id') == $driver->id)>{{ $driver->displayName() }}</option>
@@ -65,7 +76,7 @@
                             <select id="customer_id" x-model.number="selectedCustomerId" @change="onCustomerChange()" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
                                 <option value="">— {{ __('job.field_customer') }} —</option>
                                 @foreach ($customers as $customer)
-                                    <option value="{{ $customer->id }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }}</option>
+                                    <option value="{{ $customer->id }}" x-show="customerVisible({{ $customer->id }})" x-bind:disabled="! customerVisible({{ $customer->id }})" @selected(old('customer_id') == $customer->id)>{{ $customer->name }}</option>
                                 @endforeach
                             </select>
                         </div>

@@ -6,6 +6,7 @@ use App\Models\CustomerObject;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
  * Wer welches Objekt sieht — die einzige Stelle, die diese Regel kennt.
@@ -48,11 +49,14 @@ class ObjectVisibility
         return $driver->assignedObjects()->orderBy('customer_objects.id')->pluck('customer_objects.id')->map(fn ($id) => (int) $id)->all();
     }
 
-    public function scopeObjects(Builder $customerObjects, User $driver): Builder
+    /**
+     * Nimmt auch eine Relation an ($customer->objects(), Eager-Load-Closure).
+     */
+    public function scopeObjects(Builder|Relation $customerObjects, User $driver): Builder|Relation
     {
         $ids = $this->visibleObjectIds($driver);
 
-        return $ids === null ? $customerObjects : $customerObjects->whereIn($customerObjects->getModel()->qualifyColumn('id'), $ids);
+        return $ids === null ? $customerObjects : $customerObjects->whereIn('customer_objects.id', $ids);
     }
 
     public function scopeCustomers(Builder $customers, User $driver): Builder
