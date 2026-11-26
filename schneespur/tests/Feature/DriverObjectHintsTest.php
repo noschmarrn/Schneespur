@@ -58,7 +58,7 @@ class DriverObjectHintsTest extends TestCase
             'name' => 'Wohnanlage',
             'access_notes' => 'Hoftor Schlüssel Nr. 14, Torcode 2408',
             'site_notes' => 'Kein Salz auf dem Innenhofpflaster',
-            'salt_enabled' => false,
+            'salt_policy' => 'forbidden',
             'plow_threshold_value' => 5,
             'plow_threshold_unit' => 'cm',
         ], $overrides));
@@ -67,20 +67,13 @@ class DriverObjectHintsTest extends TestCase
     public function test_the_embedded_object_list_carries_the_four_hint_fields(): void
     {
         $this->object();
-        // Das Salz-Häkchen wird nur eingebettet, wenn der Betrieb es überhaupt
-        // benutzt: ein zweites Objekt mit true.
-        CustomerObject::create([
-            'customer_id' => Customer::first()->id,
-            'name' => 'Parkplatz',
-            'salt_enabled' => true,
-        ]);
 
         $response = $this->actingAs($this->driver())->get(route('driver.home'));
 
         $response->assertOk();
         $response->assertSee('Torcode 2408', false);
         $response->assertSee('Kein Salz auf dem Innenhofpflaster', false);
-        $response->assertSee('"salt_enabled":false', false);
+        $response->assertSee('"salt_policy":"forbidden"', false);
         $response->assertSee('"plow_threshold":'.json_encode(format_snow_depth(5.0), 15), false);
     }
 
@@ -171,31 +164,38 @@ class DriverObjectHintsTest extends TestCase
         $driverResponse->assertSee('Geheimgasse 17', false);
     }
 
-    public function test_the_salt_flag_is_embedded_as_null_when_no_site_uses_it(): void
+    public function test_a_site_without_salt_information_embeds_null(): void
     {
-        $this->object(['salt_enabled' => false]);
+        $this->object(['salt_policy' => null]);
 
         $this->actingAs($this->driver())->get(route('driver.home'))
             ->assertOk()
-            ->assertSee('"salt_enabled":null', false)
-            ->assertDontSee('"salt_enabled":false', false)
-            ->assertDontSee('"salt_enabled":true', false);
+            ->assertSee('"salt_policy":null', false)
+            ->assertDontSee('salt_enabled', false);
     }
 
-    public function test_the_salt_flag_is_embedded_as_is_when_at_least_one_site_uses_it(): void
+    /**
+     * Die alte Regel zeigte die Salz-Zeile nur, wenn irgendein Objekt Salz
+     * hatte — dann aber an allen anderen rot. Jetzt gilt nur die Angabe am
+     * Objekt selbst.
+     */
+    public function test_a_forbidden_site_shows_forbidden_even_when_no_site_allows_salt(): void
     {
-        $this->object(['salt_enabled' => false]);
-        CustomerObject::create([
-            'customer_id' => Customer::first()->id,
-            'name' => 'Parkplatz',
-            'salt_enabled' => true,
-        ]);
+        $this->object(['salt_policy' => 'forbidden']);
 
         $this->actingAs($this->driver())->get(route('driver.home'))
             ->assertOk()
-            ->assertSee('"salt_enabled":true', false)
-            ->assertSee('"salt_enabled":false', false)
-            ->assertDontSee('"salt_enabled":null', false);
+            ->assertSee('"salt_policy":"forbidden"', false)
+            ->assertDontSee('"salt_policy":"allowed"', false);
+    }
+
+    public function test_an_allowed_site_embeds_allowed(): void
+    {
+        $this->object(['salt_policy' => 'allowed']);
+
+        $this->actingAs($this->driver())->get(route('driver.home'))
+            ->assertOk()
+            ->assertSee('"salt_policy":"allowed"', false);
     }
 
     public function test_the_hint_box_is_only_shown_when_there_is_something_to_show(): void

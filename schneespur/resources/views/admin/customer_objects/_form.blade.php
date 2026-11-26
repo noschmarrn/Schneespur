@@ -166,11 +166,15 @@
                 <x-input-error :messages="$errors->get('plow_threshold')" class="mt-2" />
             </div>
 
-            <div class="flex items-center pt-6">
-                <input id="salt_enabled" name="salt_enabled" type="hidden" value="0">
-                <input id="salt_enabled_checkbox" name="salt_enabled" type="checkbox" value="1" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" @checked(old('salt_enabled', $object->salt_enabled ?? false))>
-                <x-input-label for="salt_enabled_checkbox" :value="__('customer_object.field_salt_enabled')" class="ml-2" />
-                <x-input-error :messages="$errors->get('salt_enabled')" class="mt-2" />
+            @php($saltPolicy = old('salt_policy', isset($object) ? $object->salt_policy?->value : null) ?? '')
+            <div>
+                <x-input-label for="salt_policy" :value="__('customer_object.field_salt_policy')" />
+                <select id="salt_policy" name="salt_policy" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    <option value="" @selected($saltPolicy === '')>{{ __('customer_object.salt_policy_unset') }}</option>
+                    <option value="allowed" @selected($saltPolicy === 'allowed')>{{ __('customer_object.salt_policy_allowed') }}</option>
+                    <option value="forbidden" @selected($saltPolicy === 'forbidden')>{{ __('customer_object.salt_policy_forbidden') }}</option>
+                </select>
+                <x-input-error :messages="$errors->get('salt_policy')" class="mt-2" />
             </div>
 
             <div class="sm:col-span-2">

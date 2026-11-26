@@ -31,7 +31,6 @@ return [
     'field_lat'                => 'Breitengrad (optional)',
     'field_lon'                => 'Längengrad (optional)',
     'field_plow_threshold'     => 'Räumen ab (cm)',
-    'field_salt_enabled'       => 'Salz verwenden',
     'field_site_notes'         => 'Einsatz-Notizen',
     'field_auto_notify'        => 'Automatische Benachrichtigung per E-Mail',
     'field_access_notes'       => 'Zufahrt / Zugang',

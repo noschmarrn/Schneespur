@@ -8,6 +8,10 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ## [Unreleased]
 
+### Changed
+
+- **Salt on a site is now *not specified / allowed / forbidden*** instead of a single checkbox. Sites that had salt enabled become *allowed*; all others become *not specified* and no longer show drivers a red “No salt” hint. Previously, enabling salt on one site made every other site show “No salt”.
+
 ### Fixed
 
 - The per-site **notification e-mail** is now actually used. Previously the site's contact e-mail received the proof of service, and an address entered only in that field reached nobody. Proof-of-service mails, report mails and the check before sending a report now use the same recipient rule.
