@@ -10,6 +10,7 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ### Added
 
+- **Assign sites to drivers.** A new setting under *Operations & location* restricts drivers to the sites assigned to them (off by default; nothing changes for existing installations). Assign drivers on the site form; a driver flag *sees all sites* covers foremen and stand-ins. Drivers no longer receive gate codes and notes of sites that are not theirs, and an admin adding a job afterwards can only pick sites the chosen driver may see. Modules ask `App\Services\ObjectVisibility`.
 - Button on a job: **inform the customer about the corrected proof of service** after the weather was fetched again. It appears only when the weather is newer than the last proof e-mail, asks for confirmation on the page (showing the recipients), sends the updated proof once and logs it. If nothing could be sent, it says so instead of reporting success.
 - The site list and the dashboard point out **sites without coordinates**: no weather is recorded for them.
 - Saving a site with an address but **without coordinates looks them up automatically**. If nothing is found, the site is still saved and a warning stays on screen. Coordinates set by hand are never replaced.
