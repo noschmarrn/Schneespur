@@ -80,4 +80,5 @@ return [
     'notify_recipients_auto_switched' => 'Empfänger auf „Kunde und Objekt-Kontakt“ gestellt, damit diese Adresse benutzt wird.',
     'notification_email_unused' => 'Benachrichtigungs-E-Mail wird nicht benutzt (Empfänger: nur Kunde)',
     'geocode_auto_failed' => 'Gespeichert, aber zur Adresse wurden keine Koordinaten gefunden. Ohne Koordinaten gibt es kein Wetter im Nachweis. Bitte die Karte im Formular benutzen.',
+    'no_coordinates_badge' => 'Keine Koordinaten, kein Wetter',
 ];

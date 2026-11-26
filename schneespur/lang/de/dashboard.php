@@ -63,4 +63,7 @@ return [
     'onboarding_cron_link' => 'Anleitung anzeigen',
     'onboarding_dismiss' => 'Checkliste ausblenden',
     'onboarding_progress' => ':done von :total erledigt',
+    'missing_coordinates_title' => '{1} :count Objekt ohne Koordinaten|[2,*] :count Objekte ohne Koordinaten',
+    'missing_coordinates_text' => 'Für diese Objekte wird kein Wetter aufgezeichnet. Öffnen und speichern sucht die Koordinaten automatisch aus der Adresse.',
+    'missing_coordinates_more' => '… und :count weitere',
 ];

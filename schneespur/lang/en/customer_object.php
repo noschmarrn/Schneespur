@@ -80,4 +80,5 @@ return [
     'notify_recipients_auto_switched' => 'Recipients set to “Customer and object contact” so this address is used.',
     'notification_email_unused' => 'Notification e-mail not used (recipients: customer only)',
     'geocode_auto_failed' => 'Saved, but no coordinates were found for the address. Without coordinates the proof of service has no weather. Please use the map in the form.',
+    'no_coordinates_badge' => 'No coordinates, no weather',
 ];

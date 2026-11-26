@@ -753,6 +753,24 @@ class AppServiceProvider extends ServiceProvider
             'dataCallback' => null,
         ]);
 
+        // Ohne Koordinaten kein Wetter im Nachweis — und bis 1.3.0 ohne jede
+        // Meldung (bei Julian traf das alle Objekte).
+        $registry->registerWidget('objects-without-coordinates', [
+            'label' => 'Sites without coordinates',
+            'view' => 'admin.dashboard.widgets.objects-without-coordinates',
+            'order' => 25,
+            'size' => 'full',
+            'condition' => fn () => CustomerObject::whereNull('lat')->orWhereNull('lon')->exists(),
+            'dataCallback' => function () {
+                $query = CustomerObject::where(fn ($q) => $q->whereNull('lat')->orWhereNull('lon'));
+
+                return [
+                    'count' => (clone $query)->count(),
+                    'objects' => $query->with('customer')->orderBy('name')->limit(10)->get(),
+                ];
+            },
+        ]);
+
         $registry->registerWidget('stat-cards', [
             'label' => 'Statistics',
             'view' => 'admin.dashboard.widgets.stat-cards',

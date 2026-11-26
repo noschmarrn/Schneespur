@@ -63,4 +63,7 @@ return [
     'onboarding_cron_link' => 'Show instructions',
     'onboarding_dismiss' => 'Hide checklist',
     'onboarding_progress' => ':done of :total completed',
+    'missing_coordinates_title' => '{1} :count site without coordinates|[2,*] :count sites without coordinates',
+    'missing_coordinates_text' => 'No weather is recorded for these sites. Opening and saving one looks up the coordinates from its address.',
+    'missing_coordinates_more' => '… and :count more',
 ];
