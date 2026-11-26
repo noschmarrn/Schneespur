@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use App\Models\Scopes\ExcludeAnonymizedScope;
 use App\Models\Traits\HasRoles;
 use Database\Factories\UserFactory;
@@ -41,6 +42,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'sees_all_objects' => 'boolean',
             'dsgvo_informed_at' => 'datetime',
             'confirmed_version' => 'integer',
             'anonymized_at' => 'datetime',
@@ -65,6 +67,12 @@ class User extends Authenticatable
     }
 
     // --- Relations ---
+
+    /** Zugewiesene Objekte (1.3.0). Lesen nur über App\Services\ObjectVisibility. */
+    public function assignedObjects(): BelongsToMany
+    {
+        return $this->belongsToMany(CustomerObject::class, 'customer_object_user')->withTimestamps();
+    }
 
     public function dsgvoConfirmations(): HasMany
     {

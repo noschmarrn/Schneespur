@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\CustomerObjectFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -115,5 +116,11 @@ class CustomerObject extends Model
                 ['amount_cents' => $row['amount_cents'], 'unit' => $row['unit']],
             );
         }
+    }
+
+    /** Zugewiesene Fahrer (1.3.0). Lesen nur über App\Services\ObjectVisibility. */
+    public function drivers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'customer_object_user')->withTimestamps();
     }
 }
