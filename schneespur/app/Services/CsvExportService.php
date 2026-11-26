@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Job;
 use App\Services\Format\Formatter;
+use App\Support\CsvCell;
 use Illuminate\Support\Carbon;
 use League\Csv\ByteSequence;
 use League\Csv\Writer;
@@ -13,6 +14,8 @@ class CsvExportService
     public function buildCsv(string $variant, ?string $from, ?string $to, ?int $userId = null, ?int $customerId = null): string
     {
         $csv = Writer::createFromString();
+        // Kundennamen, Objektnamen und Adressen kommen von außen (CWE-1236).
+        $csv->addFormatter(CsvCell::escapeRow(...));
         $csv->setOutputBOM(ByteSequence::BOM_UTF8);
         // Kein festes Semikolon: Excel im englischen Sprachraum erwartet ein
         // Komma und legt sonst die ganze Zeile in eine Spalte.

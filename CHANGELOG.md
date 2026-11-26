@@ -8,6 +8,10 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ## [Unreleased]
 
+### Security
+
+- CSV exports (jobs export and the driver data export) escape cells that a spreadsheet would run as a formula. Plain numbers, including negative ones, stay numbers.
+
 ### Changed
 
 - **Salt on a site is now *not specified / allowed / forbidden*** instead of a single checkbox. Sites that had salt enabled become *allowed*; all others become *not specified* and no longer show drivers a red “No salt” hint. Previously, enabling salt on one site made every other site show “No salt”.
