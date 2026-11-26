@@ -24,6 +24,8 @@ class StoreDriverRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:50'],
             'notes' => ['nullable', 'string'],
             'default_vehicle_id' => ['nullable', 'exists:vehicles,id'],
+            'sees_all_objects' => ['sometimes', 'boolean'],
+            'sees_all_objects_present' => ['sometimes', 'boolean'],
         ];
     }
 

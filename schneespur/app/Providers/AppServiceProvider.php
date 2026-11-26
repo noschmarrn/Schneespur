@@ -96,6 +96,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ModuleApiRegistrar::class);
         $this->app->singleton(ModuleAssetRegistry::class);
         $this->app->singleton(DashboardWidgetRegistry::class);
+        $this->app->singleton(\App\Services\ObjectVisibility::class);
         $this->app->singleton(FilterRegistry::class);
         $this->app->singleton(JobTypeRegistry::class);
         $this->app->singleton(NavigationRegistry::class);

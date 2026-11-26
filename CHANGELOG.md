@@ -10,6 +10,8 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ### Added
 
+- Admins who are also drivers find the **driver view** in the admin menu (and a way back), and the login page offers **Log in as driver**.
+- **Assign sites to drivers.** A new setting under *Operations & location* restricts drivers to the sites assigned to them (off by default; nothing changes for existing installations). Assign drivers on the site form; a driver flag *sees all sites* covers foremen and stand-ins. Drivers no longer receive gate codes and notes of sites that are not theirs, and an admin adding a job afterwards can only pick sites the chosen driver may see. Modules ask `App\Services\ObjectVisibility`.
 - Button on a job: **inform the customer about the corrected proof of service** after the weather was fetched again. It appears only when the weather is newer than the last proof e-mail, asks for confirmation on the page (showing the recipients), sends the updated proof once and logs it. If nothing could be sent, it says so instead of reporting success.
 - The site list and the dashboard point out **sites without coordinates**: no weather is recorded for them.
 - Saving a site with an address but **without coordinates looks them up automatically**. If nothing is found, the site is still saved and a warning stays on screen. Coordinates set by hand are never replaced.
@@ -26,6 +28,7 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ### Fixed
 
+- A job start or end replayed from the offline queue that the server rejects (for example because the site was unassigned meanwhile) now stays in the queue as *failed* and is shown to the driver, instead of silently counting as synced.
 - Shifts and jobs recorded **without network** keep the time the driver actually tapped the button (within plausibility limits: never in the future, never more than 24 hours old, never before the shift or job they belong to), instead of the time the phone got signal again. Duration, hourly price and weather time are now correct for such jobs, and jobs and shifts no longer overlap when a phone's clock is slow. With a weather provider without an archive (MET Norway), a job end that syncs more than an hour later gets no end-of-job weather instead of the weather at sync time.
 - Sites without coordinates get **start-of-job weather from the job’s first GPS point** (end-of-job weather already did this). “Fetch again” for start weather now also uses the first GPS point instead of the last.
 - **Season start and end** are validated as real calendar days. “02-30” used to be accepted and silently became 2 March.

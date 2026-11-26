@@ -81,4 +81,9 @@ return [
     'notification_email_unused' => 'Notification e-mail not used (recipients: customer only)',
     'geocode_auto_failed' => 'Saved, but no coordinates were found for the address. Without coordinates the proof of service has no weather. Please use the map in the form.',
     'no_coordinates_badge' => 'No coordinates, no weather',
+    'fieldset_drivers' => 'Drivers',
+    'drivers_restriction_off_hint' => 'The assignment only takes effect once “Drivers see only sites assigned to them” is switched on:',
+    'no_drivers_yet' => 'No drivers yet.',
+    'col_drivers' => 'Drivers',
+    'no_driver_assigned' => 'No driver assigned',
 ];

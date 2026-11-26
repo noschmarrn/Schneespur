@@ -198,4 +198,11 @@ return [
     'gps_no_drivers'                     => 'No drivers available.',
     'gps_no_active_job'                  => '—',
     'gps_auto_refresh_note'              => 'This page refreshes automatically every 60 seconds.',
+    'no_objects_assigned' => 'No sites have been assigned to you yet. Please contact your dispatcher.',
+    'fieldset_objects' => 'Sites',
+    'field_sees_all_objects' => 'Sees all sites',
+    'field_sees_all_objects_help' => 'For foremen and stand-ins: applies even when drivers only see assigned sites.',
+    'assigned_objects' => 'Assigned sites',
+    'assigned_objects_none' => 'None.',
+    'nav_admin_area' => 'Admin area',
 ];

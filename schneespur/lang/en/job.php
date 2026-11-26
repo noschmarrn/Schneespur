@@ -166,4 +166,5 @@ return [
     'corrected_proof_sent' => 'Corrected proof sent to :recipients.',
     'corrected_proof_not_needed' => 'No newer weather since the last proof-of-service e-mail – nothing to send.',
     'corrected_proof_failed' => 'The corrected proof was not sent. See the notification log for details.',
+    'object_not_visible' => 'This site is not assigned to the driver.',
 ];

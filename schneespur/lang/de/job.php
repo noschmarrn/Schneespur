@@ -166,4 +166,5 @@ return [
     'corrected_proof_sent' => 'Korrigierter Nachweis an :recipients verschickt.',
     'corrected_proof_not_needed' => 'Kein neuerer Wetterstand seit der letzten Nachweis-Mail – nichts zu verschicken.',
     'corrected_proof_failed' => 'Der korrigierte Nachweis wurde nicht verschickt. Details im Benachrichtigungsprotokoll.',
+    'object_not_visible' => 'Dieses Objekt ist dem Fahrer nicht zugewiesen.',
 ];

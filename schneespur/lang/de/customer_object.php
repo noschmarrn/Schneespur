@@ -81,4 +81,9 @@ return [
     'notification_email_unused' => 'Benachrichtigungs-E-Mail wird nicht benutzt (Empfänger: nur Kunde)',
     'geocode_auto_failed' => 'Gespeichert, aber zur Adresse wurden keine Koordinaten gefunden. Ohne Koordinaten gibt es kein Wetter im Nachweis. Bitte die Karte im Formular benutzen.',
     'no_coordinates_badge' => 'Keine Koordinaten, kein Wetter',
+    'fieldset_drivers' => 'Fahrer',
+    'drivers_restriction_off_hint' => 'Die Zuweisung wirkt erst, wenn „Fahrer sehen nur zugewiesene Objekte“ eingeschaltet ist:',
+    'no_drivers_yet' => 'Noch keine Fahrer angelegt.',
+    'col_drivers' => 'Fahrer',
+    'no_driver_assigned' => 'Kein Fahrer zugewiesen',
 ];

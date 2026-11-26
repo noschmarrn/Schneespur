@@ -64,4 +64,8 @@ return [
 
     // Buttons
     'button_save'                => 'Einstellungen speichern',
+    'drivers_title' => 'Fahrer',
+    'driver_object_restriction' => 'Fahrer sehen nur zugewiesene Objekte',
+    'driver_object_restriction_help' => 'Ist das an, sieht ein Fahrer nur die Objekte, die ihm am Objekt zugewiesen sind. Neue Fahrer sehen zunächst nichts. Fahrer mit „sieht alle Objekte“ und Admins sehen weiterhin alles.',
+    'driver_object_restriction_confirm' => '{1} :count Objekt hat noch keinen Fahrer. Nach dem Speichern sieht es kein Fahrer.|[2,*] :count Objekte haben noch keinen Fahrer. Nach dem Speichern sieht sie kein Fahrer.',
 ];

@@ -27,6 +27,9 @@
                                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('customer_object.col_address') }}</th>
                                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('customer_object.col_contact') }}</th>
                                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('customer_object.col_notify') }}</th>
+                                @if ($restrictionOn = app(\App\Services\ObjectVisibility::class)->isEnabled())
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('customer_object.col_drivers') }}</th>
+                                @endif
                                 <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('customer_object.col_actions') }}</th>
                             </tr>
                         </thead>
@@ -53,6 +56,15 @@
                                             <span class="mt-1 block text-xs text-yellow-700">{{ __('customer_object.notification_email_unused') }}</span>
                                         @endif
                                     </td>
+                                    @if ($restrictionOn)
+                                        <td class="px-6 py-4 text-sm text-gray-500">
+                                            @forelse ($object->drivers as $driver)
+                                                <span class="block">{{ $driver->displayName() }}</span>
+                                            @empty
+                                                <span class="inline-flex items-center rounded-full bg-yellow-50 px-2 py-0.5 text-xs font-medium text-yellow-800 ring-1 ring-inset ring-yellow-600/20">{{ __('customer_object.no_driver_assigned') }}</span>
+                                            @endforelse
+                                        </td>
+                                    @endif
                                     <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                         <a href="{{ route('admin.customers.objects.edit', [$customer, $object]) }}" class="text-indigo-600 hover:text-indigo-900">{{ __('ui.button_edit') }}</a>
 

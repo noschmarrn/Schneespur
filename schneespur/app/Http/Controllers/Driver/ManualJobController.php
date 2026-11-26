@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Driver;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\JobLifecycleException;
+use App\Services\ObjectVisibility;
 use App\Http\Requests\Driver\StoreManualJobRequest;
 use App\Models\Customer;
 use App\Models\CustomerObject;
@@ -21,7 +23,9 @@ class ManualJobController extends Controller
     public function create(): View
     {
         return view('driver.jobs.manual.create', [
-            'customers' => Customer::with('objects')->orderBy('name')->get(),
+            'customers' => app(ObjectVisibility::class)->scopeCustomers(Customer::query(), request()->user())
+                ->with(['objects' => fn ($q) => app(ObjectVisibility::class)->scopeObjects($q, request()->user())])
+                ->orderBy('name')->get(),
             'vehicles' => Vehicle::all(),
             'jobTypes' => app(\App\Services\Extension\JobTypeRegistry::class)->types(),
         ]);
@@ -37,7 +41,8 @@ class ManualJobController extends Controller
         $customerObject = CustomerObject::findOrFail($validated['customer_object_id']);
         $vehicle = isset($validated['vehicle_id']) ? Vehicle::find($validated['vehicle_id']) : null;
 
-        $this->service->createManualJob(
+        try {
+            $this->service->createManualJob(
             driver: $request->user(),
             customerObject: $customerObject,
             type: $validated['type'],
@@ -46,7 +51,10 @@ class ManualJobController extends Controller
             notes: $validated['notes'] ?? null,
             internalNotes: $validated['internal_notes'] ?? null,
             vehicle: $vehicle,
-        );
+            );
+        } catch (JobLifecycleException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('driver.job.manual.create')
             ->with('success', __('job.manual_created'));

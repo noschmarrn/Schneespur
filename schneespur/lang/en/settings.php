@@ -64,4 +64,8 @@ return [
 
     // Buttons
     'button_save'                => 'Save Settings',
+    'drivers_title' => 'Drivers',
+    'driver_object_restriction' => 'Drivers see only sites assigned to them',
+    'driver_object_restriction_help' => 'When on, a driver only sees the sites assigned to them on the site form. New drivers see nothing at first. Drivers with “sees all sites” and admins still see everything.',
+    'driver_object_restriction_confirm' => '{1} :count site has no driver yet. After saving, no driver will see it.|[2,*] :count sites have no driver yet. After saving, no driver will see them.',
 ];

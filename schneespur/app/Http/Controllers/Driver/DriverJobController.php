@@ -22,7 +22,7 @@ use Illuminate\Validation\Rule;
 
 class DriverJobController extends Controller
 {
-    public function start(Request $request): RedirectResponse
+    public function start(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         $registry = app(LifecycleFieldRegistry::class);
         $validated = $request->validate(array_merge([
@@ -52,13 +52,13 @@ class DriverJobController extends Controller
                 $at,
             );
         } catch (JobLifecycleException $e) {
-            return redirect()->back()->with('error', $e->getMessage());
+            return $this->rejected($request, $e);
         }
 
         return redirect()->back()->with('success', __('job.started'));
     }
 
-    public function end(Request $request): RedirectResponse
+    public function end(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         $registry = app(LifecycleFieldRegistry::class);
         $validated = $request->validate(array_merge([
@@ -84,7 +84,7 @@ class DriverJobController extends Controller
                 $at,
             );
         } catch (JobLifecycleException $e) {
-            return redirect()->back()->with('error', $e->getMessage());
+            return $this->rejected($request, $e);
         }
 
         return redirect()->back()->with('success', __('job.ended'));
@@ -125,5 +125,18 @@ class DriverJobController extends Controller
                 ]),
             ] : null,
         ]);
+    }
+
+    /**
+     * Ein aus der Offline-Warteschlange nachgesendeter Aufruf (client_occurred_at)
+     * bekommt 422 statt Redirect: Axios folgte dem 302, der Eintrag galt als
+     * synchronisiert, und ein abgelehnter Start verschwand ohne Spur. So bleibt
+     * er als fehlgeschlagen stehen und der Fahrer sieht ihn.
+     */
+    private function rejected(Request $request, JobLifecycleException $e): \Symfony\Component\HttpFoundation\Response
+    {
+        return $request->has('client_occurred_at')
+            ? response($e->getMessage(), 422)
+            : redirect()->back()->with('error', $e->getMessage());
     }
 }

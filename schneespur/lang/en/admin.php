@@ -57,4 +57,5 @@ return [
     'nav_crontasks'        => 'Scheduled Tasks',
     'nav_users'            => 'Users',
     'page_users'           => 'Users',
+    'nav_driver_view' => 'Driver view',
 ];

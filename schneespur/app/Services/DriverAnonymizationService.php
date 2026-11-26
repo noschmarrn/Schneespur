@@ -34,6 +34,8 @@ class DriverAnonymizationService
             $driver->saveQuietly();
 
             DB::table('sessions')->where('user_id', $driver->id)->delete();
+            // Ein anonymisierter Fahrer behält keine Objekt-Zuweisungen.
+            DB::table('customer_object_user')->where('user_id', $driver->id)->delete();
         });
 
         UserAnonymized::dispatch($driver, $reason);

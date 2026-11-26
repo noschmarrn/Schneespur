@@ -198,4 +198,11 @@ return [
     'gps_no_drivers'                     => 'Keine Fahrer vorhanden.',
     'gps_no_active_job'                  => '—',
     'gps_auto_refresh_note'              => 'Diese Seite aktualisiert sich automatisch alle 60 Sekunden.',
+    'no_objects_assigned' => 'Ihnen sind noch keine Objekte zugewiesen. Bitte wenden Sie sich an die Disposition.',
+    'fieldset_objects' => 'Objekte',
+    'field_sees_all_objects' => 'Sieht alle Objekte',
+    'field_sees_all_objects_help' => 'Für Vorarbeiter und Vertretungen: gilt auch, wenn Fahrer nur zugewiesene Objekte sehen.',
+    'assigned_objects' => 'Zugewiesene Objekte',
+    'assigned_objects_none' => 'Keine.',
+    'nav_admin_area' => 'Admin-Bereich',
 ];

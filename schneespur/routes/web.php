@@ -307,12 +307,19 @@ Route::middleware(['auth', 'dsgvo', 'driver'])->prefix('driver')->name('driver.'
         $shiftActive = \App\Models\WorkShift::where('user_id', $user->id)
             ->whereNull('ended_at')
             ->exists();
-        $customers = \App\Models\Customer::with('objects')->orderBy('name')->get();
+        // Nur sichtbare Kunden und Objekte — die Seite bettet die Hinweise
+        // (Torcodes) aller gelisteten Objekte ein.
+        $visibility = app(\App\Services\ObjectVisibility::class);
+        $customers = $visibility->scopeCustomers(\App\Models\Customer::query(), $user)
+            ->with(['objects' => fn ($q) => $visibility->scopeObjects($q, $user)])
+            ->orderBy('name')
+            ->get();
         $vehicles = \App\Models\Vehicle::orderBy('name')->get();
         $defaultVehicleId = $user->default_vehicle_id;
 
         return view('driver.dashboard', [
             'shiftActive' => $shiftActive,
+            'noObjectsAssigned' => $customers->isEmpty() && ! $visibility->seesAll($user),
             'customers' => $customers,
             'vehicles' => $vehicles,
             'defaultVehicleId' => $defaultVehicleId,
@@ -330,7 +337,11 @@ Route::middleware(['auth', 'dsgvo', 'driver'])->prefix('driver')->name('driver.'
     Route::post('/job/manual', [DriverManualJobController::class, 'store'])->name('job.manual.store');
 
     Route::get('/customers/{customer}/objects', function (\App\Models\Customer $customer) {
-        return $customer->objects()->orderBy('name')->get(['id', 'name', 'street', 'city']);
+        // Lieferte früher die Objekte jeder beliebigen Kunden-ID.
+        return app(\App\Services\ObjectVisibility::class)
+            ->scopeObjects($customer->objects(), \Illuminate\Support\Facades\Auth::user())
+            ->orderBy('name')
+            ->get(['id', 'name', 'street', 'city']);
     })->name('customer.objects');
 
     Route::get('/jobs', [DriverJobHistoryController::class, 'index'])->name('jobs.index');

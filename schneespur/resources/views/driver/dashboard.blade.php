@@ -76,6 +76,9 @@
                 </div>
 
                 {{-- Customer selector --}}
+                @if (! empty($noObjectsAssigned))
+                    <p class="rounded-xl border border-amber-500/40 bg-gray-800 px-4 py-3 text-sm text-amber-200">{{ __('driver.no_objects_assigned') }}</p>
+                @endif
                 <div>
                     <label class="block text-sm font-medium text-gray-300 mb-2">{{ __('driver.dash_select_customer') }}</label>
                     <div class="bg-gray-800 rounded-xl overflow-hidden max-h-[240px] overflow-y-auto border border-gray-700">

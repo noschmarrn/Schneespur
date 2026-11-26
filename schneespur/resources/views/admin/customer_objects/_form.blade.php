@@ -269,6 +269,31 @@
         }
     </script>
 
+    {{-- Fahrer (1.3.0) --}}
+    @php($assignedDriverIds = collect(old('driver_ids', isset($object) && $object->exists ? $object->drivers->pluck('id')->all() : []))->map(fn ($id) => (int) $id)->all())
+    <fieldset>
+        <legend class="text-base font-semibold text-gray-900">{{ __('customer_object.fieldset_drivers') }}</legend>
+        @unless (app(\App\Services\ObjectVisibility::class)->isEnabled())
+            <p class="mt-2 text-sm text-gray-500">
+                {{ __('customer_object.drivers_restriction_off_hint') }}
+                <a href="{{ route('admin.settings.company') }}" class="text-indigo-600 hover:text-indigo-800 underline">{{ __('settings.company_title') }}</a>
+            </p>
+        @endunless
+        <input type="hidden" name="driver_ids_present" value="1">
+        <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            @forelse ($drivers ?? [] as $driver)
+                <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                    <input type="checkbox" name="driver_ids[]" value="{{ $driver->id }}" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
+                           @checked(in_array($driver->id, $assignedDriverIds, true))>
+                    {{ $driver->displayName() }}
+                </label>
+            @empty
+                <p class="text-sm text-gray-500">{{ __('customer_object.no_drivers_yet') }}</p>
+            @endforelse
+        </div>
+        <x-input-error :messages="$errors->get('driver_ids')" class="mt-2" />
+    </fieldset>
+
     {{-- Benachrichtigung --}}
     @php($notifyRecipients = old('notify_recipients', $object->notify_recipients ?? 'customer'))
     {{-- recipients/switched: Wer eine Benachrichtigungs-E-Mail einträgt, will sie

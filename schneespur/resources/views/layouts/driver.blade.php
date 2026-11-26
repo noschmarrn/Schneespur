@@ -75,6 +75,10 @@
                                 </svg>
                             </a>
 
+                            @if (Auth::user()->isAdmin())
+                                <a href="{{ route('admin.dashboard') }}" class="min-h-[44px] flex items-center px-2 text-xs font-medium text-gray-400 hover:text-gray-200 transition">{{ __('driver.nav_admin_area') }}</a>
+                            @endif
+
                             <span class="hidden sm:inline text-sm text-gray-400 truncate max-w-[100px]">{{ Auth::user()->name }}</span>
 
                             <form method="POST" action="{{ route('logout') }}">

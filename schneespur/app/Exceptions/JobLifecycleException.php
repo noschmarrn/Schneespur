@@ -6,6 +6,9 @@ use RuntimeException;
 
 class JobLifecycleException extends RuntimeException
 {
+    /** Stabiler Code für Module (die Meldung ist übersetzt, nicht vergleichbar). */
+    public const OBJECT_NOT_VISIBLE = 4031;
+
     public static function shiftAlreadyActive(): self
     {
         return new self('Eine Schicht ist bereits aktiv. Beende die aktuelle Schicht, bevor du eine neue startest.');
@@ -41,5 +44,11 @@ class JobLifecycleException extends RuntimeException
     public static function criticalFieldFailed(\Throwable $previous): self
     {
         return new self(__('driver.error_critical_field_failed'), 0, $previous);
+    }
+
+    /** Seit 1.3.0: das Objekt ist dem Fahrer nicht zugewiesen (ObjectVisibility). */
+    public static function objectNotVisible(): self
+    {
+        return new self(__('job.object_not_visible'), self::OBJECT_NOT_VISIBLE);
     }
 }

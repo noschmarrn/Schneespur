@@ -130,6 +130,11 @@
                             </x-slot>
 
                             <x-slot name="content">
+                                @if (auth()->user()->isDriver())
+                                    <x-dropdown-link :href="route('driver.home')">
+                                        {{ __('admin.nav_driver_view') }}
+                                    </x-dropdown-link>
+                                @endif
                                 <x-dropdown-link :href="route('profile.edit')">
                                     {{ __('admin.nav_profile') }}
                                 </x-dropdown-link>
