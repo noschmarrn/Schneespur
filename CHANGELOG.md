@@ -8,6 +8,12 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ## [Unreleased]
 
+### Added
+
+- Button on a job: **inform the customer about the corrected proof of service** after the weather was fetched again. It appears only when the weather is newer than the last proof e-mail, asks for confirmation on the page (showing the recipients), sends the updated proof once and logs it. If nothing could be sent, it says so instead of reporting success.
+- The site list and the dashboard point out **sites without coordinates**: no weather is recorded for them.
+- Saving a site with an address but **without coordinates looks them up automatically**. If nothing is found, the site is still saved and a warning stays on screen. Coordinates set by hand are never replaced.
+
 ### Security
 
 - **Logging out clears the cached driver pages** on the device, from the driver view as well as from the admin menu. They could contain internal notes and were kept for up to 24 hours.
@@ -15,10 +21,13 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ### Changed
 
+- Entering a site’s **notification e-mail** switches its recipients to *customer and site contact* (visible in the form, can be changed back). The site list flags sites whose notification e-mail is not used. Existing sites are not changed by the update.
 - **Salt on a site is now *not specified / allowed / forbidden*** instead of a single checkbox. Sites that had salt enabled become *allowed*; all others become *not specified* and no longer show drivers a red “No salt” hint. Previously, enabling salt on one site made every other site show “No salt”.
 
 ### Fixed
 
+- Shifts and jobs recorded **without network** keep the time the driver actually tapped the button (within plausibility limits: never in the future, never more than 24 hours old, never before the shift or job they belong to), instead of the time the phone got signal again. Duration, hourly price and weather time are now correct for such jobs, and jobs and shifts no longer overlap when a phone's clock is slow. With a weather provider without an archive (MET Norway), a job end that syncs more than an hour later gets no end-of-job weather instead of the weather at sync time.
+- Sites without coordinates get **start-of-job weather from the job’s first GPS point** (end-of-job weather already did this). “Fetch again” for start weather now also uses the first GPS point instead of the last.
 - **Season start and end** are validated as real calendar days. “02-30” used to be accepted and silently became 2 March.
 - **Date quick filters** use the local date: “Today” returned yesterday shortly after midnight, and “Last month” started on the last day of the month before. **“Season”** now follows the season configured under *Operations & location* instead of a fixed October–April.
 - The per-site **notification e-mail** is now actually used when a site's recipients are set to *site* or *both*. Previously the site's contact e-mail received the proof of service, and an address entered only in that field reached nobody. Proof-of-service mails, report mails and the check before sending a report now use the same recipient rule.

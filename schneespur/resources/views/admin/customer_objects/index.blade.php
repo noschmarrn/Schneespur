@@ -38,6 +38,9 @@
                                         @foreach (format_address_lines($object) as $line)
                                             <span class="block">{{ $line }}</span>
                                         @endforeach
+                                        @if ($object->lat === null || $object->lon === null)
+                                            <span class="mt-1 inline-flex items-center rounded-full bg-yellow-50 px-2 py-0.5 text-xs font-medium text-yellow-800 ring-1 ring-inset ring-yellow-600/20">{{ __('customer_object.no_coordinates_badge') }}</span>
+                                        @endif
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $object->contact_name }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm">
@@ -45,6 +48,9 @@
                                             <span class="inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
                                                 {{ __('customer_object.badge_notify_yes') }}
                                             </span>
+                                        @endif
+                                        @if ($object->notification_email && ($object->notify_recipients ?? 'customer') === 'customer')
+                                            <span class="mt-1 block text-xs text-yellow-700">{{ __('customer_object.notification_email_unused') }}</span>
                                         @endif
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">

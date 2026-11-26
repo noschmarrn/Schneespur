@@ -270,7 +270,11 @@
     </script>
 
     {{-- Benachrichtigung --}}
-    <fieldset x-data="{ autoNotify: {{ old('auto_notify_email', $object->auto_notify_email ?? false) ? 'true' : 'false' }} }">
+    @php($notifyRecipients = old('notify_recipients', $object->notify_recipients ?? 'customer'))
+    {{-- recipients/switched: Wer eine Benachrichtigungs-E-Mail einträgt, will sie
+         benutzt sehen — bei „Nur Kunde" ginge an sie nie etwas. Umgestellt wird
+         sichtbar im Formular und bleibt änderbar; nie still beim Speichern. --}}
+    <fieldset x-data="{ autoNotify: {{ old('auto_notify_email', $object->auto_notify_email ?? false) ? 'true' : 'false' }}, recipients: @js($notifyRecipients), switched: false }">
         <legend class="text-base font-semibold text-gray-900">{{ __('customer_object.fieldset_notification') }}</legend>
         <div class="mt-4 space-y-4">
             <div class="flex items-center">
@@ -282,18 +286,20 @@
 
             <div x-show="autoNotify" x-transition>
                 <x-input-label for="notification_email" :value="__('customer_object.field_notification_email')" />
-                <x-text-input id="notification_email" name="notification_email" type="email" class="mt-1 block w-full" :value="old('notification_email', $object->notification_email ?? '')" />
+                <x-text-input id="notification_email" name="notification_email" type="email" class="mt-1 block w-full" :value="old('notification_email', $object->notification_email ?? '')"
+                              x-on:input="if ($event.target.value.trim() !== '' && recipients === 'customer') { recipients = 'both'; switched = true }" />
+                <p class="mt-1 text-xs text-gray-500">{{ __('customer_object.notification_email_hint') }}</p>
                 <x-input-error :messages="$errors->get('notification_email')" class="mt-2" />
             </div>
 
             <div x-show="autoNotify" x-transition>
                 <x-input-label for="notify_recipients" :value="__('customer_object.field_notify_recipients')" />
-                @php($notifyRecipients = old('notify_recipients', $object->notify_recipients ?? 'customer'))
-                <select id="notify_recipients" name="notify_recipients" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                <select id="notify_recipients" name="notify_recipients" x-model="recipients" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
                     <option value="customer" @selected($notifyRecipients === 'customer')>{{ __('customer_object.notify_recipients_customer') }}</option>
                     <option value="object" @selected($notifyRecipients === 'object')>{{ __('customer_object.notify_recipients_object') }}</option>
                     <option value="both" @selected($notifyRecipients === 'both')>{{ __('customer_object.notify_recipients_both') }}</option>
                 </select>
+                <p x-show="switched" x-cloak class="mt-1 text-xs text-indigo-700">{{ __('customer_object.notify_recipients_auto_switched') }}</p>
                 <x-input-error :messages="$errors->get('notify_recipients')" class="mt-2" />
             </div>
         </div>

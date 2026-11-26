@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\LifecyclePoint;
+use Carbon\CarbonInterface;
 use App\Enums\WeatherMoment;
 use App\Events\JobCompleted;
 use App\Events\JobStarted;
@@ -22,16 +23,16 @@ use Illuminate\Support\Facades\DB;
 
 class JobLifecycleService
 {
-    public function startShift(User $user, array $extra = []): WorkShift
+    public function startShift(User $user, array $extra = [], ?CarbonInterface $at = null): WorkShift
     {
         if ($this->findActiveShift($user)) {
             throw JobLifecycleException::shiftAlreadyActive();
         }
 
-        $shift = DB::transaction(function () use ($user, $extra) {
+        $shift = DB::transaction(function () use ($user, $extra, $at) {
             $shift = WorkShift::create([
                 'user_id' => $user->id,
-                'started_at' => now(),
+                'started_at' => $at ?? now(),
             ]);
 
             $this->persistLifecycleFields(LifecyclePoint::ShiftStart, $shift, $extra, $user);
@@ -44,7 +45,7 @@ class JobLifecycleService
         return $shift;
     }
 
-    public function endShift(User $user, array $extra = []): WorkShift
+    public function endShift(User $user, array $extra = [], ?CarbonInterface $at = null): WorkShift
     {
         $shift = $this->findActiveShift($user);
 
@@ -56,8 +57,8 @@ class JobLifecycleService
             throw JobLifecycleException::activeJobMustEndFirst();
         }
 
-        DB::transaction(function () use ($shift, $extra, $user) {
-            $shift->ended_at = now();
+        DB::transaction(function () use ($shift, $extra, $user, $at) {
+            $shift->ended_at = $at ?? now();
             $shift->save();
 
             $this->persistLifecycleFields(LifecyclePoint::ShiftEnd, $shift, $extra, $user);
@@ -68,7 +69,7 @@ class JobLifecycleService
         return $shift;
     }
 
-    public function startJob(User $user, CustomerObject $customerObject, string $type, ?Vehicle $vehicle = null, array $extra = []): Job
+    public function startJob(User $user, CustomerObject $customerObject, string $type, ?Vehicle $vehicle = null, array $extra = [], ?CarbonInterface $at = null): Job
     {
         $shift = $this->findActiveShift($user);
 
@@ -80,7 +81,7 @@ class JobLifecycleService
             throw JobLifecycleException::jobAlreadyActive();
         }
 
-        $job = DB::transaction(function () use ($shift, $customerObject, $user, $vehicle, $type, $extra) {
+        $job = DB::transaction(function () use ($shift, $customerObject, $user, $vehicle, $type, $extra, $at) {
             $job = Job::create([
                 'work_shift_id' => $shift->id,
                 'customer_id' => $customerObject->customer_id,
@@ -88,7 +89,7 @@ class JobLifecycleService
                 'user_id' => $user->id,
                 'vehicle_id' => $vehicle?->id,
                 'type' => $type,
-                'started_at' => now(),
+                'started_at' => $at ?? now(),
                 'is_manual' => false,
             ]);
 
@@ -106,7 +107,7 @@ class JobLifecycleService
         return $job;
     }
 
-    public function endJob(User $user, ?string $notes = null, array $extra = [], ?string $internalNotes = null): Job
+    public function endJob(User $user, ?string $notes = null, array $extra = [], ?string $internalNotes = null, ?CarbonInterface $at = null): Job
     {
         $job = $this->findActiveJob($user);
 
@@ -114,8 +115,8 @@ class JobLifecycleService
             throw JobLifecycleException::noActiveJob();
         }
 
-        DB::transaction(function () use ($job, $notes, $internalNotes, $extra, $user) {
-            $job->ended_at = now();
+        DB::transaction(function () use ($job, $notes, $internalNotes, $extra, $user, $at) {
+            $job->ended_at = $at ?? now();
 
             if ($notes !== null) {
                 $job->notes = $notes;
@@ -131,6 +132,19 @@ class JobLifecycleService
 
             $this->freezePrice($job);
         });
+
+        // Start-Wetter nachholen: hatte das Objekt beim Start keine
+        // Koordinaten, ging nie ein Abruf hinaus. Der früheste GPS-Punkt des
+        // Einsatzes steht dem Startort am nächsten; das Archiv liefert das
+        // Wetter zum Startzeitpunkt (spiegelbildlich zum End-Wetter unten).
+        $object = $job->customerObject;
+        if (($object === null || $object->lat === null || $object->lon === null)
+            && ! WeatherSnapshot::where('job_id', $job->id)->where('moment', WeatherMoment::Start)->exists()) {
+            $firstGps = $job->gpsPoints()->orderBy('timestamp')->first();
+            if ($firstGps !== null && $firstGps->lat !== null && $firstGps->lon !== null) {
+                $this->dispatchWeather($job->id, WeatherMoment::Start, (float) $firstGps->lat, (float) $firstGps->lon, $job->started_at);
+            }
+        }
 
         $lat = null;
         $lon = null;

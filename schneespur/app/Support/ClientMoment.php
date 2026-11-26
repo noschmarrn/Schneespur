@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Support;
+
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Zeitpunkt einer offline erfaßten Fahreraktion.
+ *
+ * Die Offline-Warteschlange schickt mit, wann der Fahrer wirklich gedrückt
+ * hat (Millisekunden seit Epoch, Geräteuhr). Ohne diesen Wert stempelte der
+ * Server die Zeit, zu der das Handy wieder Netz hatte — beim Stundenpreis
+ * wurde die Zeit ohne Empfang mit abgerechnet (1.2.1, bekannte Einschränkung).
+ *
+ * Die Geräteuhr ist nicht vertrauenswürdig. Regeln, in dieser Reihenfolge:
+ * fehlt/unbrauchbar → jetzt; in der Zukunft → jetzt; älter als 24 h → jetzt
+ * (mit Log); vor der Untergrenze → Untergrenze. Damit kippt die Reihenfolge
+ * Schicht → Einsatz → Ende nie.
+ */
+final class ClientMoment
+{
+    public const MAX_AGE_HOURS = 24;
+
+    public static function resolve(mixed $clientMs, ?CarbonInterface $notBefore = null, ?CarbonInterface $now = null): Carbon
+    {
+        $now = Carbon::instance($now ?? Carbon::now());
+
+        if (! is_numeric($clientMs) || (int) $clientMs <= 0) {
+            return $now;
+        }
+
+        $moment = Carbon::createFromTimestampMs((int) $clientMs)->setTimezone($now->getTimezone());
+
+        if ($moment->greaterThan($now)) {
+            return $now;
+        }
+
+        if ($moment->lessThan($now->copy()->subHours(self::MAX_AGE_HOURS))) {
+            Log::info('client_moment_too_old', ['client_ms' => (int) $clientMs, 'now' => $now->toIso8601String()]);
+
+            return $now;
+        }
+
+        if ($notBefore !== null && $moment->lessThan($notBefore)) {
+            return Carbon::instance($notBefore);
+        }
+
+        return $moment;
+    }
+}

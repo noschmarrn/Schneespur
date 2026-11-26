@@ -204,6 +204,33 @@
                 </table>
             </div>
         @endif
+
+        @if (! empty($correctedProofRecipients))
+            <div x-data="{ asking: false, sending: false }" class="mt-4 rounded-md border border-indigo-200 bg-indigo-50 p-4">
+                <p class="text-sm text-indigo-900">{{ __('job.corrected_proof_hint') }}</p>
+                <form method="POST" action="{{ route('admin.jobs.corrected-proof', $job) }}" class="mt-3" x-on:submit="sending = true">
+                    @csrf
+                    <input type="hidden" name="confirmed" value="1">
+                    <button type="button" x-show="!asking" x-on:click="asking = true"
+                            class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">
+                        {{ __('job.corrected_proof_button') }}
+                    </button>
+                    <div x-show="asking" x-cloak class="space-y-2">
+                        <p class="text-sm font-medium text-indigo-900">{{ __('job.corrected_proof_confirm', ['recipients' => implode(', ', $correctedProofRecipients)]) }}</p>
+                        <div class="flex gap-2">
+                            <button type="submit" x-bind:disabled="sending"
+                                    class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50">
+                                {{ __('job.corrected_proof_send') }}
+                            </button>
+                            <button type="button" x-on:click="asking = false" x-bind:disabled="sending"
+                                    class="inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50">
+                                {{ __('ui.button_cancel') }}
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        @endif
     </div>
 
     {{-- Photos Section --}}

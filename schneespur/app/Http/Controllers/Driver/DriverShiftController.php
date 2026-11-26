@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Driver;
 
 use App\Enums\LifecyclePoint;
+use App\Support\ClientMoment;
+use App\Support\LifecycleBounds;
 use App\Exceptions\JobLifecycleException;
 use App\Http\Controllers\Controller;
 use App\Services\Extension\LifecycleFieldRegistry;
@@ -16,11 +18,17 @@ class DriverShiftController extends Controller
     public function start(Request $request): RedirectResponse
     {
         $registry = app(LifecycleFieldRegistry::class);
-        $validated = $request->validate($registry->rules(LifecyclePoint::ShiftStart, $request->user()));
+        $validated = $request->validate(array_merge(
+            ['client_occurred_at' => ['nullable', 'integer']],
+            $registry->rules(LifecyclePoint::ShiftStart, $request->user()),
+        ));
         $extra = Arr::only($validated, $registry->fieldKeys(LifecyclePoint::ShiftStart));
+        $at = isset($validated['client_occurred_at'])
+            ? ClientMoment::resolve($validated['client_occurred_at'], LifecycleBounds::shiftStart($request->user()))
+            : null;
 
         try {
-            app(JobLifecycleService::class)->startShift($request->user(), $extra);
+            app(JobLifecycleService::class)->startShift($request->user(), $extra, $at);
         } catch (JobLifecycleException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }
@@ -31,15 +39,23 @@ class DriverShiftController extends Controller
     public function end(Request $request): RedirectResponse
     {
         $registry = app(LifecycleFieldRegistry::class);
-        $validated = $request->validate($registry->rules(LifecyclePoint::ShiftEnd, $request->user()));
+        $validated = $request->validate(array_merge(
+            ['client_occurred_at' => ['nullable', 'integer']],
+            $registry->rules(LifecyclePoint::ShiftEnd, $request->user()),
+        ));
         $extra = Arr::only($validated, $registry->fieldKeys(LifecyclePoint::ShiftEnd));
+        $service = app(JobLifecycleService::class);
+        $at = isset($validated['client_occurred_at'])
+            ? ClientMoment::resolve($validated['client_occurred_at'], LifecycleBounds::shiftEnd($service->findActiveShift($request->user())))
+            : null;
 
         try {
-            app(JobLifecycleService::class)->endShift($request->user(), $extra);
+            $service->endShift($request->user(), $extra, $at);
         } catch (JobLifecycleException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }
 
         return redirect()->back()->with('success', __('workshift.ended'));
     }
+
 }

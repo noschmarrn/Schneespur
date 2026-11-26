@@ -159,4 +159,11 @@ return [
     'retention_hint' => ':count jobs exceed the retention period.',
     'retention_hint_oldest' => 'Oldest: :date.',
     'retention_hint_action' => 'Review retention settings',
+    'corrected_proof_hint' => 'The weather was updated after the proof-of-service e-mail. The customer still has the old version.',
+    'corrected_proof_button' => 'Inform the customer about the corrected proof',
+    'corrected_proof_confirm' => 'Send the corrected proof to :recipients now?',
+    'corrected_proof_send' => 'Send',
+    'corrected_proof_sent' => 'Corrected proof sent to :recipients.',
+    'corrected_proof_not_needed' => 'No newer weather since the last proof-of-service e-mail – nothing to send.',
+    'corrected_proof_failed' => 'The corrected proof was not sent. See the notification log for details.',
 ];

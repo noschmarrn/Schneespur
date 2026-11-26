@@ -25,7 +25,10 @@ class WeatherRetryController extends Controller
             $lat = (float) $object->lat;
             $lon = (float) $object->lon;
         } else {
-            $gpsPoint = $serviceJob->gpsPoints()->latest('timestamp')->first();
+            // Start: der früheste Punkt liegt am Startort, Ende: der späteste.
+            $gpsPoint = $weatherMoment === WeatherMoment::Start
+                ? $serviceJob->gpsPoints()->orderBy('timestamp')->first()
+                : $serviceJob->gpsPoints()->latest('timestamp')->first();
             if ($gpsPoint !== null && $gpsPoint->lat !== null && $gpsPoint->lon !== null) {
                 $lat = (float) $gpsPoint->lat;
                 $lon = (float) $gpsPoint->lon;
