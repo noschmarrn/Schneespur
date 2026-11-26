@@ -6,6 +6,7 @@ use App\Events\JobCompleted;
 use App\Services\Diagnostic\DiagnosticManager;
 use App\Services\Extension\FilterRegistry;
 use App\Services\Notification\NotificationChannelRegistry;
+use App\Services\Notification\NotificationRecipients;
 use App\Services\NotificationLogService;
 use App\Services\PdfReportService;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -37,7 +38,7 @@ class SendJobCompletedNotification implements ShouldQueue
             return;
         }
 
-        $recipients = $this->resolveRecipients($object, $customer);
+        $recipients = NotificationRecipients::forObject($object, $customer);
         $recipients = $this->filterRegistry->apply('schneespur.job.notification.recipients', $recipients, $job);
 
         if (empty($recipients)) {
@@ -114,27 +115,5 @@ class SendJobCompletedNotification implements ShouldQueue
                 }
             }
         }
-    }
-
-    /**
-     * @return string[]
-     */
-    private function resolveRecipients(?object $object, object $customer): array
-    {
-        $mode = $object->notify_recipients ?? 'customer';
-        $customerEmail = $customer->notification_email ?? $customer->email;
-        $objectEmail = $object->contact_email ?? null;
-
-        $recipients = [];
-
-        if (in_array($mode, ['customer', 'both']) && ! empty($customerEmail)) {
-            $recipients[] = $customerEmail;
-        }
-
-        if (in_array($mode, ['object', 'both']) && ! empty($objectEmail)) {
-            $recipients[] = $objectEmail;
-        }
-
-        return $recipients;
     }
 }

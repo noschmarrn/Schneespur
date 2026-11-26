@@ -6,6 +6,14 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- The per-site **notification e-mail** is now actually used. Previously the site's contact e-mail received the proof of service, and an address entered only in that field reached nobody. Proof-of-service mails, report mails and the check before sending a report now use the same recipient rule.
+
+---
+
 ## [1.2.3] — 2026-11-21 — Updates that finish, on real web hosting
 
 **1.2.2 was withdrawn on the day it was released.** It installed cleanly, but on most web hosting some pages then showed "500 Server Error". If you installed 1.2.2 and see that, delete the two files `bootstrap/cache/config.php` and `bootstrap/cache/routes-v7.php` via FTP, then install 1.2.3 under **Settings → Update**. If you are still on 1.2.0 or 1.2.1, install 1.2.3 directly; it includes everything from 1.2.2.

@@ -16,6 +16,7 @@ use Illuminate\Queue\SerializesModels;
 use App\Services\Diagnostic\DiagnosticManager;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use App\Services\Notification\NotificationRecipients;
 
 class SendCustomerReportEmail implements ShouldQueue
 {
@@ -32,7 +33,7 @@ class SendCustomerReportEmail implements ShouldQueue
     {
         $type = 'customer_report_email';
         $object = $this->customerObject;
-        $recipients = $this->resolveRecipients();
+        $recipients = NotificationRecipients::forObject($this->customerObject, $this->customer);
 
         if (empty($recipients)) {
             Log::warning('SendCustomerReportEmail: no recipient email', [
@@ -160,36 +161,5 @@ class SendCustomerReportEmail implements ShouldQueue
                 }
             }
         }
-    }
-
-    /**
-     * @return string[]
-     */
-    private function resolveRecipients(): array
-    {
-        $object = $this->customerObject;
-        $customer = $this->customer;
-
-        if (! $object) {
-            $email = $customer->notification_email ?? $customer->email;
-
-            return $email ? [$email] : [];
-        }
-
-        $mode = $object->notify_recipients ?? 'customer';
-        $customerEmail = $customer->notification_email ?? $customer->email;
-        $objectEmail = $object->contact_email;
-
-        $recipients = [];
-
-        if (in_array($mode, ['customer', 'both']) && ! empty($customerEmail)) {
-            $recipients[] = $customerEmail;
-        }
-
-        if (in_array($mode, ['object', 'both']) && ! empty($objectEmail)) {
-            $recipients[] = $objectEmail;
-        }
-
-        return $recipients;
     }
 }
