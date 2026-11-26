@@ -36,3 +36,45 @@ test('clear swallows errors', async () => {
 test('clear without cache api', async () => {
     await assert.doesNotReject(clearDriverCache(undefined));
 });
+
+// Natives form.submit() löst kein submit-Ereignis aus — ein Abmelde-Link mit
+// onclick="…submit()" ginge am Listener vorbei, der Cache bliebe liegen.
+test('no logout link bypasses the submit event', () => {
+    for (const file of ['layouts/admin.blade.php', 'layouts/navigation.blade.php', 'layouts/driver.blade.php', 'layouts/portal.blade.php']) {
+        const src = readFileSync(fileURLToPath(new URL(`../../resources/views/${file}`, import.meta.url)), 'utf8');
+        assert.ok(!src.includes("closest('form').submit()"), `${file} ruft form.submit() statt requestSubmit()`);
+    }
+});
+
+/** Minimaler Dokument-/Formular-Ersatz für installLogoutCacheClear. */
+function fakeDoc() {
+    let listener;
+    return {
+        doc: { addEventListener: (type, fn) => { if (type === 'submit') listener = fn; } },
+        fire: (form) => {
+            const event = { target: form, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+            const done = listener(event);
+            return { event, done };
+        },
+    };
+}
+
+test('a double tap submits the logout only once', async () => {
+    const { installLogoutCacheClear } = await import('../../resources/js/services/logout-cache.js');
+    const { doc, fire } = fakeDoc();
+    const pending = [];
+    const cachesApi = { delete: () => new Promise((r) => { pending.push(r); }) };
+    installLogoutCacheClear(doc, cachesApi);
+
+    let submits = 0;
+    const form = { method: 'post', action: 'https://x.test/logout', dataset: {}, submit: () => { submits++; } };
+
+    const first = fire(form);
+    const second = fire(form);
+    assert.equal(second.event.defaultPrevented, true, 'Das zweite Antippen muß verworfen werden');
+
+    pending.forEach((r) => r(true));
+    await first.done;
+    await second.done;
+    assert.equal(submits, 1);
+});

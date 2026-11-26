@@ -28,11 +28,16 @@ export function installLogoutCacheClear(doc = document, cachesApi = globalThis.c
 
     doc.addEventListener('submit', async (event) => {
         const form = event.target;
-        if (!isLogoutForm(form) || form.dataset.cacheCleared) return;
+        if (!isLogoutForm(form)) return;
 
+        // Schon unterwegs: ein zweites Antippen (Handschuhe!) wird verworfen.
+        // Sonst gingen zwei Abmeldungen hinaus, die zweite mit dem schon
+        // ungültigen CSRF-Token — „Page Expired".
         event.preventDefault();
+        if (form.dataset.logoutPending) return;
+        form.dataset.logoutPending = '1';
+
         await clearDriverCache(cachesApi);
-        form.dataset.cacheCleared = '1';
         // Natives submit() löst kein neues submit-Ereignis aus.
         form.submit();
     }, true);

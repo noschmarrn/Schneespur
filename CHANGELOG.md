@@ -10,7 +10,7 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ### Security
 
-- **Logging out clears the cached driver pages** on the device. They could contain internal notes and were kept for up to 24 hours.
+- **Logging out clears the cached driver pages** on the device, from the driver view as well as from the admin menu. They could contain internal notes and were kept for up to 24 hours.
 - CSV exports (jobs export and the driver data export) escape cells that a spreadsheet would run as a formula. Plain numbers, including negative ones, stay numbers.
 
 ### Changed
@@ -21,7 +21,7 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 - **Season start and end** are validated as real calendar days. “02-30” used to be accepted and silently became 2 March.
 - **Date quick filters** use the local date: “Today” returned yesterday shortly after midnight, and “Last month” started on the last day of the month before. **“Season”** now follows the season configured under *Operations & location* instead of a fixed October–April.
-- The per-site **notification e-mail** is now actually used. Previously the site's contact e-mail received the proof of service, and an address entered only in that field reached nobody. Proof-of-service mails, report mails and the check before sending a report now use the same recipient rule.
+- The per-site **notification e-mail** is now actually used when a site's recipients are set to *site* or *both*. Previously the site's contact e-mail received the proof of service, and an address entered only in that field reached nobody. Proof-of-service mails, report mails and the check before sending a report now use the same recipient rule.
 
 ---
 
