@@ -95,11 +95,14 @@ class AdminJobController extends Controller
         $validated = $request->validate([
             'notes' => ['nullable', 'string', 'max:2000'],
             'internal_notes' => ['nullable', 'string', 'max:2000'],
+            'travel_to_minutes' => ['nullable', 'integer', 'min:0', 'max:600'],
+            'travel_from_minutes' => ['nullable', 'integer', 'min:0', 'max:600'],
         ]);
 
-        $oldValues = ['notes' => $serviceJob->notes, 'internal_notes' => $serviceJob->internal_notes];
+        $audited = ['notes', 'internal_notes', 'travel_to_minutes', 'travel_from_minutes'];
+        $oldValues = $serviceJob->only($audited);
         $serviceJob->update($validated);
-        $newValues = ['notes' => $serviceJob->notes, 'internal_notes' => $serviceJob->internal_notes];
+        $newValues = $serviceJob->fresh()->only($audited);
 
         $auditService->logChange($serviceJob, 'updated', $oldValues, $newValues);
 
