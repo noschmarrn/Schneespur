@@ -20,10 +20,11 @@ class AlertService
             ->whereDoesntHave('alertDismissals', fn (Builder $q) => $q->where('alert_type', 'missing_gps'));
 
         if ($from) {
-            $query->where('started_at', '>=', $from);
+            $query->where('started_at', '>=', \App\Support\LocalDay::startUtc($from));
         }
         if ($to) {
-            $query->where('started_at', '<=', $to);
+            // Lokale Tage, der Bis-Tag eingeschlossen.
+            $query->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($to));
         }
 
         return $query;
@@ -40,10 +41,11 @@ class AlertService
             ->whereDoesntHave('alertDismissals', fn (Builder $q) => $q->where('alert_type', 'missing_weather'));
 
         if ($from) {
-            $query->where('started_at', '>=', $from);
+            $query->where('started_at', '>=', \App\Support\LocalDay::startUtc($from));
         }
         if ($to) {
-            $query->where('started_at', '<=', $to);
+            // Lokale Tage, der Bis-Tag eingeschlossen.
+            $query->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($to));
         }
 
         return $query;

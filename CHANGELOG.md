@@ -24,12 +24,14 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ### Changed
 
+- **Date ranges follow your business time zone.** Reports, the overview, collective PDFs, CSV exports, revenue and seasons now count a job on the local calendar day it started. Previously days were cut at UTC midnight: in Europe a job shortly after local midnight could land on the previous day, in North America evening jobs landed on the next day or month. Existing figures can shift accordingly.
 - A job end that syncs from the offline queue **more than 24 hours later** keeps the time the driver tapped, as long as it is after the job’s start (it used to be stamped with the sync time, making the job last more than a day).
 - Entering a site’s **notification e-mail** switches its recipients to *customer and site contact* (visible in the form, can be changed back). The site list flags sites whose notification e-mail is not used. Existing sites are not changed by the update.
 - **Salt on a site is now *not specified / allowed / forbidden*** instead of a single checkbox. Sites that had salt enabled become *allowed*; all others become *not specified* and no longer show drivers a red “No salt” hint. Previously, enabling salt on one site made every other site show “No salt”.
 
 ### Fixed
 
+- List filters *until* (jobs, shifts, customer portal) now include the whole last day; it used to be left out entirely. The *Season* quick filter in the customer and driver reports follows the configured season instead of a fixed November–March.
 - A job start or end replayed from the offline queue that the server rejects (for example because the site was unassigned meanwhile) now stays in the queue as *failed* and is shown to the driver, instead of silently counting as synced.
 - Shifts and jobs recorded **without network** keep the time the driver actually tapped the button (within plausibility limits: never in the future, never more than 24 hours old, never before the shift or job they belong to), instead of the time the phone got signal again. Duration, hourly price and weather time are now correct for such jobs, and jobs and shifts no longer overlap when a phone's clock is slow. With a weather provider without an archive (MET Norway), a job end that syncs more than an hour later gets no end-of-job weather instead of the weather at sync time.
 - Sites without coordinates get **start-of-job weather from the job’s first GPS point** (end-of-job weather already did this). “Fetch again” for start weather now also uses the first GPS point instead of the last.

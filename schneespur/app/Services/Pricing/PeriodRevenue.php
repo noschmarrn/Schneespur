@@ -39,8 +39,8 @@ class PeriodRevenue
             ->where('customer_id', $customer->id)
             ->when($object, fn ($q) => $q->where('customer_object_id', $object->id))
             ->whereNotNull('ended_at')
-            ->where('started_at', '>=', $from)
-            ->where('started_at', '<', $to->copy()->addDay())
+            ->where('started_at', '>=', \App\Support\LocalDay::startUtc($from))
+            ->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($to))
             ->get(['id', 'price_amount_cents', 'price_unit']);
 
         $priced = $jobs->whereNotNull('price_amount_cents');

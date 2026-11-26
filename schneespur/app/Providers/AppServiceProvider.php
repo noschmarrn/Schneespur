@@ -838,7 +838,7 @@ class AppServiceProvider extends ServiceProvider
                     : 'MONTH(started_at)';
 
                 $jobsPerMonth = Job::selectRaw("{$monthExpr} as month, COUNT(*) as job_count")
-                    ->whereBetween('started_at', [$season->start, $season->end])
+                    ->where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))
                     ->groupByRaw($monthExpr)
                     ->pluck('job_count', 'month');
 
@@ -847,11 +847,11 @@ class AppServiceProvider extends ServiceProvider
                     : "SUM(TIMESTAMPDIFF(MINUTE, started_at, COALESCE(ended_at, started_at)))";
 
                 $seasonTotalMinutes = (int) Job::selectRaw("{$durationExpr} as total_minutes")
-                    ->whereBetween('started_at', [$season->start, $season->end])
+                    ->where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))
                     ->whereNotNull('ended_at')
                     ->value('total_minutes');
 
-                $seasonJobCount = Job::whereBetween('started_at', [$season->start, $season->end])->count();
+                $seasonJobCount = Job::where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))->count();
 
                 return [
                     'season' => $season,
@@ -876,11 +876,11 @@ class AppServiceProvider extends ServiceProvider
 
                 $drivers = User::withAnonymized()
                     ->drivers()
-                    ->withCount(['serviceJobs as season_jobs' => fn ($q) => $q->whereBetween('started_at', [$season->start, $season->end])])
+                    ->withCount(['serviceJobs as season_jobs' => fn ($q) => $q->where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))])
                     ->get();
 
                 $driverMinutes = Job::selectRaw("user_id, {$durationExpr} as total_minutes")
-                    ->whereBetween('started_at', [$season->start, $season->end])
+                    ->where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))
                     ->whereNotNull('ended_at')
                     ->groupBy('user_id')
                     ->pluck('total_minutes', 'user_id');

@@ -39,7 +39,7 @@ class PortalPdfController extends Controller
 
         return view('portal.reports.index', [
             'objects' => $objects,
-            'defaultFrom' => Carbon::now()->startOfMonth()->format('Y-m-d'),
+            'defaultFrom' => \App\Support\LocalDay::today()->startOfMonth()->format('Y-m-d'),
             'defaultTo' => Carbon::now()->format('Y-m-d'),
         ]);
     }
@@ -66,8 +66,8 @@ class PortalPdfController extends Controller
 
             $jobCount = Job::where('customer_object_id', $object->id)
                 ->whereNotNull('ended_at')
-                ->where('started_at', '>=', $from)
-                ->where('started_at', '<=', $to->copy()->endOfDay())
+                ->where('started_at', '>=', \App\Support\LocalDay::startUtc($from))
+                ->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($to))
                 ->count();
 
             if ($jobCount === 0) {
@@ -81,8 +81,8 @@ class PortalPdfController extends Controller
         } else {
             $jobCount = Job::where('customer_id', $customer->id)
                 ->whereNotNull('ended_at')
-                ->where('started_at', '>=', $from)
-                ->where('started_at', '<=', $to->copy()->endOfDay())
+                ->where('started_at', '>=', \App\Support\LocalDay::startUtc($from))
+                ->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($to))
                 ->count();
 
             if ($jobCount === 0) {

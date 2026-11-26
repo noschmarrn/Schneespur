@@ -9,7 +9,10 @@ class SeasonService
 {
     public function currentOrLastSeason(?Carbon $now = null): object
     {
-        $now = $now ?? Carbon::now();
+        // Saisongrenzen sind lokale Kalendertage: „jetzt" als lokale Uhrzeit
+        // lesen, damit der 31.03. 22:00 in Chicago noch zur Saison zählt.
+        // start/end bleiben Datumswerte (Y-m-d); Abfragen gehen über LocalDay.
+        $now = Carbon::parse(($now ?? Carbon::now())->copy()->setTimezone(\App\Support\LocalDay::zone())->format('Y-m-d H:i:s'));
 
         [$startMonth, $startDay, $endMonth, $endDay, $crossesYear] = $this->bounds();
 

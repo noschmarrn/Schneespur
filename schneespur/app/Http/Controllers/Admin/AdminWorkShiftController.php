@@ -15,12 +15,15 @@ class AdminWorkShiftController extends Controller
     {
         Gate::authorize('workshifts.view');
 
+        [$from, $to] = \App\Support\LocalDay::range($request->started_after, $request->started_before);
+
         $shifts = WorkShift::query()
             ->with('user')
             ->withCount('jobs')
             ->when($request->user_id, fn ($q, $id) => $q->where('user_id', $id))
-            ->when($request->started_after, fn ($q, $date) => $q->where('started_at', '>=', $date))
-            ->when($request->started_before, fn ($q, $date) => $q->where('started_at', '<=', $date))
+            // Lokale Tage, der Bis-Tag eingeschlossen (vorher: `<= Y-m-d` = dessen Mitternacht).
+            ->when($from, fn ($q) => $q->where('started_at', '>=', $from))
+            ->when($to, fn ($q) => $q->where('started_at', '<', $to))
             ->orderByDesc('started_at')
             ->paginate(25)
             ->withQueryString();

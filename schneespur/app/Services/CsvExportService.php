@@ -43,6 +43,8 @@ class CsvExportService
             __('export.csv_col_price_rate'),
         ]);
 
+        [$fromUtc, $toUtc] = \App\Support\LocalDay::range($from, $to);
+
         $query = Job::query()
             ->with([
                 'customer:id,name',
@@ -50,8 +52,9 @@ class CsvExportService
                 'user' => fn ($q) => $q->withAnonymized(),
                 'workShift:id',
             ])
-            ->when($from, fn ($q, $d) => $q->where('started_at', '>=', $d))
-            ->when($to, fn ($q, $d) => $q->where('started_at', '<=', $d . ' 23:59:59'))
+            // Lokale Tage (Betriebszeitzone), halboffen.
+            ->when($fromUtc, fn ($q) => $q->where('started_at', '>=', $fromUtc))
+            ->when($toUtc, fn ($q) => $q->where('started_at', '<', $toUtc))
             ->orderBy('started_at');
 
         if ($variant === 'driver' && $userId) {

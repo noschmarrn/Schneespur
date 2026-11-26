@@ -28,7 +28,7 @@ class CustomerPdfController extends Controller
         return view('admin.exports.customer-pdf', [
             'customers' => $customers,
             'selectedCustomer' => $request->query('customer'),
-            'defaultFrom' => Carbon::now()->startOfMonth()->format('Y-m-d'),
+            'defaultFrom' => \App\Support\LocalDay::today()->startOfMonth()->format('Y-m-d'),
             'defaultTo' => Carbon::now()->format('Y-m-d'),
         ]);
     }
@@ -51,8 +51,8 @@ class CustomerPdfController extends Controller
         $includeActive = (bool) ($validated['include_active'] ?? false);
 
         $jobCount = Job::where('customer_id', $customer->id)
-            ->where('started_at', '>=', $from)
-            ->where('started_at', '<=', $to->copy()->endOfDay())
+            ->where('started_at', '>=', \App\Support\LocalDay::startUtc($from))
+            ->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($to))
             ->when(! $includeActive, fn ($q) => $q->whereNotNull('ended_at'))
             ->count();
 

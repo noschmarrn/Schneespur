@@ -19,8 +19,8 @@ class CustomerReportController extends Controller
 
         $customers = Customer::orderBy('name')->get();
 
-        $from = $this->parseDate($request->input('from'), Carbon::now()->startOfMonth());
-        $to = $this->parseDate($request->input('to'), Carbon::now()->startOfDay());
+        $from = $this->parseDate($request->input('from'), \App\Support\LocalDay::today()->startOfMonth());
+        $to = $this->parseDate($request->input('to'), \App\Support\LocalDay::today());
 
         $selectedCustomer = null;
         $jobs = null;
@@ -41,8 +41,8 @@ class CustomerReportController extends Controller
             if ($selectedCustomer) {
                 $jobs = Job::with(['customerObject', 'user' => fn ($q) => $q->withAnonymized()])
                     ->where('customer_id', $customerId)
-                    ->where('started_at', '>=', $from)
-                    ->where('started_at', '<', $to->copy()->addDay())
+                    ->where('started_at', '>=', \App\Support\LocalDay::startUtc($from))
+                    ->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($to))
                     ->orderBy('started_at')
                     ->get();
 
@@ -99,18 +99,11 @@ class CustomerReportController extends Controller
 
     private function buildQuickFilters(): array
     {
-        $now = Carbon::now();
-
-        if ($now->month >= 11) {
-            $seasonFrom = Carbon::create($now->year, 11, 1);
-            $seasonTo = Carbon::create($now->year + 1, 3, 31);
-        } elseif ($now->month <= 3) {
-            $seasonFrom = Carbon::create($now->year - 1, 11, 1);
-            $seasonTo = Carbon::create($now->year, 3, 31);
-        } else {
-            $seasonFrom = Carbon::create($now->year - 1, 11, 1);
-            $seasonTo = Carbon::create($now->year, 3, 31);
-        }
+        $now = \App\Support\LocalDay::today();
+        // Die eingestellte Saison statt fest Nov–März (wie der Datums-Schnellfilter seit 1.3.0).
+        $season = app(\App\Services\SeasonService::class)->currentOrLastSeason();
+        $seasonFrom = $season->start;
+        $seasonTo = $season->end;
 
         return [
             'week' => [
