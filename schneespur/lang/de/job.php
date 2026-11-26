@@ -159,4 +159,10 @@ return [
     'retention_hint' => ':count Einsätze überschreiten die Aufbewahrungsfrist.',
     'retention_hint_oldest' => 'Ältester: :date.',
     'retention_hint_action' => 'Aufbewahrungseinstellungen prüfen',
+    'corrected_proof_hint' => 'Das Wetter wurde nach der Nachweis-Mail aktualisiert. Der Kunde hat noch den alten Stand.',
+    'corrected_proof_button' => 'Kunden über den korrigierten Nachweis informieren',
+    'corrected_proof_confirm' => 'Korrigierten Nachweis jetzt an :recipients senden?',
+    'corrected_proof_send' => 'Senden',
+    'corrected_proof_sent' => 'Korrigierter Nachweis an :recipients verschickt.',
+    'corrected_proof_not_needed' => 'Kein neuerer Wetterstand seit der letzten Nachweis-Mail – nichts zu verschicken.',
 ];

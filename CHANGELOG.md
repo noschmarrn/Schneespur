@@ -10,6 +10,7 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ### Added
 
+- Button on a job: **inform the customer about the corrected proof of service** after the weather was fetched again. It appears only when the weather is newer than the last proof e-mail, asks for confirmation on the page (showing the recipients), sends the updated proof once and logs it.
 - The site list and the dashboard point out **sites without coordinates**: no weather is recorded for them.
 - Saving a site with an address but **without coordinates looks them up automatically**. If nothing is found, the site is still saved and a warning stays on screen. Coordinates set by hand are never replaced.
 

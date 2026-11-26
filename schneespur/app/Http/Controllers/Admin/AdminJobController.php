@@ -64,7 +64,17 @@ class AdminJobController extends Controller
         $smoothedGps = $gpsSmoother->smooth($serviceJob->gpsPoints)
             ->map(fn ($p) => ['lat' => $p->lat, 'lon' => $p->lon]);
 
-        return view('admin.jobs.show', ['job' => $serviceJob, 'smoothedGps' => $smoothedGps]);
+        // Nur wer Einsätze bearbeiten darf, sieht den Knopf für den korrigierten Nachweis.
+        $notifier = app(\App\Services\Notification\CorrectedProofNotifier::class);
+        $correctedProofRecipients = Gate::allows('jobs.edit') && $notifier->canResend($serviceJob)
+            ? $notifier->recipients($serviceJob)
+            : null;
+
+        return view('admin.jobs.show', [
+            'job' => $serviceJob,
+            'smoothedGps' => $smoothedGps,
+            'correctedProofRecipients' => $correctedProofRecipients,
+        ]);
     }
 
     public function edit(Job $serviceJob): View

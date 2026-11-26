@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\DriverReportController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\OwntracksOverviewController;
 use App\Http\Controllers\Admin\WeatherRetryController;
+use App\Http\Controllers\Admin\CorrectedProofController;
 use App\Http\Controllers\Admin\AdminCronTaskController;
 use App\Http\Controllers\Admin\AdminModuleApiTokenController;
 use App\Http\Controllers\Admin\AdminModuleController;
@@ -217,6 +218,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/jobs/{serviceJob}/weather-retry/{moment}', WeatherRetryController::class)
         ->name('jobs.weather-retry')
         ->where('moment', 'start|end');
+    Route::post('/jobs/{serviceJob}/corrected-proof', CorrectedProofController::class)->name('jobs.corrected-proof');
 
     Route::get('/workshifts', [AdminWorkShiftController::class, 'index'])->name('workshifts.index');
     Route::get('/workshifts/{workShift}', [AdminWorkShiftController::class, 'show'])->name('workshifts.show');
