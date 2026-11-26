@@ -1,6 +1,6 @@
-// Die Zeitzone vor der ersten Date-Benutzung festnageln: fmt() der Komponente
-// geht über toISOString(), das in UTC rechnet. Ohne das hinge das erwartete
-// Datum an der Zone der Maschine, auf der die Suite gerade läuft.
+// Die Zeitzone vor der ersten Date-Benutzung festnageln: sonst hinge das
+// erwartete Datum an der Zone der Maschine, auf der die Suite gerade läuft.
+// Das Verhalten außerhalb von UTC prüft date-range-presets-local-tz.test.mjs.
 process.env.TZ = 'UTC';
 
 import { test } from 'node:test';
