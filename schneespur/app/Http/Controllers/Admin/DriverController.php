@@ -50,6 +50,8 @@ class DriverController extends Controller
 
         $driver = User::create($request->safe()->only(['name', 'email', 'password', 'phone', 'notes', 'default_vehicle_id']));
         $driver->role = UserRole::Driver;
+        // Bewußt nicht in $fillable: nur dieses Formular setzt das Häkchen.
+        $driver->sees_all_objects = $request->boolean('sees_all_objects');
         $driver->save();
         $driver->assignRole('driver');
 
@@ -70,6 +72,7 @@ class DriverController extends Controller
 
         return view('admin.drivers.edit', [
             'driver' => $driver,
+            'assignedObjects' => $driver->assignedObjects()->with('customer')->orderBy('name')->get(),
             'vehicles' => Vehicle::orderBy('name')->get(),
         ]);
     }
@@ -79,6 +82,11 @@ class DriverController extends Controller
         Gate::authorize('drivers.edit');
 
         $driver->update($request->safe()->only(['name', 'email', 'phone', 'notes', 'default_vehicle_id']));
+
+        if ($request->has('sees_all_objects') || $request->has('sees_all_objects_present')) {
+            $driver->sees_all_objects = $request->boolean('sees_all_objects');
+            $driver->save();
+        }
 
         if ($request->validated('password')) {
             $driver->password = $request->validated('password');

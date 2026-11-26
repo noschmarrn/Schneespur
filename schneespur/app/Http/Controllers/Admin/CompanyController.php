@@ -34,6 +34,9 @@ class CompanyController extends Controller
             'season_to' => Setting::get('season_to', '03-31'),
             'alert_overdue_hours' => Setting::get('alert_overdue_hours', 4),
             'report_show_amounts' => (bool) Setting::get('report_show_amounts', false),
+            'driver_object_restriction' => app(\App\Services\ObjectVisibility::class)->isEnabled(),
+            // Für die Rückfrage beim Einschalten: so viele Objekte sähe dann kein Fahrer.
+            'unassigned_object_count' => \App\Models\CustomerObject::doesntHave('drivers')->count(),
             'billing_increment_minutes' => app(\App\Services\Pricing\JobPricing::class)->incrementMinutes(),
             'default_locale' => Setting::get('default_locale', 'de'),
             'locales' => app(LocaleRegistry::class)->labels(),
@@ -68,6 +71,8 @@ class CompanyController extends Controller
             // nicht angehaktes Kästchen schickt nichts, und ohne diese Marke
             // wäre "ausgeschaltet" von "Feld fehlt" nicht zu unterscheiden.
             'report_show_amounts_present' => ['sometimes', 'boolean'],
+            'driver_object_restriction' => ['sometimes', 'boolean'],
+            'driver_object_restriction_present' => ['sometimes', 'boolean'],
             'billing_increment_minutes' => ['sometimes', 'integer', Rule::in(\App\Services\Pricing\JobPricing::INCREMENTS)],
             'default_locale' => ['required', 'string', Rule::in(app(LocaleRegistry::class)->codes())],
             // Not Rule::in() over 400-odd identifiers on every request — and a
@@ -98,6 +103,10 @@ class CompanyController extends Controller
         if (array_key_exists('billing_increment_minutes', $validated)) {
             Setting::set('billing_increment_minutes', (int) $validated['billing_increment_minutes'], 'int');
         }
+        if ($request->has('driver_object_restriction') || $request->has('driver_object_restriction_present')) {
+            Setting::set(\App\Services\ObjectVisibility::SETTING, $request->boolean('driver_object_restriction'), 'bool');
+        }
+
         if ($request->has('report_show_amounts') || $request->has('report_show_amounts_present')) {
             Setting::set('report_show_amounts', $request->boolean('report_show_amounts'), 'bool');
         }

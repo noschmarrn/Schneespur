@@ -237,6 +237,27 @@
                 </div>
             </div>
 
+            {{-- Fahrer: Objekt-Zuweisung (1.3.0) --}}
+            <div class="bg-white shadow-sm rounded-lg p-6 space-y-4"
+                 x-data="{ wasOn: {{ $driver_object_restriction ? 'true' : 'false' }}, on: {{ old('driver_object_restriction', $driver_object_restriction) ? 'true' : 'false' }} }">
+                <h3 class="text-lg font-medium text-gray-900">{{ __('settings.drivers_title') }}</h3>
+                <div>
+                    <input type="hidden" name="driver_object_restriction_present" value="1">
+                    <label for="driver_object_restriction" class="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+                        <input type="checkbox" name="driver_object_restriction" id="driver_object_restriction" value="1" x-model="on"
+                               class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
+                               @checked(old('driver_object_restriction', $driver_object_restriction))>
+                        {{ __('settings.driver_object_restriction') }}
+                    </label>
+                    <p class="mt-1 text-sm text-gray-500">{{ __('settings.driver_object_restriction_help') }}</p>
+                    @if ($unassigned_object_count > 0)
+                        <p x-show="on && ! wasOn" x-cloak class="mt-2 rounded-md bg-yellow-50 p-3 text-sm text-yellow-800">
+                            {{ trans_choice('settings.driver_object_restriction_confirm', $unassigned_object_count, ['count' => $unassigned_object_count]) }}
+                        </p>
+                    @endif
+                </div>
+            </div>
+
             {{-- Sprache & Format --}}
             <div class="bg-white shadow-sm rounded-lg p-6 space-y-4">
                 <h3 class="text-lg font-medium text-gray-900">{{ __('settings.locale_title') }}</h3>

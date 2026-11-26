@@ -44,6 +44,30 @@
         </div>
     </fieldset>
 
+    {{-- Objekte (1.3.0) --}}
+    <fieldset>
+        <legend class="text-base font-semibold text-gray-900">{{ __('driver.fieldset_objects') }}</legend>
+        <div class="mt-4 space-y-3">
+            <input type="hidden" name="sees_all_objects_present" value="1">
+            <label for="sees_all_objects" class="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+                <input type="checkbox" name="sees_all_objects" id="sees_all_objects" value="1" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
+                       @checked(old('sees_all_objects', $driver->sees_all_objects ?? false))>
+                {{ __('driver.field_sees_all_objects') }}
+            </label>
+            <p class="text-sm text-gray-500">{{ __('driver.field_sees_all_objects_help') }}</p>
+            @isset($assignedObjects)
+                <div>
+                    <p class="text-sm font-medium text-gray-700">{{ __('driver.assigned_objects') }}</p>
+                    @forelse ($assignedObjects as $assigned)
+                        <a href="{{ route('admin.customers.objects.edit', [$assigned->customer_id, $assigned]) }}" class="block text-sm text-indigo-600 hover:text-indigo-800">{{ $assigned->name }} · {{ $assigned->customer?->name }}</a>
+                    @empty
+                        <p class="text-sm text-gray-500">{{ __('driver.assigned_objects_none') }}</p>
+                    @endforelse
+                </div>
+            @endisset
+        </div>
+    </fieldset>
+
     {{-- Kontakt --}}
     <fieldset>
         <legend class="text-base font-semibold text-gray-900">{{ __('driver.fieldset_contact') }}</legend>

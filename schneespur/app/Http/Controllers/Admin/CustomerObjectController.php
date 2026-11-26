@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\ObjectVisibility;
+use App\Models\User;
 use App\Http\Requests\Admin\StoreCustomerObjectRequest;
 use App\Http\Requests\Admin\UpdateCustomerObjectRequest;
 use App\Models\Customer;
@@ -19,7 +21,7 @@ class CustomerObjectController extends Controller
     {
         Gate::authorize('customers.view');
 
-        $objects = $customer->objects()->orderBy('name')->get();
+        $objects = $customer->objects()->with('drivers')->orderBy('name')->get();
 
         return view('admin.customer_objects.index', compact('customer', 'objects'));
     }
@@ -28,7 +30,7 @@ class CustomerObjectController extends Controller
     {
         Gate::authorize('customers.view');
 
-        return view('admin.customer_objects.create', compact('customer'));
+        return view('admin.customer_objects.create', ['customer' => $customer, 'drivers' => User::drivers()->orderBy('name')->get()]);
     }
 
     public function store(StoreCustomerObjectRequest $request, Customer $customer): RedirectResponse
@@ -36,7 +38,8 @@ class CustomerObjectController extends Controller
         Gate::authorize('customers.edit');
 
         $object = DB::transaction(function () use ($request, $customer) {
-            $object = $customer->objects()->create($request->validated());
+            $object = $customer->objects()->create(\Illuminate\Support\Arr::except($request->validated(), ['driver_ids', 'driver_ids_present']));
+            $this->syncDrivers($request, $object);
             $object->syncPrices($request->priceRows());
 
             return $object;
@@ -51,7 +54,7 @@ class CustomerObjectController extends Controller
     {
         Gate::authorize('customers.view');
 
-        return view('admin.customer_objects.edit', compact('customer', 'object'));
+        return view('admin.customer_objects.edit', ['customer' => $customer, 'object' => $object, 'drivers' => User::drivers()->orderBy('name')->get()]);
     }
 
     public function update(UpdateCustomerObjectRequest $request, Customer $customer, CustomerObject $object): RedirectResponse
@@ -59,7 +62,8 @@ class CustomerObjectController extends Controller
         Gate::authorize('customers.edit');
 
         DB::transaction(function () use ($request, $object): void {
-            $object->update($request->validated());
+            $object->update(\Illuminate\Support\Arr::except($request->validated(), ['driver_ids', 'driver_ids_present']));
+            $this->syncDrivers($request, $object);
             $object->syncPrices($request->priceRows());
         });
 
@@ -127,5 +131,22 @@ class CustomerObjectController extends Controller
         $object->update(['lat' => $coordinates['lat'], 'lon' => $coordinates['lon']]);
 
         return true;
+    }
+
+    /**
+     * Zuweisung der Fahrer übernehmen. Das Formular schickt die Marke
+     * driver_ids_present mit; ohne Häkchen kommt sonst gar nichts und
+     * „alle abgewählt" wäre von „Feld fehlt" nicht zu unterscheiden.
+     * Nur Benutzer mit Fahrerrolle werden übernommen.
+     */
+    private function syncDrivers(\Illuminate\Foundation\Http\FormRequest $request, CustomerObject $object): void
+    {
+        if (! $request->has('driver_ids') && ! $request->has('driver_ids_present')) {
+            return;
+        }
+
+        $ids = User::drivers()->whereIn('users.id', (array) $request->validated('driver_ids', []))->pluck('users.id')->all();
+
+        app(ObjectVisibility::class)->syncDrivers($object, $ids);
     }
 }
