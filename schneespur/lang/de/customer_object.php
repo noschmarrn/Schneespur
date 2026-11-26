@@ -76,4 +76,7 @@ return [
     'validation_plow_threshold_invalid' => 'Bitte eine Zahl zwischen 0 und 999,99 eingeben.',
     'btn_objects'              => 'Objekte',
     'objects_count'            => ':count Objekt(e)',
+    'notification_email_hint' => 'Wird benutzt, wenn als Empfänger „Nur Objekt-Kontakt“ oder „Kunde und Objekt-Kontakt“ gewählt ist.',
+    'notify_recipients_auto_switched' => 'Empfänger auf „Kunde und Objekt-Kontakt“ gestellt, damit diese Adresse benutzt wird.',
+    'notification_email_unused' => 'Benachrichtigungs-E-Mail wird nicht benutzt (Empfänger: nur Kunde)',
 ];

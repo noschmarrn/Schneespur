@@ -46,6 +46,9 @@
                                                 {{ __('customer_object.badge_notify_yes') }}
                                             </span>
                                         @endif
+                                        @if ($object->notification_email && ($object->notify_recipients ?? 'customer') === 'customer')
+                                            <span class="mt-1 block text-xs text-yellow-700">{{ __('customer_object.notification_email_unused') }}</span>
+                                        @endif
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                         <a href="{{ route('admin.customers.objects.edit', [$customer, $object]) }}" class="text-indigo-600 hover:text-indigo-900">{{ __('ui.button_edit') }}</a>
