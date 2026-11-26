@@ -331,6 +331,28 @@
                         ></textarea>
                     </div>
 
+                    {{-- Anfahrt/Abfahrt (1.3.0): nur bei Objekten mit „Anfahrt erfassen", eingeklappt. --}}
+                    <div x-show="activeHints?.track_travel" x-data="{ travelOpen: false }" class="space-y-3">
+                        <button type="button" x-on:click="travelOpen = ! travelOpen" x-show="! travelOpen"
+                                class="w-full min-h-[48px] rounded-xl border border-gray-600 bg-gray-800 px-4 py-3 text-left text-base text-gray-200">
+                            {{ __('driver.travel_toggle') }}
+                        </button>
+                        <div x-show="travelOpen" x-cloak class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="travel_to_minutes" class="block text-sm font-medium text-gray-300 mb-1">{{ __('job.field_travel_to_minutes') }}</label>
+                                <input id="travel_to_minutes" name="travel_to_minutes" type="number" inputmode="numeric" min="0" max="600"
+                                       placeholder="{{ __('driver.travel_minutes_placeholder') }}"
+                                       class="w-full min-h-[48px] rounded-xl bg-gray-800 border border-gray-600 text-gray-100 px-4 py-3 text-base">
+                            </div>
+                            <div>
+                                <label for="travel_from_minutes" class="block text-sm font-medium text-gray-300 mb-1">{{ __('job.field_travel_from_minutes') }}</label>
+                                <input id="travel_from_minutes" name="travel_from_minutes" type="number" inputmode="numeric" min="0" max="600"
+                                       placeholder="{{ __('driver.travel_minutes_placeholder') }}"
+                                       class="w-full min-h-[48px] rounded-xl bg-gray-800 border border-gray-600 text-gray-100 px-4 py-3 text-base">
+                            </div>
+                        </div>
+                    </div>
+
                     @lifecycleFields('job.end')
 
                     <button
@@ -361,6 +383,7 @@
                 'site_notes' => $o->site_notes,
                 // NULL = nicht angegeben → keine Salz-Zeile beim Fahrer.
                 'salt_policy' => $o->salt_policy?->value,
+                'track_travel' => (bool) $o->track_travel,
                 'plow_threshold' => $thresholdMm === null ? null : format_snow_depth($thresholdMm / 10),
             ];
         }));

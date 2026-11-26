@@ -125,4 +125,21 @@ class CustomerObject extends Model
     {
         return $this->belongsToMany(User::class, 'customer_object_user')->withTimestamps();
     }
+
+    /**
+     * Anfahrt/Abfahrt aus Formulardaten — nur, wenn das Objekt sie erfaßt.
+     *
+     * @return array{0: ?int, 1: ?int}
+     */
+    public static function travelMinutesFor(?self $object, array $input): array
+    {
+        if (! $object?->track_travel) {
+            return [null, null];
+        }
+
+        return [
+            isset($input['travel_to_minutes']) ? (int) $input['travel_to_minutes'] : null,
+            isset($input['travel_from_minutes']) ? (int) $input['travel_from_minutes'] : null,
+        ];
+    }
 }

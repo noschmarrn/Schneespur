@@ -51,6 +51,8 @@ class ManualJobController extends Controller
             notes: $validated['notes'] ?? null,
             internalNotes: $validated['internal_notes'] ?? null,
             vehicle: $vehicle,
+            travelToMinutes: CustomerObject::travelMinutesFor($customerObject, $validated)[0],
+            travelFromMinutes: CustomerObject::travelMinutesFor($customerObject, $validated)[1],
             );
         } catch (JobLifecycleException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());

@@ -171,4 +171,6 @@ return [
     'travel_from' => 'Abfahrt :minutes min',
     'travel_separator' => ' · ',
     'detail_travel' => 'Anfahrt/Abfahrt',
+    'field_travel_to_minutes' => 'Anfahrt (Minuten)',
+    'field_travel_from_minutes' => 'Abfahrt (Minuten)',
 ];

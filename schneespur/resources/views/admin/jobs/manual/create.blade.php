@@ -18,6 +18,7 @@
         @php
             $allObjects = $customers->flatMap(fn ($c) => $c->objects->map(fn ($o) => [
                 'id' => $o->id, 'customer_id' => $c->id, 'name' => $o->name, 'street' => $o->street, 'city' => $o->city,
+                'track_travel' => (bool) $o->track_travel,
             ]));
 
             // The customer select carries no name attribute on purpose — the
@@ -42,6 +43,7 @@
                       return ids === null || ids === undefined || ids.includes(o.id);
                   },
                   customerVisible(id) { return this.allObjects.some(o => o.customer_id === id && this.visible(o)); },
+                  get selectedTracksTravel() { return !! this.allObjects.find(o => o.id === this.selectedObjectId)?.track_travel; },
                   get objects() { return this.allObjects.filter(o => o.customer_id === this.selectedCustomerId && this.visible(o)); },
                   onDriverChange() {
                       if (this.selectedCustomerId && ! this.customerVisible(this.selectedCustomerId)) { this.selectedCustomerId = null; }
@@ -141,6 +143,18 @@
                                 @endforeach
                             </select>
                             <x-input-error :messages="$errors->get('vehicle_id')" class="mt-2" />
+                        </div>
+
+                        {{-- Anfahrt/Abfahrt (1.3.0) --}}
+                        <div x-show="selectedTracksTravel">
+                            <x-input-label for="travel_to_minutes" :value="__('job.field_travel_to_minutes')" />
+                            <input id="travel_to_minutes" name="travel_to_minutes" type="number" min="0" max="600" value="{{ old('travel_to_minutes') }}" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                            <x-input-error :messages="$errors->get('travel_to_minutes')" class="mt-2" />
+                        </div>
+                        <div x-show="selectedTracksTravel">
+                            <x-input-label for="travel_from_minutes" :value="__('job.field_travel_from_minutes')" />
+                            <input id="travel_from_minutes" name="travel_from_minutes" type="number" min="0" max="600" value="{{ old('travel_from_minutes') }}" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                            <x-input-error :messages="$errors->get('travel_from_minutes')" class="mt-2" />
                         </div>
 
                         {{-- Notes --}}

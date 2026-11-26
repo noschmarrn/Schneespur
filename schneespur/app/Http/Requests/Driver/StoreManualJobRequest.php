@@ -63,6 +63,8 @@ class StoreManualJobRequest extends FormRequest
             'ended_at' => ['required', 'date', 'after:started_at', 'before_or_equal:now'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'internal_notes' => ['nullable', 'string', 'max:1000'],
+            'travel_to_minutes' => ['nullable', 'integer', 'min:0', 'max:600'],
+            'travel_from_minutes' => ['nullable', 'integer', 'min:0', 'max:600'],
             'vehicle_id' => ['nullable', 'exists:vehicles,id'],
         ];
     }

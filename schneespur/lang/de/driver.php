@@ -205,4 +205,6 @@ return [
     'assigned_objects' => 'Zugewiesene Objekte',
     'assigned_objects_none' => 'Keine.',
     'nav_admin_area' => 'Admin-Bereich',
+    'travel_toggle' => 'Anfahrt/Abfahrt angeben',
+    'travel_minutes_placeholder' => 'Minuten',
 ];

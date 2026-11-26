@@ -205,4 +205,6 @@ return [
     'assigned_objects' => 'Assigned sites',
     'assigned_objects_none' => 'None.',
     'nav_admin_area' => 'Admin area',
+    'travel_toggle' => 'Enter travel time',
+    'travel_minutes_placeholder' => 'Minutes',
 ];

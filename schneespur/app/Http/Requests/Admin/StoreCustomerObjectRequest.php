@@ -84,6 +84,7 @@ class StoreCustomerObjectRequest extends FormRequest
                 },
             ],
             'salt_policy' => ['nullable', Rule::enum(\App\Enums\SaltPolicy::class)],
+            'track_travel' => ['sometimes', 'boolean'],
             'driver_ids' => ['nullable', 'array'],
             'driver_ids.*' => ['integer', 'exists:users,id'],
             'driver_ids_present' => ['sometimes', 'boolean'],
