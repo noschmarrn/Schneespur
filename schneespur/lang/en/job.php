@@ -167,4 +167,10 @@ return [
     'corrected_proof_not_needed' => 'No newer weather since the last proof-of-service e-mail – nothing to send.',
     'corrected_proof_failed' => 'The corrected proof was not sent. See the notification log for details.',
     'object_not_visible' => 'This site is not assigned to the driver.',
+    'travel_to' => 'Travel to site :minutes min',
+    'travel_from' => 'Travel from site :minutes min',
+    'travel_separator' => ' · ',
+    'detail_travel' => 'Travel time',
+    'field_travel_to_minutes' => 'Travel to site (minutes)',
+    'field_travel_from_minutes' => 'Travel from site (minutes)',
 ];

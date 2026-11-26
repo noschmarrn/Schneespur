@@ -70,6 +70,26 @@
                 <x-input-error :messages="$errors->get('internal_notes')" class="mt-2" />
             </div>
 
+            {{-- Anfahrt/Abfahrt: bei „Anfahrt erfassen" oder wenn schon Werte da sind. --}}
+            @if ($job->customerObject?->track_travel || $job->travelSummary() !== null)
+            <div class="mt-4 grid grid-cols-2 gap-4">
+                <div>
+                    <x-input-label for="travel_to_minutes" :value="__('job.field_travel_to_minutes')" />
+                    <input id="travel_to_minutes" name="travel_to_minutes" type="number" min="0" max="600" value="{{ old('travel_to_minutes', $job->travel_to_minutes) }}"
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                    <x-input-error :messages="$errors->get('travel_to_minutes')" class="mt-2" />
+                </div>
+                <div>
+                    <x-input-label for="travel_from_minutes" :value="__('job.field_travel_from_minutes')" />
+                    <input id="travel_from_minutes" name="travel_from_minutes" type="number" min="0" max="600" value="{{ old('travel_from_minutes', $job->travel_from_minutes) }}"
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                    <x-input-error :messages="$errors->get('travel_from_minutes')" class="mt-2" />
+                </div>
+            </div>
+            @endif
+            <div>
+            </div>
+
             <div class="mt-6 flex items-center gap-4">
                 <x-primary-button>{{ __('job.edit_save') }}</x-primary-button>
                 <a href="{{ route('admin.jobs.show', $job) }}" class="text-sm text-gray-600 hover:text-gray-900">{{ __('job.edit_cancel') }}</a>

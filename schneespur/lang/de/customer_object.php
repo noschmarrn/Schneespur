@@ -86,4 +86,6 @@ return [
     'no_drivers_yet' => 'Noch keine Fahrer angelegt.',
     'col_drivers' => 'Fahrer',
     'no_driver_assigned' => 'Kein Fahrer zugewiesen',
+    'field_track_travel' => 'Anfahrt/Abfahrt erfassen',
+    'track_travel_help' => 'Fahrer können beim Beenden die Minuten für An- und Abfahrt angeben. Sie stehen im Nachweis, im Portal und in der CSV, nicht im Preis.',
 ];

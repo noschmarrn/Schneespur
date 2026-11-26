@@ -202,4 +202,19 @@ class OfflineTimestampTest extends TestCase
     {
         $this->send('driver.job.end')->assertRedirect()->assertSessionHas('error');
     }
+
+    /** Michael 2026-11-26: ein Tag später synchronisiert — kein über 24 h langer Einsatz. */
+    public function test_late_sync_of_job_end_keeps_device_time(): void
+    {
+        $shift = WorkShift::create(['user_id' => $this->driver->id, 'started_at' => '2026-11-25 08:00:00']);
+        $job = Job::create([
+            'work_shift_id' => $shift->id, 'user_id' => $this->driver->id,
+            'customer_id' => $this->object->customer_id, 'customer_object_id' => $this->object->id,
+            'type' => 'raumen', 'started_at' => '2026-11-25 09:00:00',
+        ]);
+
+        $this->send('driver.job.end', ['client_occurred_at' => Carbon::parse('2026-11-25 09:40:00')->getTimestampMs()])->assertSessionHas('success');
+
+        $this->assertSame('2026-11-25 09:40:00', $job->fresh()->ended_at->format('Y-m-d H:i:s'));
+    }
 }

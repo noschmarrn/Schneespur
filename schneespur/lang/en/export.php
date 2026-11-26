@@ -39,4 +39,6 @@ return [
     'csv_col_amount'       => 'Amount',
     'csv_col_price_unit'   => 'Price unit',
     'csv_col_price_rate'   => 'Rate',
+    'csv_col_travel_to' => 'Travel to (min)',
+    'csv_col_travel_from' => 'Travel from (min)',
 ];

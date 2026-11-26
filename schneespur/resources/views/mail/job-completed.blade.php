@@ -13,6 +13,10 @@
     'type' => $job->type->label(),
     'driver' => $job->user->name,
 ]) }}
+@if($job->travelSummary())
+
+{{ $job->travelSummary() }}
+@endif
 
 @if($weatherAvailable)
 @php

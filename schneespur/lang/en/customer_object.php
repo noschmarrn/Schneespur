@@ -86,4 +86,6 @@ return [
     'no_drivers_yet' => 'No drivers yet.',
     'col_drivers' => 'Drivers',
     'no_driver_assigned' => 'No driver assigned',
+    'field_track_travel' => 'Record travel time',
+    'track_travel_help' => 'Drivers can enter the minutes travelling to and from the site when ending a job. They appear in the proof, the portal and the CSV, not in the price.',
 ];

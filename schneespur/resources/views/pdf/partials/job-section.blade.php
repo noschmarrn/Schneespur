@@ -76,6 +76,12 @@
                 @endif
             </td>
         </tr>
+        @if ($job->travelSummary())
+            <tr>
+                <td class="label">{{ __('job.detail_travel') }}</td>
+                <td class="value">{{ $job->travelSummary() }}</td>
+            </tr>
+        @endif
     </table>
 </div>
 

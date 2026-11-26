@@ -29,6 +29,8 @@ class Job extends Model
         'notes',
         'internal_notes',
         'is_manual',
+        'travel_to_minutes',
+        'travel_from_minutes',
     ];
 
     protected function casts(): array
@@ -38,6 +40,8 @@ class Job extends Model
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
             'is_manual' => 'boolean',
+            'travel_to_minutes' => 'integer',
+            'travel_from_minutes' => 'integer',
             'price_amount_cents' => 'integer',
             'price_rate_cents' => 'integer',
             'price_increment_min' => 'integer',
@@ -132,6 +136,17 @@ class Job extends Model
     public function localEndedAt(): ?Carbon
     {
         return $this->ended_at?->copy()->setTimezone(config('app.display_timezone'));
+    }
+
+    /** „Anfahrt 30 min · Abfahrt 25 min" — null, wenn nichts erfaßt ist (eine 0 zählt). */
+    public function travelSummary(): ?string
+    {
+        $parts = array_filter([
+            $this->travel_to_minutes === null ? null : __('job.travel_to', ['minutes' => $this->travel_to_minutes]),
+            $this->travel_from_minutes === null ? null : __('job.travel_from', ['minutes' => $this->travel_from_minutes]),
+        ], fn ($p) => $p !== null);
+
+        return $parts === [] ? null : implode(__('job.travel_separator'), $parts);
     }
 
     public function durationFormatted(): string

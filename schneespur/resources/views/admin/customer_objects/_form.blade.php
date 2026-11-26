@@ -178,6 +178,16 @@
             </div>
 
             <div class="sm:col-span-2">
+                <input type="hidden" name="track_travel" value="0">
+                <label for="track_travel" class="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <input type="checkbox" id="track_travel" name="track_travel" value="1" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
+                           @checked(old('track_travel', $object->track_travel ?? false))>
+                    {{ __('customer_object.field_track_travel') }}
+                </label>
+                <p class="mt-1 text-sm text-gray-500">{{ __('customer_object.track_travel_help') }}</p>
+            </div>
+
+            <div class="sm:col-span-2">
                 <x-input-label for="site_notes" :value="__('customer_object.field_site_notes')" />
                 <textarea id="site_notes" name="site_notes" rows="3" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">{{ old('site_notes', $object->site_notes ?? '') }}</textarea>
                 <x-input-error :messages="$errors->get('site_notes')" class="mt-2" />

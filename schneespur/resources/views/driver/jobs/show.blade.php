@@ -69,6 +69,9 @@
                 <p class="text-sm text-gray-100">
                     @if($job->ended_at)
                         {{ $job->durationFormatted() }}
+                        @if ($job->travelSummary())
+                            <span class="block text-xs text-gray-400">{{ $job->travelSummary() }}</span>
+                        @endif
                     @else
                         <span class="text-green-400">{{ __('driver.history_duration_active') }}</span>
                     @endif

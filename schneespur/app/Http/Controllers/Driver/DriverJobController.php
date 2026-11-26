@@ -72,7 +72,7 @@ class DriverJobController extends Controller
         // Offline erfaßt: Gerätezeit, frühestens der Einsatzbeginn.
         $service = app(JobLifecycleService::class);
         $at = isset($validated['client_occurred_at'])
-            ? ClientMoment::resolve($validated['client_occurred_at'], $service->findActiveJob($request->user())?->started_at)
+            ? ClientMoment::resolve($validated['client_occurred_at'], $service->findActiveJob($request->user())?->started_at, null, true)
             : null;
 
         try {
@@ -82,6 +82,7 @@ class DriverJobController extends Controller
                 $extra,
                 $validated['internal_notes'] ?? null,
                 $at,
+                ...(\App\Models\CustomerObject::travelMinutesFor($service->findActiveJob($request->user())?->customerObject, $request->only(['travel_to_minutes', 'travel_from_minutes']))),
             );
         } catch (JobLifecycleException $e) {
             return $this->rejected($request, $e);
@@ -139,4 +140,5 @@ class DriverJobController extends Controller
             ? response($e->getMessage(), 422)
             : redirect()->back()->with('error', $e->getMessage());
     }
+
 }
