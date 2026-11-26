@@ -167,4 +167,8 @@ return [
     'corrected_proof_not_needed' => 'Kein neuerer Wetterstand seit der letzten Nachweis-Mail – nichts zu verschicken.',
     'corrected_proof_failed' => 'Der korrigierte Nachweis wurde nicht verschickt. Details im Benachrichtigungsprotokoll.',
     'object_not_visible' => 'Dieses Objekt ist dem Fahrer nicht zugewiesen.',
+    'travel_to' => 'Anfahrt :minutes min',
+    'travel_from' => 'Abfahrt :minutes min',
+    'travel_separator' => ' · ',
+    'detail_travel' => 'Anfahrt/Abfahrt',
 ];

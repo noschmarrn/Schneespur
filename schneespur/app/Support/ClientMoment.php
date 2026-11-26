@@ -23,7 +23,7 @@ final class ClientMoment
 {
     public const MAX_AGE_HOURS = 24;
 
-    public static function resolve(mixed $clientMs, ?CarbonInterface $notBefore = null, ?CarbonInterface $now = null): Carbon
+    public static function resolve(mixed $clientMs, ?CarbonInterface $notBefore = null, ?CarbonInterface $now = null, bool $acceptOlderThanMaxAge = false): Carbon
     {
         $now = Carbon::instance($now ?? Carbon::now());
 
@@ -37,7 +37,10 @@ final class ClientMoment
             return $now;
         }
 
-        if ($moment->lessThan($now->copy()->subHours(self::MAX_AGE_HOURS))) {
+        // Einsatzende (Michael, 2026-11-26): mit Untergrenze ist auch ein alter
+        // Wert plausibler als „jetzt" — sonst dauerte der Einsatz über einen Tag.
+        $tooOld = $moment->lessThan($now->copy()->subHours(self::MAX_AGE_HOURS));
+        if ($tooOld && ! ($acceptOlderThanMaxAge && $notBefore !== null)) {
             Log::info('client_moment_too_old', ['client_ms' => (int) $clientMs, 'now' => $now->toIso8601String()]);
 
             return $now;

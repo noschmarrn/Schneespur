@@ -72,7 +72,7 @@ class DriverJobController extends Controller
         // Offline erfaßt: Gerätezeit, frühestens der Einsatzbeginn.
         $service = app(JobLifecycleService::class);
         $at = isset($validated['client_occurred_at'])
-            ? ClientMoment::resolve($validated['client_occurred_at'], $service->findActiveJob($request->user())?->started_at)
+            ? ClientMoment::resolve($validated['client_occurred_at'], $service->findActiveJob($request->user())?->started_at, null, true)
             : null;
 
         try {

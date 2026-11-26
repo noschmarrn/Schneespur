@@ -113,7 +113,7 @@ class JobLifecycleService
         return $job;
     }
 
-    public function endJob(User $user, ?string $notes = null, array $extra = [], ?string $internalNotes = null, ?CarbonInterface $at = null): Job
+    public function endJob(User $user, ?string $notes = null, array $extra = [], ?string $internalNotes = null, ?CarbonInterface $at = null, ?int $travelToMinutes = null, ?int $travelFromMinutes = null): Job
     {
         $job = $this->findActiveJob($user);
 
@@ -121,8 +121,11 @@ class JobLifecycleService
             throw JobLifecycleException::noActiveJob();
         }
 
-        DB::transaction(function () use ($job, $notes, $internalNotes, $extra, $user, $at) {
+        DB::transaction(function () use ($job, $notes, $internalNotes, $extra, $user, $at, $travelToMinutes, $travelFromMinutes) {
             $job->ended_at = $at ?? now();
+            // Vor JobCompleted gespeichert: ohne Cron geht die Nachweis-Mail synchron raus.
+            $job->travel_to_minutes = $travelToMinutes;
+            $job->travel_from_minutes = $travelFromMinutes;
 
             if ($notes !== null) {
                 $job->notes = $notes;
@@ -206,6 +209,8 @@ class JobLifecycleService
         ?string $notes = null,
         ?Vehicle $vehicle = null,
         ?string $internalNotes = null,
+        ?int $travelToMinutes = null,
+        ?int $travelFromMinutes = null,
     ): Job {
         // Gilt auch für den Admin-Nachtrag: nur Objekte, die der Fahrer sieht.
         if (! app(ObjectVisibility::class)->canSee($driver, $customerObject)) {
@@ -232,6 +237,8 @@ class JobLifecycleService
             'ended_at' => $endedAt,
             'notes' => $notes,
             'internal_notes' => $internalNotes,
+            'travel_to_minutes' => $travelToMinutes,
+            'travel_from_minutes' => $travelFromMinutes,
             'is_manual' => true,
         ]);
 

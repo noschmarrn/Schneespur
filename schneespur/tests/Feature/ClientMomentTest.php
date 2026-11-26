@@ -64,4 +64,15 @@ class ClientMomentTest extends TestCase
 
         $this->assertTrue(ClientMoment::resolve($this->ms('2026-11-26 08:00:00'), $bound, $this->now)->equalTo($bound));
     }
+
+    /** Michael 2026-11-26: beim Einsatzende Gerätezeit auch nach >24 h, solange ≥ Einsatzbeginn. */
+    public function test_old_value_is_accepted_with_lower_bound_when_allowed(): void
+    {
+        $bound = Carbon::parse('2026-11-25 03:00:00');
+        $device = $this->ms('2026-11-25 04:00:00');
+
+        $this->assertSame('2026-11-25 04:00:00', ClientMoment::resolve($device, $bound, $this->now, true)->format('Y-m-d H:i:s'));
+        $this->assertTrue(ClientMoment::resolve($device, $bound, $this->now)->equalTo($this->now));
+        $this->assertTrue(ClientMoment::resolve($device, null, $this->now, true)->equalTo($this->now));
+    }
 }
