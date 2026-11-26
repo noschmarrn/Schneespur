@@ -132,6 +132,19 @@ class JobLifecycleService
             $this->freezePrice($job);
         });
 
+        // Start-Wetter nachholen: hatte das Objekt beim Start keine
+        // Koordinaten, ging nie ein Abruf hinaus. Der früheste GPS-Punkt des
+        // Einsatzes steht dem Startort am nächsten; das Archiv liefert das
+        // Wetter zum Startzeitpunkt (spiegelbildlich zum End-Wetter unten).
+        $object = $job->customerObject;
+        if (($object === null || $object->lat === null || $object->lon === null)
+            && ! WeatherSnapshot::where('job_id', $job->id)->where('moment', WeatherMoment::Start)->exists()) {
+            $firstGps = $job->gpsPoints()->orderBy('timestamp')->first();
+            if ($firstGps !== null && $firstGps->lat !== null && $firstGps->lon !== null) {
+                $this->dispatchWeather($job->id, WeatherMoment::Start, (float) $firstGps->lat, (float) $firstGps->lon, $job->started_at);
+            }
+        }
+
         $lat = null;
         $lon = null;
 

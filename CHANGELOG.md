@@ -25,6 +25,7 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ### Fixed
 
+- Sites without coordinates get **start-of-job weather from the job’s first GPS point** (end-of-job weather already did this). “Fetch again” for start weather now also uses the first GPS point instead of the last.
 - **Season start and end** are validated as real calendar days. “02-30” used to be accepted and silently became 2 March.
 - **Date quick filters** use the local date: “Today” returned yesterday shortly after midnight, and “Last month” started on the last day of the month before. **“Season”** now follows the season configured under *Operations & location* instead of a fixed October–April.
 - The per-site **notification e-mail** is now actually used when a site's recipients are set to *site* or *both*. Previously the site's contact e-mail received the proof of service, and an address entered only in that field reached nobody. Proof-of-service mails, report mails and the check before sending a report now use the same recipient rule.
