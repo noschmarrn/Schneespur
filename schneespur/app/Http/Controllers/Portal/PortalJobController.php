@@ -14,13 +14,16 @@ class PortalJobController extends Controller
     {
         $customer = auth('customer')->user();
 
+        [$from, $to] = \App\Support\LocalDay::range($request->started_after, $request->started_before);
+
         $jobs = Job::where('customer_id', $customer->id)
             ->whereNotNull('ended_at')
             ->with(['customerObject'])
             ->when($customer->portal_show_driver_name, fn ($q) => $q->with('user'))
             ->when($request->customer_object_id, fn ($q, $id) => $q->where('customer_object_id', $id))
-            ->when($request->started_after, fn ($q, $date) => $q->where('started_at', '>=', $date))
-            ->when($request->started_before, fn ($q, $date) => $q->where('started_at', '<=', $date))
+            // Lokale Tage, der Bis-Tag eingeschlossen (vorher: `<= Y-m-d` = dessen Mitternacht).
+            ->when($from, fn ($q) => $q->where('started_at', '>=', $from))
+            ->when($to, fn ($q) => $q->where('started_at', '<', $to))
             ->when($request->type, fn ($q, $type) => $q->where('type', $type))
             ->orderByDesc('started_at')
             ->paginate(25)

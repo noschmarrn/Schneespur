@@ -23,11 +23,14 @@ class AdminJobController extends Controller
     {
         Gate::authorize('jobs.view');
 
+        [$from, $to] = \App\Support\LocalDay::range($request->started_after, $request->started_before);
+
         $jobs = Job::query()
             ->with(['customer', 'customerObject.customer', 'user'])
             ->withCount('gpsPoints')
-            ->when($request->started_after, fn ($q, $date) => $q->where('started_at', '>=', $date))
-            ->when($request->started_before, fn ($q, $date) => $q->where('started_at', '<=', $date))
+            // Lokale Tage, der Bis-Tag eingeschlossen (vorher: `<= Y-m-d` = dessen Mitternacht).
+            ->when($from, fn ($q) => $q->where('started_at', '>=', $from))
+            ->when($to, fn ($q) => $q->where('started_at', '<', $to))
             ->when($request->user_id, fn ($q, $id) => $q->where('user_id', $id))
             ->when($request->customer_id, fn ($q, $id) => $q->where('customer_id', $id))
             ->when($request->customer_object_id, fn ($q, $id) => $q->where('customer_object_id', $id))
