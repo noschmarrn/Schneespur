@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use App\Services\Notification\NotificationRecipients;
 
 class CustomerReportEmailController extends Controller
 {
@@ -30,11 +31,9 @@ class CustomerReportEmailController extends Controller
             ? CustomerObject::findOrFail($validated['customer_object_id'])
             : null;
 
-        $recipient = $object
-            ? ($object->contact_email ?? $customer->notification_email ?? $customer->email)
-            : ($customer->notification_email ?? $customer->email);
-
-        if (empty($recipient)) {
+        // Dieselbe Auflösung wie der Versand-Job: sonst meldete die Seite
+        // „verschickt", während der Job an niemanden schickte.
+        if (NotificationRecipients::forObject($object, $customer) === []) {
             return redirect()->back()->with('error', __('notification.customer_report_email_no_email'));
         }
 

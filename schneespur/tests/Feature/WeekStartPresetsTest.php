@@ -144,13 +144,15 @@ class WeekStartPresetsTest extends TestCase
     {
         $this->useWeekStart('1');
         $this->assertStringContainsString(
-            "datePresets('from', 'to', false, 1)",
+            // Seit 1.3.0 folgen die Saisongrenzen als fünftes und sechstes Argument.
+            "datePresets('from', 'to', false, 1, '",
             Blade::render('<x-date-range-presets />')
         );
 
         $this->useWeekStart('7');
         $this->assertStringContainsString(
-            "datePresets('from', 'to', false, 7)",
+            // Seit 1.3.0 folgen die Saisongrenzen als fünftes und sechstes Argument.
+            "datePresets('from', 'to', false, 7, '",
             Blade::render('<x-date-range-presets />')
         );
     }

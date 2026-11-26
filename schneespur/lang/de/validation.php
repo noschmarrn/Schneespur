@@ -156,4 +156,6 @@ return [
     ],
 
     'attributes' => [],
+    'month_day' => 'Kein gültiges Datum (MM-TT).',
+
 ];

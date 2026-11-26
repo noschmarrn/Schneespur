@@ -29,7 +29,7 @@ class CustomerObject extends Model
         'price_unit',
         'plow_threshold_value',
         'plow_threshold_unit',
-        'salt_enabled',
+        'salt_policy',
         'site_notes',
         'access_notes',
         'notify_recipients',
@@ -42,7 +42,7 @@ class CustomerObject extends Model
         return [
             'price_amount_cents' => 'integer',
             'plow_threshold_value' => 'decimal:2',
-            'salt_enabled' => 'boolean',
+            'salt_policy' => \App\Enums\SaltPolicy::class,
             'auto_notify_email' => 'boolean',
             'lat' => 'decimal:7',
             'lon' => 'decimal:7',

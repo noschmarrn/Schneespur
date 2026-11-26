@@ -349,20 +349,15 @@
     </div>
 
     @php
-        // Salz-Häkchen: Der Standard ist false und trug vor 1.2.1 keine Information
-        // (nur das Objektformular las es). Würde er jetzt gezeigt, stünde an jedem
-        // Altobjekt rot "Kein Salz verwenden". Also nur anzeigen, wenn der Betrieb
-        // das Häkchen überhaupt benutzt, d. h. mindestens ein Objekt es gesetzt hat.
-        $saltFlagInUse = $customers->contains(fn ($c) => $c->objects->contains(fn ($o) => (bool) $o->salt_enabled));
-
-        $allCustomerObjects = $customers->flatMap(fn ($c) => $c->objects->map(function ($o) use ($c, $saltFlagInUse) {
+        $allCustomerObjects = $customers->flatMap(fn ($c) => $c->objects->map(function ($o) use ($c) {
             $thresholdMm = $o->plowThresholdMm();
 
             return [
                 'id' => $o->id, 'customer_id' => $c->id, 'name' => $o->name, 'street' => $o->street, 'city' => $o->city,
                 'access_notes' => $o->access_notes,
                 'site_notes' => $o->site_notes,
-                'salt_enabled' => $saltFlagInUse ? (bool) $o->salt_enabled : null,
+                // NULL = nicht angegeben → keine Salz-Zeile beim Fahrer.
+                'salt_policy' => $o->salt_policy?->value,
                 'plow_threshold' => $thresholdMm === null ? null : format_snow_depth($thresholdMm / 10),
             ];
         }));
@@ -406,7 +401,7 @@
                     return this.allCustomerObjects.find(o => o.id === id) || null;
                 },
                 hasHints(h) {
-                    return !!h && !!(h.access_notes || h.site_notes || h.plow_threshold || h.salt_enabled !== null);
+                    return !!h && !!(h.access_notes || h.site_notes || h.plow_threshold || h.salt_policy !== null);
                 },
                 get selectedHints() { return this.hintsFor(this.selectedObjectId); },
                 get activeHints() { return this.hintsFor(this.activeJob?.object_id); },

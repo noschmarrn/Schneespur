@@ -33,7 +33,6 @@ return [
     'field_lat'                => 'Latitude (optional)',
     'field_lon'                => 'Longitude (optional)',
     'field_plow_threshold'     => 'Plow threshold (cm)',
-    'field_salt_enabled'       => 'Use salt',
     'field_site_notes'         => 'Job Notes',
     'field_auto_notify'        => 'Automatic email notification',
     'field_access_notes'       => 'Access / Entrance',

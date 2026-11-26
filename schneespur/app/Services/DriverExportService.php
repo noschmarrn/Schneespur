@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\CsvCell;
 use RuntimeException;
 use ZipArchive;
 
@@ -74,13 +75,14 @@ class DriverExportService
         fputcsv($stream, ['confirmed_at', 'template_version', 'signed_by', 'ip_address', 'user_agent']);
 
         foreach ($driver->dsgvoConfirmations()->orderBy('confirmed_at')->get() as $confirmation) {
-            fputcsv($stream, [
+            // ip_address und user_agent stammen vom Gerät des Fahrers.
+            fputcsv($stream, CsvCell::escapeRow([
                 $confirmation->confirmed_at?->toIso8601String(),
                 $confirmation->template_version,
                 $confirmation->signed_by,
                 $confirmation->ip_address,
                 $confirmation->user_agent,
-            ]);
+            ]));
         }
 
         rewind($stream);

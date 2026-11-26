@@ -21,10 +21,10 @@
     </button>
 
     <div x-show="open" class="px-4 pb-4 space-y-3 text-sm text-gray-200">
-        <p x-show="{{ $source }}?.salt_enabled === false" class="rounded-lg bg-red-900/60 px-3 py-2 font-semibold text-red-200">
+        <p x-show="{{ $source }}?.salt_policy === 'forbidden'" class="rounded-lg bg-red-900/60 px-3 py-2 font-semibold text-red-200">
             {{ __('driver.hints_no_salt') }}
         </p>
-        <p x-show="{{ $source }}?.salt_enabled === true" class="text-gray-400">
+        <p x-show="{{ $source }}?.salt_policy === 'allowed'" class="text-gray-400">
             {{ __('driver.hints_salt_ok') }}
         </p>
 

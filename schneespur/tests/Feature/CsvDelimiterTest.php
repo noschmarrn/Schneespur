@@ -133,4 +133,18 @@ class CsvDelimiterTest extends TestCase
 
         $this->assertStringContainsString('Site State / Province', $csvEn);
     }
+
+    /**
+     * Kundennamen kommen von außen. Ohne Maskierung führt eine
+     * Tabellenkalkulation „=1+1" (oder Schlimmeres) beim Öffnen aus.
+     */
+    public function test_a_formula_in_a_customer_name_is_escaped(): void
+    {
+        $this->seedOneJob();
+        \App\Models\Customer::query()->update(['name' => '=1+1']);
+
+        $csv = $this->csv(';');
+
+        $this->assertStringContainsString(";'=1+1;", $csv);
+    }
 }

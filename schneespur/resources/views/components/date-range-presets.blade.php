@@ -8,7 +8,8 @@
     Admin-Komponente liest, gehört nicht in jede Seite und nicht in einen
     Vertrag, an den sich Modulautoren dann für immer halten müßten.
 --}}
-<div x-data="datePresets('{{ $fromId }}', '{{ $toId }}', {{ $submit ? 'true' : 'false' }}, {{ app(\App\Services\Format\Formatter::class)->weekStartsOn() }})" class="flex flex-wrap gap-2 mt-2">
+@php($presetSeason = app(\App\Services\SeasonService::class)->currentOrLastSeason())
+<div x-data="datePresets('{{ $fromId }}', '{{ $toId }}', {{ $submit ? 'true' : 'false' }}, {{ app(\App\Services\Format\Formatter::class)->weekStartsOn() }}, '{{ $presetSeason->start->format('Y-m-d') }}', '{{ $presetSeason->end->format('Y-m-d') }}')" class="flex flex-wrap gap-2 mt-2">
     <button type="button" x-on:click="today()" class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded hover:bg-gray-200 transition">{{ __('ui.date_preset_today') }}</button>
     <button type="button" x-on:click="yesterday()" class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded hover:bg-gray-200 transition">{{ __('ui.date_preset_yesterday') }}</button>
     <button type="button" x-on:click="lastWeek()" class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded hover:bg-gray-200 transition">{{ __('ui.date_preset_last_week') }}</button>
@@ -21,7 +22,9 @@
     // die Formatter::weekStartsOn() liefert und der Monatskalender benutzt.
     // Der Vorgabewert hält eine ältere, zwischengespeicherte Seite am Leben,
     // die das vierte Argument noch nicht mitschickt.
-    function datePresets(fromId, toId, autoSubmit, weekStartsOn = 1) {
+    // seasonStart/seasonEnd ('Y-m-d') kommen aus SeasonService — die Saison
+    // unter Betrieb & Standort, nicht fest Okt–Apr.
+    function datePresets(fromId, toId, autoSubmit, weekStartsOn = 1, seasonStart = null, seasonEnd = null) {
         return {
             set(from, to) {
                 const fromEl = document.getElementById(fromId);
@@ -30,7 +33,13 @@
                 if (toEl) toEl.value = to;
                 if (autoSubmit && fromEl) fromEl.closest('form')?.requestSubmit();
             },
-            fmt(d) { return d.toISOString().slice(0, 10); },
+            // Lokales Datum, nicht toISOString(): das rechnet in UTC und
+            // lieferte in Berlin kurz nach Mitternacht den Vortag — und für
+            // new Date(y, m, 1) den letzten Tag des Vormonats.
+            fmt(d) {
+                const p = (n) => String(n).padStart(2, '0');
+                return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+            },
             today() { const d = this.fmt(new Date()); this.set(d, d); },
             yesterday() {
                 const d = new Date(); d.setDate(d.getDate() - 1);
@@ -55,13 +64,19 @@
                 this.set(this.fmt(start), this.fmt(end));
             },
             currentSeason() {
+                if (seasonStart && seasonEnd) {
+                    const today = this.fmt(new Date());
+                    this.set(seasonStart, today < seasonEnd ? today : seasonEnd);
+                    return;
+                }
+                // Rückfall für eine zwischengespeicherte Seite ohne Saison-Argumente.
                 const now = new Date();
                 const y = now.getFullYear();
                 const m = now.getMonth();
-                const seasonStart = m >= 9 ? new Date(y, 9, 1) : new Date(y - 1, 9, 1);
-                const seasonEnd = m >= 9 ? new Date(y + 1, 3, 30) : new Date(y, 3, 30);
-                const today = now < seasonEnd ? now : seasonEnd;
-                this.set(this.fmt(seasonStart), this.fmt(today));
+                const fallbackStart = m >= 9 ? new Date(y, 9, 1) : new Date(y - 1, 9, 1);
+                const fallbackEnd = m >= 9 ? new Date(y + 1, 3, 30) : new Date(y, 3, 30);
+                const today = now < fallbackEnd ? now : fallbackEnd;
+                this.set(this.fmt(fallbackStart), this.fmt(today));
             },
         };
     }

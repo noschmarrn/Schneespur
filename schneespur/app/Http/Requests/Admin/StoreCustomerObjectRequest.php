@@ -83,7 +83,7 @@ class StoreCustomerObjectRequest extends FormRequest
                     }
                 },
             ],
-            'salt_enabled' => ['boolean'],
+            'salt_policy' => ['nullable', Rule::enum(\App\Enums\SaltPolicy::class)],
             'access_notes' => ['nullable', 'string'],
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
             'lon' => ['nullable', 'numeric', 'between:-180,180'],
@@ -275,7 +275,7 @@ class StoreCustomerObjectRequest extends FormRequest
             'price_unit' => __('customer_object.field_price_unit'),
             'site_notes' => __('customer_object.field_site_notes'),
             'plow_threshold' => __('customer_object.field_plow_threshold', ['unit' => app(Formatter::class)->snowUnitLabel()]),
-            'salt_enabled' => __('customer_object.field_salt_enabled'),
+            'salt_policy' => __('customer_object.field_salt_policy'),
             'access_notes' => __('customer_object.field_access_notes'),
             'lat' => __('customer_object.field_lat'),
             'lon' => __('customer_object.field_lon'),
