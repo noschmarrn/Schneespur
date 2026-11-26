@@ -20,8 +20,8 @@ class DriverReportController extends Controller
 
         $drivers = User::withAnonymized()->drivers()->orderBy('name')->get();
 
-        $from = $this->parseDate($request->input('from'), Carbon::now()->startOfMonth());
-        $to = $this->parseDate($request->input('to'), Carbon::now()->startOfDay());
+        $from = $this->parseDate($request->input('from'), \App\Support\LocalDay::today()->startOfMonth());
+        $to = $this->parseDate($request->input('to'), \App\Support\LocalDay::today());
 
         $selectedDriver = null;
         $jobs = null;
@@ -41,8 +41,8 @@ class DriverReportController extends Controller
             if ($selectedDriver) {
                 $jobs = Job::with(['customer', 'customerObject.customer'])
                     ->where('user_id', $driverId)
-                    ->where('started_at', '>=', $from)
-                    ->where('started_at', '<', $to->copy()->addDay())
+                    ->where('started_at', '>=', \App\Support\LocalDay::startUtc($from))
+                    ->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($to))
                     ->orderBy('started_at')
                     ->get();
 
@@ -52,8 +52,8 @@ class DriverReportController extends Controller
                 $jobTypeBreakdown = $jobs->groupBy(fn ($j) => $j->type->value)->map->count();
 
                 $shifts = WorkShift::where('user_id', $driverId)
-                    ->where('started_at', '>=', $from)
-                    ->where('started_at', '<', $to->copy()->addDay())
+                    ->where('started_at', '>=', \App\Support\LocalDay::startUtc($from))
+                    ->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($to))
                     ->get();
 
                 $shiftCount = $shifts->count();
@@ -90,18 +90,11 @@ class DriverReportController extends Controller
 
     private function buildQuickFilters(): array
     {
-        $now = Carbon::now();
-
-        if ($now->month >= 11) {
-            $seasonFrom = Carbon::create($now->year, 11, 1);
-            $seasonTo = Carbon::create($now->year + 1, 3, 31);
-        } elseif ($now->month <= 3) {
-            $seasonFrom = Carbon::create($now->year - 1, 11, 1);
-            $seasonTo = Carbon::create($now->year, 3, 31);
-        } else {
-            $seasonFrom = Carbon::create($now->year - 1, 11, 1);
-            $seasonTo = Carbon::create($now->year, 3, 31);
-        }
+        $now = \App\Support\LocalDay::today();
+        // Die eingestellte Saison statt fest Nov–März (wie der Datums-Schnellfilter seit 1.3.0).
+        $season = app(\App\Services\SeasonService::class)->currentOrLastSeason();
+        $seasonFrom = $season->start;
+        $seasonTo = $season->end;
 
         return [
             'week' => [

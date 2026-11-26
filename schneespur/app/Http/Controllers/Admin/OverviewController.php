@@ -19,8 +19,8 @@ class OverviewController extends Controller
         Gate::authorize('reports.view');
 
         $date = $this->parseDate($request->input('date'));
-        $dayStart = $date->copy()->startOfDay();
-        $dayEnd = $date->copy()->addDay()->startOfDay();
+        $dayStart = \App\Support\LocalDay::startUtc($date);
+        $dayEnd = \App\Support\LocalDay::endExclusiveUtc($date);
 
         $jobs = Job::with(['customer', 'customerObject.customer', 'user' => fn ($q) => $q->withAnonymized()])
             ->where('started_at', '>=', $dayStart)
@@ -56,7 +56,7 @@ class OverviewController extends Controller
         $lastJobDate = null;
         if ($totalJobs === 0) {
             $lastStarted = Job::orderByDesc('started_at')->value('started_at');
-            $lastJobDate = $lastStarted ? Carbon::parse($lastStarted)->startOfDay() : null;
+            $lastJobDate = $lastStarted ? Carbon::parse(\App\Support\LocalDay::localDate(Carbon::parse($lastStarted))) : null;
         }
 
         return view('admin.overview.daily', [
@@ -77,24 +77,22 @@ class OverviewController extends Controller
         Gate::authorize('reports.view');
 
         $month = $this->parseMonth($request->input('month'));
-        $monthStart = $month->copy()->startOfMonth();
-        $monthEnd = $month->copy()->endOfMonth()->addDay()->startOfDay();
+        $monthStart = \App\Support\LocalDay::startUtc($month->copy()->startOfMonth());
+        $monthEnd = \App\Support\LocalDay::endExclusiveUtc($month->copy()->endOfMonth());
+
+        // Nach lokalem Kalendertag gruppiert, in PHP statt DATE(started_at):
+        // das SQL-Datum ist der UTC-Tag (Chicago 20:00 wäre der Folgetag).
+        $dailyCounts = Job::where('started_at', '>=', $monthStart)
+            ->where('started_at', '<', $monthEnd)
+            ->get(['started_at', 'ended_at'])
+            ->groupBy(fn ($job) => \App\Support\LocalDay::localDate($job->started_at))
+            ->map(fn ($jobs, $day) => (object) [
+                'job_date' => $day,
+                'job_count' => $jobs->count(),
+                'total_minutes' => $jobs->sum(fn ($j) => $j->ended_at ? $j->started_at->diffInMinutes($j->ended_at) : 0),
+            ]);
 
         $isSqlite = DB::getDriverName() === 'sqlite';
-        $durationExpr = $isSqlite
-            ? "SUM((JULIANDAY(COALESCE(ended_at, started_at)) - JULIANDAY(started_at)) * 1440)"
-            : "SUM(TIMESTAMPDIFF(MINUTE, started_at, COALESCE(ended_at, started_at)))";
-
-        $dailyCounts = Job::select(
-            DB::raw('DATE(started_at) as job_date'),
-            DB::raw('COUNT(*) as job_count'),
-            DB::raw("{$durationExpr} as total_minutes")
-        )
-            ->where('started_at', '>=', $monthStart)
-            ->where('started_at', '<', $monthEnd)
-            ->groupBy(DB::raw('DATE(started_at)'))
-            ->get()
-            ->keyBy('job_date');
 
         $monthTotal = $dailyCounts->sum('job_count');
         $totalMinutes = (int) $dailyCounts->sum('total_minutes');
@@ -134,8 +132,8 @@ class OverviewController extends Controller
         Gate::authorize('reports.view');
 
         $date = $this->parseDate($request->input('date'));
-        $dayStart = $date->copy()->startOfDay();
-        $dayEnd = $date->copy()->addDay()->startOfDay();
+        $dayStart = \App\Support\LocalDay::startUtc($date);
+        $dayEnd = \App\Support\LocalDay::endExclusiveUtc($date);
 
         $jobs = Job::with(['customer', 'customerObject.customer', 'user' => fn ($q) => $q->withAnonymized()])
             ->where('started_at', '>=', $dayStart)
@@ -175,18 +173,18 @@ class OverviewController extends Controller
     private function parseDate(?string $input): Carbon
     {
         try {
-            return $input ? Carbon::parse($input)->startOfDay() : Carbon::today();
+            return $input ? Carbon::parse($input)->startOfDay() : Carbon::parse(\App\Support\LocalDay::today()->format('Y-m-d'));
         } catch (\Exception) {
-            return Carbon::today();
+            return Carbon::parse(\App\Support\LocalDay::today()->format('Y-m-d'));
         }
     }
 
     private function parseMonth(?string $input): Carbon
     {
         try {
-            return $input ? Carbon::parse($input)->startOfMonth() : Carbon::today()->startOfMonth();
+            return $input ? Carbon::parse($input)->startOfMonth() : Carbon::parse(\App\Support\LocalDay::today()->format('Y-m-01'));
         } catch (\Exception) {
-            return Carbon::today()->startOfMonth();
+            return Carbon::parse(\App\Support\LocalDay::today()->format('Y-m-01'));
         }
     }
 

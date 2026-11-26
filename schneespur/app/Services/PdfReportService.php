@@ -180,8 +180,8 @@ class PdfReportService
     public function generateCustomerReport(Customer $customer, Carbon $from, Carbon $to, bool $includeActive = false): string
     {
         $query = $customer->serviceJobs()
-            ->where('started_at', '>=', $from)
-            ->where('started_at', '<=', $to->copy()->endOfDay());
+            ->where('started_at', '>=', \App\Support\LocalDay::startUtc($from))
+            ->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($to));
 
         if (! $includeActive) {
             $query->whereNotNull('ended_at');
@@ -280,8 +280,8 @@ class PdfReportService
     public function generateObjectReport(CustomerObject $object, Carbon $from, Carbon $to, bool $includeActive = false): string
     {
         $query = $object->serviceJobs()
-            ->where('started_at', '>=', $from)
-            ->where('started_at', '<=', $to->copy()->endOfDay());
+            ->where('started_at', '>=', \App\Support\LocalDay::startUtc($from))
+            ->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($to));
 
         if (! $includeActive) {
             $query->whereNotNull('ended_at');
