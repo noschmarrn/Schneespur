@@ -65,8 +65,6 @@ class DriverJobController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
             'internal_notes' => ['nullable', 'string', 'max:1000'],
             'client_occurred_at' => ['nullable', 'integer'],
-            'travel_to_minutes' => ['nullable', 'integer', 'min:0', 'max:600'],
-            'travel_from_minutes' => ['nullable', 'integer', 'min:0', 'max:600'],
         ], $registry->rules(LifecyclePoint::JobEnd, $request->user())));
 
         $extra = Arr::only($validated, $registry->fieldKeys(LifecyclePoint::JobEnd));
@@ -84,7 +82,7 @@ class DriverJobController extends Controller
                 $extra,
                 $validated['internal_notes'] ?? null,
                 $at,
-                ...(\App\Models\CustomerObject::travelMinutesFor($service->findActiveJob($request->user())?->customerObject, $validated)),
+                ...(\App\Models\CustomerObject::travelMinutesFor($service->findActiveJob($request->user())?->customerObject, $request->only(['travel_to_minutes', 'travel_from_minutes']))),
             );
         } catch (JobLifecycleException $e) {
             return $this->rejected($request, $e);

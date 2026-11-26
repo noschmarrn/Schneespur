@@ -106,15 +106,26 @@ class TravelTimeInputTest extends TestCase
         $this->assertNull($job->fresh()->travel_to_minutes);
     }
 
-    public function test_invalid_travel_values_are_rejected(): void
+    /**
+     * Plan 4, Review: ein unbrauchbarer Wert darf das Einsatzende nie
+     * blockieren (online ohne Meldung, offline im Fehlerspeicher) — der
+     * Einsatz endet, nur ohne diese Angabe.
+     */
+    public function test_invalid_travel_values_end_the_job_without_travel(): void
     {
-        $job = $this->runningJob($this->tracked);
+        foreach (['-5', '601', 'abc', '12.5'] as $bad) {
+            Job::query()->delete();
+            WorkShift::query()->delete();
+            $job = $this->runningJob($this->tracked);
 
-        foreach (['-5', '601', 'abc'] as $bad) {
-            $this->actingAs($this->driver)->post(route('driver.job.end'), ['travel_to_minutes' => $bad])
-                ->assertSessionHasErrors('travel_to_minutes');
+            $this->actingAs($this->driver)->post(route('driver.job.end'), ['travel_to_minutes' => $bad, 'travel_from_minutes' => '25'])
+                ->assertSessionHas('success');
+
+            $job->refresh();
+            $this->assertNotNull($job->ended_at, $bad);
+            $this->assertNull($job->travel_to_minutes, $bad);
+            $this->assertSame(25, $job->travel_from_minutes, $bad);
         }
-        $this->assertNull($job->fresh()->ended_at);
     }
 
     public function test_offline_replay_carries_travel_minutes(): void

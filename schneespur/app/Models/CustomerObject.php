@@ -128,6 +128,8 @@ class CustomerObject extends Model
 
     /**
      * Anfahrt/Abfahrt aus Formulardaten — nur, wenn das Objekt sie erfaßt.
+     * Weich: ein unbrauchbarer Wert wird null, statt das Einsatzende zu
+     * blockieren (offline landete es sonst im Fehlerspeicher).
      *
      * @return array{0: ?int, 1: ?int}
      */
@@ -137,9 +139,11 @@ class CustomerObject extends Model
             return [null, null];
         }
 
+        $minutes = fn ($v) => filter_var($v, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 600]]);
+
         return [
-            isset($input['travel_to_minutes']) ? (int) $input['travel_to_minutes'] : null,
-            isset($input['travel_from_minutes']) ? (int) $input['travel_from_minutes'] : null,
+            ($to = $minutes($input['travel_to_minutes'] ?? null)) === false ? null : $to,
+            ($from = $minutes($input['travel_from_minutes'] ?? null)) === false ? null : $from,
         ];
     }
 }
