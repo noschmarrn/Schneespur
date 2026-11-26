@@ -5,6 +5,7 @@ namespace App\Services\Notification;
 use App\Events\JobCompleted;
 use App\Listeners\SendJobCompletedNotification;
 use App\Models\Job;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Der korrigierte Nachweis nach einem erneuten Wetterabruf.
@@ -24,6 +25,12 @@ final class CorrectedProofNotifier
     public function canResend(Job $job): bool
     {
         if ($job->ended_at === null || $job->customer === null) {
+            return false;
+        }
+
+        // Dieselbe Bedingung wie im Listener: ist die Benachrichtigung
+        // inzwischen aus, schickte er still nichts.
+        if (! ($job->customerObject?->auto_notify_email || $job->customer->auto_notify_email)) {
             return false;
         }
 
@@ -53,12 +60,45 @@ final class CorrectedProofNotifier
             : NotificationRecipients::forObject($job->customerObject, $job->customer);
     }
 
+    /**
+     * @throws \DomainException 'corrected_proof_not_needed' (kein neuerer Stand oder
+     *                           ein Versand läuft gerade) bzw. 'corrected_proof_failed'
+     *                           (Versand lief, aber an niemanden erfolgreich)
+     */
     public function resend(Job $job): void
     {
-        if (! $this->canResend($job)) {
+        // Zwei Tabs, zwei Admins, ein Browser-Retry: zwischen Prüfung und
+        // sent-Log liegen PDF und SMTP. Die Sperre hält den zweiten Versuch
+        // draußen, bis der erste protokolliert ist.
+        $lock = Cache::lock('corrected-proof:'.$job->id, 120);
+
+        if (! $lock->get()) {
             throw new \DomainException('corrected_proof_not_needed');
         }
 
-        app(SendJobCompletedNotification::class)->handle(new JobCompleted($job, true, true));
+        try {
+            if (! $this->canResend($job)) {
+                throw new \DomainException('corrected_proof_not_needed');
+            }
+
+            $lastSentId = $job->notificationLogs()->max('id') ?? 0;
+
+            app(SendJobCompletedNotification::class)->handle(new JobCompleted($job, true, true));
+
+            // Der Listener und die Kanäle fangen Fehler selbst ab und
+            // protokollieren nur — ob wirklich etwas hinausging, steht allein
+            // im Protokoll.
+            $delivered = $job->notificationLogs()
+                ->where('id', '>', $lastSentId)
+                ->where('type', 'job_completed_updated')
+                ->where('status', 'sent')
+                ->exists();
+
+            if (! $delivered) {
+                throw new \DomainException('corrected_proof_failed');
+            }
+        } finally {
+            $lock->release();
+        }
     }
 }

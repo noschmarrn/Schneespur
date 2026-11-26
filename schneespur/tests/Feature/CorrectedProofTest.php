@@ -158,4 +158,45 @@ class CorrectedProofTest extends TestCase
         Event::assertNotDispatched(JobCompleted::class);
         $this->assertCount(1, $this->sentTo);
     }
+
+    /** Abschlußreview: Benachrichtigung inzwischen aus → kein Knopf, keine Erfolgsmeldung. */
+    public function test_no_resend_when_notifications_were_switched_off(): void
+    {
+        $this->snapshotAt('2026-01-15 11:00:00');
+        $this->job->customerObject->update(['auto_notify_email' => false]);
+
+        $this->actingAs($this->admin())->post(route('admin.jobs.corrected-proof', $this->job), ['confirmed' => '1'])
+            ->assertSessionMissing('success')
+            ->assertSessionHas('error');
+        $this->assertSame([], $this->sentTo);
+    }
+
+    /** Abschlußreview: scheitert der Versand (kein sent-Log), darf nicht „verschickt" erscheinen. */
+    public function test_failed_delivery_is_reported_as_failure(): void
+    {
+        $this->snapshotAt('2026-01-15 11:00:00');
+        // Der Filter-Haken leert die Liste: der Listener protokolliert dann
+        // nur „skipped_no_email" — es entsteht kein sent-Log.
+        app(FilterRegistry::class)->register('schneespur.job.notification.recipients', fn () => [], 200);
+
+        $this->actingAs($this->admin())->post(route('admin.jobs.corrected-proof', $this->job), ['confirmed' => '1'])
+            ->assertSessionMissing('success')
+            ->assertSessionHas('error', __('job.corrected_proof_failed'));
+    }
+
+    /** Abschlußreview: ein zweiter Versand, während der erste noch läuft, wird abgewiesen. */
+    public function test_concurrent_resend_is_rejected_while_locked(): void
+    {
+        $this->snapshotAt('2026-01-15 11:00:00');
+        $lock = \Illuminate\Support\Facades\Cache::lock('corrected-proof:'.$this->job->id, 60);
+        $this->assertTrue($lock->get());
+
+        try {
+            $this->actingAs($this->admin())->post(route('admin.jobs.corrected-proof', $this->job), ['confirmed' => '1'])
+                ->assertSessionHas('error', __('job.corrected_proof_not_needed'));
+        } finally {
+            $lock->release();
+        }
+        $this->assertSame([], $this->sentTo);
+    }
 }

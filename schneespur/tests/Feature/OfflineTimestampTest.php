@@ -161,4 +161,25 @@ class OfflineTimestampTest extends TestCase
 
         $this->send('driver.job.end', ['client_occurred_at' => 'gestern'])->assertSessionHasErrors('client_occurred_at');
     }
+
+    /** Abschlußreview: ein offline gestarteter Einsatz darf nicht vor dem Ende des vorigen liegen. */
+    public function test_job_start_not_before_previous_job_end(): void
+    {
+        $shift = $this->shift();
+        $this->runningJob($shift)->update(['ended_at' => '2026-11-26 09:30:00']);
+
+        $this->send('driver.job.start', ['customer_object_id' => $this->object->id, 'type' => 'raumen', 'client_occurred_at' => $this->ms('09:10:00')]);
+
+        $this->assertSame('2026-11-26 09:30:00', Job::latest('id')->firstOrFail()->started_at->format('Y-m-d H:i:s'));
+    }
+
+    /** Abschlußreview: eine neue Schicht darf nicht vor dem Ende der vorigen liegen. */
+    public function test_shift_start_not_before_previous_shift_end(): void
+    {
+        WorkShift::create(['user_id' => $this->driver->id, 'started_at' => '2026-11-26 06:00:00', 'ended_at' => '2026-11-26 07:50:00']);
+
+        $this->send('driver.shift.start', ['client_occurred_at' => $this->ms('07:30:00')])->assertSessionHas('success');
+
+        $this->assertSame('2026-11-26 07:50:00', WorkShift::latest('id')->firstOrFail()->started_at->format('Y-m-d H:i:s'));
+    }
 }

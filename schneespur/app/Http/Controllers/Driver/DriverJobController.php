@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Driver;
 
 use App\Enums\LifecyclePoint;
 use App\Support\ClientMoment;
+use App\Support\LifecycleBounds;
 use App\Exceptions\JobLifecycleException;
 use App\Http\Controllers\Controller;
 use App\Models\CustomerObject;
@@ -35,10 +36,10 @@ class DriverJobController extends Controller
         $vehicle = isset($validated['vehicle_id']) ? Vehicle::find($validated['vehicle_id']) : null;
         $extra = Arr::only($validated, $registry->fieldKeys(LifecyclePoint::JobStart));
 
-        // Offline erfaßt: Gerätezeit, frühestens der Schichtbeginn.
+        // Offline erfaßt: Gerätezeit, frühestens Schichtbeginn bzw. Ende des vorigen Einsatzes.
         $service = app(JobLifecycleService::class);
         $at = isset($validated['client_occurred_at'])
-            ? ClientMoment::resolve($validated['client_occurred_at'], $service->findActiveShift($request->user())?->started_at)
+            ? ClientMoment::resolve($validated['client_occurred_at'], LifecycleBounds::jobStart($service->findActiveShift($request->user())))
             : null;
 
         try {

@@ -3,9 +3,8 @@
 namespace App\Http\Controllers\Driver;
 
 use App\Enums\LifecyclePoint;
-use Carbon\CarbonInterface;
-use App\Models\WorkShift;
 use App\Support\ClientMoment;
+use App\Support\LifecycleBounds;
 use App\Exceptions\JobLifecycleException;
 use App\Http\Controllers\Controller;
 use App\Services\Extension\LifecycleFieldRegistry;
@@ -24,7 +23,9 @@ class DriverShiftController extends Controller
             $registry->rules(LifecyclePoint::ShiftStart, $request->user()),
         ));
         $extra = Arr::only($validated, $registry->fieldKeys(LifecyclePoint::ShiftStart));
-        $at = isset($validated['client_occurred_at']) ? ClientMoment::resolve($validated['client_occurred_at']) : null;
+        $at = isset($validated['client_occurred_at'])
+            ? ClientMoment::resolve($validated['client_occurred_at'], LifecycleBounds::shiftStart($request->user()))
+            : null;
 
         try {
             app(JobLifecycleService::class)->startShift($request->user(), $extra, $at);
@@ -45,7 +46,7 @@ class DriverShiftController extends Controller
         $extra = Arr::only($validated, $registry->fieldKeys(LifecyclePoint::ShiftEnd));
         $service = app(JobLifecycleService::class);
         $at = isset($validated['client_occurred_at'])
-            ? ClientMoment::resolve($validated['client_occurred_at'], $this->shiftEndLowerBound($service->findActiveShift($request->user())))
+            ? ClientMoment::resolve($validated['client_occurred_at'], LifecycleBounds::shiftEnd($service->findActiveShift($request->user())))
             : null;
 
         try {
@@ -57,20 +58,4 @@ class DriverShiftController extends Controller
         return redirect()->back()->with('success', __('workshift.ended'));
     }
 
-    /**
-     * Eine offline beendete Schicht endet frühestens mit ihrem Beginn bzw.
-     * dem letzten Einsatzende — sonst läge ein Einsatz außerhalb seiner Schicht.
-     */
-    private function shiftEndLowerBound(?WorkShift $shift): ?CarbonInterface
-    {
-        if ($shift === null) {
-            return null;
-        }
-
-        $lastJobEnd = $shift->jobs()->whereNotNull('ended_at')->max('ended_at');
-
-        return $lastJobEnd !== null && $shift->started_at->lessThan($lastJobEnd)
-            ? \Illuminate\Support\Carbon::parse($lastJobEnd)
-            : $shift->started_at;
-    }
 }

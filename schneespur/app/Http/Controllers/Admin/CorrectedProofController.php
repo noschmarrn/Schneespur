@@ -22,8 +22,10 @@ class CorrectedProofController extends Controller
 
         try {
             $notifier->resend($serviceJob);
-        } catch (\DomainException) {
-            return redirect()->back()->with('error', __('job.corrected_proof_not_needed'));
+        } catch (\DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage() === 'corrected_proof_failed'
+                ? __('job.corrected_proof_failed')
+                : __('job.corrected_proof_not_needed'));
         }
 
         return redirect()->back()->with('success', __('job.corrected_proof_sent', ['recipients' => implode(', ', $recipients)]));
