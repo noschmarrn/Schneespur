@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Driver;
 
 use App\Enums\LifecyclePoint;
+use App\Support\ClientMoment;
 use App\Exceptions\JobLifecycleException;
 use App\Http\Controllers\Controller;
 use App\Models\CustomerObject;
@@ -27,19 +28,27 @@ class DriverJobController extends Controller
             'customer_object_id' => ['required', 'exists:customer_objects,id'],
             'type' => ['required', Rule::in(app(JobTypeRegistry::class)->values())],
             'vehicle_id' => ['nullable', 'exists:vehicles,id'],
+            'client_occurred_at' => ['nullable', 'integer'],
         ], $registry->rules(LifecyclePoint::JobStart, $request->user())));
 
         $customerObject = CustomerObject::findOrFail($validated['customer_object_id']);
         $vehicle = isset($validated['vehicle_id']) ? Vehicle::find($validated['vehicle_id']) : null;
         $extra = Arr::only($validated, $registry->fieldKeys(LifecyclePoint::JobStart));
 
+        // Offline erfaßt: Gerätezeit, frühestens der Schichtbeginn.
+        $service = app(JobLifecycleService::class);
+        $at = isset($validated['client_occurred_at'])
+            ? ClientMoment::resolve($validated['client_occurred_at'], $service->findActiveShift($request->user())?->started_at)
+            : null;
+
         try {
-            app(JobLifecycleService::class)->startJob(
+            $service->startJob(
                 $request->user(),
                 $customerObject,
                 $validated['type'],
                 $vehicle,
                 $extra,
+                $at,
             );
         } catch (JobLifecycleException $e) {
             return redirect()->back()->with('error', $e->getMessage());
@@ -54,16 +63,24 @@ class DriverJobController extends Controller
         $validated = $request->validate(array_merge([
             'notes' => ['nullable', 'string', 'max:1000'],
             'internal_notes' => ['nullable', 'string', 'max:1000'],
+            'client_occurred_at' => ['nullable', 'integer'],
         ], $registry->rules(LifecyclePoint::JobEnd, $request->user())));
 
         $extra = Arr::only($validated, $registry->fieldKeys(LifecyclePoint::JobEnd));
 
+        // Offline erfaßt: Gerätezeit, frühestens der Einsatzbeginn.
+        $service = app(JobLifecycleService::class);
+        $at = isset($validated['client_occurred_at'])
+            ? ClientMoment::resolve($validated['client_occurred_at'], $service->findActiveJob($request->user())?->started_at)
+            : null;
+
         try {
-            app(JobLifecycleService::class)->endJob(
+            $service->endJob(
                 $request->user(),
                 $validated['notes'] ?? null,
                 $extra,
                 $validated['internal_notes'] ?? null,
+                $at,
             );
         } catch (JobLifecycleException $e) {
             return redirect()->back()->with('error', $e->getMessage());

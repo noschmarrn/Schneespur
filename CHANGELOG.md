@@ -25,6 +25,7 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ### Fixed
 
+- Shifts and jobs recorded **without network** keep the time the driver actually tapped the button (within plausibility limits: never in the future, never more than 24 hours old, never before the shift or job they belong to), instead of the time the phone got signal again. Duration, hourly price and weather time are now correct for such jobs.
 - Sites without coordinates get **start-of-job weather from the job’s first GPS point** (end-of-job weather already did this). “Fetch again” for start weather now also uses the first GPS point instead of the last.
 - **Season start and end** are validated as real calendar days. “02-30” used to be accepted and silently became 2 March.
 - **Date quick filters** use the local date: “Today” returned yesterday shortly after midnight, and “Last month” started on the last day of the month before. **“Season”** now follows the season configured under *Operations & location* instead of a fixed October–April.

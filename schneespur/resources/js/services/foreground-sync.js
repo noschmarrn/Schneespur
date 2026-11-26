@@ -61,7 +61,12 @@ export class ForegroundSync {
                 const response = await window.axios({
                     url: entry.url,
                     method: entry.method,
-                    data: entry.data,
+                    // Wann der Fahrer wirklich gedrückt hat — der Server prüft
+                    // den Wert auf Plausibilität (App\Support\ClientMoment).
+                    data: {
+                        ...entry.data,
+                        client_occurred_at: entry.data?.client_occurred_at ?? entry.timestamp,
+                    },
                     headers: {
                         ...entry.headers,
                         'X-CSRF-TOKEN': csrfToken,

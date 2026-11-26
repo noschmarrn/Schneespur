@@ -117,3 +117,32 @@ test('a fresh page load reflects a stored failed entry without running a sync', 
 
     assert.equal(await second.failedCount(), 1);
 });
+
+// Offline erfaßte Aktionen müssen den Zeitpunkt des Antippens mitbringen —
+// sonst stempelt der Server die Zeit, zu der das Handy wieder Netz hatte.
+test('replayed requests carry the time they were queued as client_occurred_at', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({ url: '/driver/job/end', method: 'POST', data: { notes: 'Glatt' } });
+    const [entry] = await fs.queue.getPending();
+
+    const sent = [];
+    globalThis.window.axios = axiosStub((config) => { sent.push(config); return Promise.resolve({ status: 200 }); });
+    await fs.flush();
+
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].data.client_occurred_at, entry.timestamp);
+    assert.equal(sent[0].data.notes, 'Glatt');
+});
+
+test('an explicit client_occurred_at is not overwritten', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({ url: '/x', method: 'POST', data: { client_occurred_at: 1764147600000 } });
+
+    const sent = [];
+    globalThis.window.axios = axiosStub((config) => { sent.push(config); return Promise.resolve({ status: 200 }); });
+    await fs.flush();
+
+    assert.equal(sent[0].data.client_occurred_at, 1764147600000);
+});
