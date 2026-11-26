@@ -23,4 +23,11 @@ class ObjectVisibilityContractTest extends TestCase
         $this->assertSame(__('job.object_not_visible'), JobLifecycleException::objectNotVisible()->getMessage());
         $this->assertNotSame('job.object_not_visible', JobLifecycleException::objectNotVisible()->getMessage());
     }
+
+    /** Module erkennen die Ausnahme am Code, nicht am übersetzten Text (Review Plan 3). */
+    public function test_exception_carries_a_stable_code(): void
+    {
+        $this->assertSame(JobLifecycleException::OBJECT_NOT_VISIBLE, JobLifecycleException::objectNotVisible()->getCode());
+        $this->assertNotSame(0, JobLifecycleException::OBJECT_NOT_VISIBLE);
+    }
 }

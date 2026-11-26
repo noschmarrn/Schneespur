@@ -182,4 +182,24 @@ class OfflineTimestampTest extends TestCase
 
         $this->assertSame('2026-11-26 07:50:00', WorkShift::latest('id')->firstOrFail()->started_at->format('Y-m-d H:i:s'));
     }
+
+    /**
+     * Review Plan 3: ein nachgesendeter Start, den der Server ablehnt, darf
+     * nicht als „synchronisiert" gelten — sonst verschwindet ein geleisteter
+     * Einsatz ohne Spur. 422 läßt den Eintrag in der Warteschlange als
+     * fehlgeschlagen stehen.
+     */
+    public function test_rejected_replay_answers_422_instead_of_redirect(): void
+    {
+        // Keine Schicht → noActiveShift.
+        $this->send('driver.job.start', ['customer_object_id' => $this->object->id, 'type' => 'raumen', 'client_occurred_at' => $this->ms('09:00:00')])
+            ->assertStatus(422);
+        $this->send('driver.job.end', ['client_occurred_at' => $this->ms('09:30:00')])
+            ->assertStatus(422);
+    }
+
+    public function test_rejected_online_request_still_redirects_with_message(): void
+    {
+        $this->send('driver.job.end')->assertRedirect()->assertSessionHas('error');
+    }
 }
