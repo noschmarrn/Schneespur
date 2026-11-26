@@ -32,6 +32,12 @@ class AuthenticatedSessionController extends Controller
 
         UserLoggedIn::dispatch($request->user());
 
+        // „Als Fahrer anmelden": ein Admin mit Fahrerrolle will direkt in die
+        // Fahreransicht. Wer kein Fahrer ist, landet wie bisher im Dashboard.
+        if ($request->input('as') === 'driver' && $request->user()->isDriver()) {
+            return redirect()->route('driver.home');
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 

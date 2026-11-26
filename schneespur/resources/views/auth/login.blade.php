@@ -2,8 +2,12 @@
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    <form method="POST" action="{{ route('login') }}">
+    {{-- „Als Fahrer anmelden": für Admins, die auch Fahrer sind (1.3.0). Ohne JS
+         führt der Link auf ?as=driver, das das Feld vorbelegt. --}}
+    <form method="POST" action="{{ route('login') }}" x-data="{ asDriver: {{ request('as') === 'driver' || old('as') === 'driver' ? 'true' : 'false' }} }">
         @csrf
+        <input type="hidden" name="as" x-bind:value="asDriver ? 'driver' : ''" value="{{ request('as') === 'driver' || old('as') === 'driver' ? 'driver' : '' }}">
+        <p x-show="asDriver" @if (! (request('as') === 'driver' || old('as') === 'driver')) x-cloak @endif class="mb-4 rounded-md bg-indigo-50 p-3 text-sm text-indigo-800">{{ __('auth.login_as_driver_hint') }}</p>
 
         <!-- Email Address -->
         <div>
@@ -42,6 +46,11 @@
             <x-primary-button class="ms-3">
                 {{ __('Log in') }}
             </x-primary-button>
+        </div>
+
+        <div class="mt-4 text-center">
+            <a href="{{ route('login', ['as' => 'driver']) }}" x-on:click.prevent="asDriver = ! asDriver"
+               class="text-sm text-gray-600 underline hover:text-gray-900">{{ __('auth.login_as_driver') }}</a>
         </div>
     </form>
 </x-guest-layout>

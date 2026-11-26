@@ -204,4 +204,5 @@ return [
     'field_sees_all_objects_help' => 'For foremen and stand-ins: applies even when drivers only see assigned sites.',
     'assigned_objects' => 'Assigned sites',
     'assigned_objects_none' => 'None.',
+    'nav_admin_area' => 'Admin area',
 ];

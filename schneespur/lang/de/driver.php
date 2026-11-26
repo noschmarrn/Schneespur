@@ -204,4 +204,5 @@ return [
     'field_sees_all_objects_help' => 'Für Vorarbeiter und Vertretungen: gilt auch, wenn Fahrer nur zugewiesene Objekte sehen.',
     'assigned_objects' => 'Zugewiesene Objekte',
     'assigned_objects_none' => 'Keine.',
+    'nav_admin_area' => 'Admin-Bereich',
 ];
