@@ -34,6 +34,8 @@ class CsvExportService
             __('export.csv_col_start'),
             __('export.csv_col_end'),
             __('export.csv_col_duration'),
+            __('export.csv_col_travel_to'),
+            __('export.csv_col_travel_from'),
             __('export.csv_col_shift_id'),
             __('export.csv_col_source'),
             __('export.csv_col_amount'),
@@ -83,6 +85,8 @@ class CsvExportService
                 format_time($job->started_at),
                 format_time($job->ended_at),
                 $duration,
+                $job->travel_to_minutes === null ? '' : (string) $job->travel_to_minutes,
+                $job->travel_from_minutes === null ? '' : (string) $job->travel_from_minutes,
                 $job->work_shift_id ?? '',
                 $job->is_manual ? __('export.csv_source_manual') : __('export.csv_source_automatic'),
                 // Ohne Währungszeichen und im Zahlenformat des Betriebs: eine

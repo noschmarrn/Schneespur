@@ -41,6 +41,12 @@
                 <dt class="text-sm font-medium text-gray-500">{{ __('portal.job_detail_duration') }}</dt>
                 <dd class="mt-1 text-sm text-gray-900">{{ $job->durationFormatted() }}</dd>
             </div>
+            @if ($job->travelSummary())
+                <div>
+                    <dt class="text-sm font-medium text-gray-500">{{ __('job.detail_travel') }}</dt>
+                    <dd class="mt-1 text-sm text-gray-900">{{ $job->travelSummary() }}</dd>
+                </div>
+            @endif
             @if ($driverLastName)
                 <div>
                     <dt class="text-sm font-medium text-gray-500">{{ __('portal.job_detail_driver') }}</dt>

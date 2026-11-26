@@ -39,4 +39,6 @@ return [
     'csv_col_amount'       => 'Betrag',
     'csv_col_price_unit'   => 'Preiseinheit',
     'csv_col_price_rate'   => 'Satz',
+    'csv_col_travel_to' => 'Anfahrt (min)',
+    'csv_col_travel_from' => 'Abfahrt (min)',
 ];

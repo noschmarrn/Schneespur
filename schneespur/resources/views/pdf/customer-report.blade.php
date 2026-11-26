@@ -242,6 +242,9 @@
                         <th>{{ __('job.detail_object') }}</th>
                         <th>{{ __('job.pdf_cover_toc_type') }}</th>
                         <th>{{ __('job.pdf_cover_toc_duration') }}</th>
+                        @if ($showTravel = $jobs->contains(fn ($j) => $j->travelSummary() !== null))
+                            <th>{{ __('job.detail_travel') }}</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -258,6 +261,9 @@
                                     <span class="badge">{{ __('job.pdf_cover_active_marker') }}</span>
                                 @endif
                             </td>
+                            @if ($showTravel)
+                                <td>{{ $job->travelSummary() ?? '–' }}</td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>
