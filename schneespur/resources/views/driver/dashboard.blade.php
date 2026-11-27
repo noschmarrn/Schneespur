@@ -425,6 +425,7 @@
                 offlineFlash: '',
                 offlineFlashTimer: null,
                 phoneBattery: null,
+                batteryInterval: null,
                 batteryTemplate: @js(__('driver.phone_battery_low')),
                 offlineQueueLabel: @json(__('driver.offline_queued')),
 
@@ -458,8 +459,23 @@
                 async init() {
                     await this.fetchState();
                     this.startTimer();
+                    this.batteryInterval = setInterval(() => this.refreshBattery(), 60000);
                     window.addEventListener('online', () => { this.isOnline = true; });
                     window.addEventListener('offline', () => { this.isOnline = false; });
+                },
+
+                // Nur der Akkustand, nie `state`: so stört die Abfrage keine offenen Formulare.
+                async refreshBattery() {
+                    try {
+                        const resp = await fetch('{{ route("driver.job.active") }}', {
+                            headers: { 'Accept': 'application/json' }
+                        });
+                        if (!resp.ok) throw new Error('http ' + resp.status);
+                        const data = await resp.json();
+                        this.phoneBattery = data.phone_battery ?? null;
+                    } catch (e) {
+                        this.phoneBattery = null;
+                    }
                 },
 
                 async handleFormSubmit(event) {
@@ -502,6 +518,7 @@
                         const resp = await fetch('{{ route("driver.job.active") }}', {
                             headers: { 'Accept': 'application/json' }
                         });
+                        if (!resp.ok) throw new Error('http ' + resp.status);
                         const data = await resp.json();
 
                         this.shiftData = data.shift;
@@ -525,6 +542,7 @@
 
                         this.updateHeaderBadge(data.shift !== null);
                     } catch (e) {
+                        this.phoneBattery = null;
                         if (this.state === 'loading') {
                             this.state = 'idle';
                         }
@@ -670,6 +688,7 @@
                 },
 
                 destroy() {
+                    if (this.batteryInterval) clearInterval(this.batteryInterval);
                     this.stopPolling();
                     if (this.timerInterval) clearInterval(this.timerInterval);
                 }

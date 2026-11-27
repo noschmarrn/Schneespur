@@ -79,6 +79,32 @@ class DriverPhoneBatteryTest extends TestCase
         $this->assertSame(50, Cache::get('driver_battery:'.$user->id)['level']);
     }
 
+    public function test_owntracks_unknown_battery_minus_one_leaves_cache_untouched(): void
+    {
+        $user = $this->driver();
+        $this->ping(['batt' => -1])->assertOk();
+        $this->assertNull(Cache::get('driver_battery:'.$user->id));
+
+        Cache::put('driver_battery:'.$user->id, ['level' => 50, 'at' => 1], 3600);
+        $this->ping(['batt' => -1])->assertOk();
+        $this->ping(['batt' => 101])->assertOk();
+        $this->assertSame(50, Cache::get('driver_battery:'.$user->id)['level']);
+    }
+
+    public function test_older_ping_does_not_overwrite_newer_value(): void
+    {
+        $user = $this->driver();
+        $newer = now()->subMinutes(2)->timestamp;
+        Cache::put('driver_battery:'.$user->id, ['level' => 30, 'at' => $newer], 3600);
+
+        $this->ping(['batt' => 80, 'tst' => $newer - 600])->assertOk();
+        $this->assertSame(30, Cache::get('driver_battery:'.$user->id)['level']);
+
+        $this->ping(['batt' => 25, 'tst' => time() + 99999])->assertOk();
+        $this->assertLessThanOrEqual(time(), Cache::get('driver_battery:'.$user->id)['at']);
+        $this->assertSame(25, Cache::get('driver_battery:'.$user->id)['level']);
+    }
+
     public function test_active_returns_fresh_battery(): void
     {
         $user = $this->driver();

@@ -28,12 +28,16 @@ class OwnTracksController extends Controller
             'acc' => 'nullable|integer',
         ]);
 
-        // Akkustand für die Fahreransicht merken, auch ohne aktiven Einsatz; ohne `batt` bleibt der alte Wert.
-        if (isset($validated['batt'])) {
-            Cache::put('driver_battery:'.$request->user()->id, [
-                'level' => (int) $validated['batt'],
-                'at' => (int) $validated['tst'],
-            ], now()->addHour());
+        // Akkustand für die Fahreransicht merken, auch ohne aktiven Einsatz. Ohne `batt` bleibt der alte Wert;
+        // iOS sendet -1 für „unbekannt“, daher nur 0–100 (bewußt kein Validator, der würde den ganzen Ping ablehnen).
+        $batt = $validated['batt'] ?? null;
+        if ($batt !== null && $batt >= 0 && $batt <= 100) {
+            $key = 'driver_battery:'.$request->user()->id;
+            $at = min((int) $validated['tst'], time());
+            // Nachgelieferte, ältere Pings dürfen einen neueren Wert nicht überschreiben.
+            if ($at >= (Cache::get($key)['at'] ?? 0)) {
+                Cache::put($key, ['level' => (int) $batt, 'at' => $at], now()->addHour());
+            }
         }
 
         $activeJob = app(JobLifecycleService::class)->findActiveJob($request->user());
