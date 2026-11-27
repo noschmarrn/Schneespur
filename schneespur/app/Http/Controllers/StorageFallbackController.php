@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\ServesStoredFiles;
 use App\Services\Storage\MediaAccessRegistry;
 use App\Services\Storage\StorageBackendRegistry;
+use League\Flysystem\WhitespacePathNormalizer;
 use Symfony\Component\HttpFoundation\Response;
 
 class StorageFallbackController extends Controller
@@ -17,6 +18,17 @@ class StorageFallbackController extends Controller
         // be created. It must not become the way around the media gate: it has
         // no signature check and no authorisation, so anything MediaController
         // protects has to be refused here outright (M018/S04).
+        // Flysystem normalises "\", "." and "..". Only a path that already is
+        // canonical may pass, so the prefix check judges what is actually read.
+        try {
+            $canonical = (new WhitespacePathNormalizer)->normalizePath($path);
+        } catch (\Throwable) {
+            abort(404);
+        }
+        if ($canonical !== $path || str_contains($path, "\0")) {
+            abort(404);
+        }
+
         foreach ($access->prefixes() as $protected) {
             if (str_starts_with($path, $protected)) {
                 abort(404);

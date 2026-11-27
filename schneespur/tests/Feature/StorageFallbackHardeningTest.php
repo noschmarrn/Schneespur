@@ -49,6 +49,21 @@ class StorageFallbackHardeningTest extends TestCase
         $this->assertStringNotContainsString('SECRET', $response->getContent());
     }
 
+    /**
+     * Flysystem normalises backslashes, "." and empty segments and resolves
+     * "..". The prefix check must judge the same path the storage layer reads.
+     */
+    public function test_non_canonical_paths_cannot_slip_past_the_prefix_check(): void
+    {
+        Storage::disk('local')->put('photos/leak.jpg', 'SECRET');
+
+        foreach (['photos%5Cleak.jpg', './photos/leak.jpg', '/photos/leak.jpg', 'x/../photos/leak.jpg', '.%2Fphotos/leak.jpg'] as $variant) {
+            $response = $this->get('/storage/'.$variant);
+
+            $this->assertStringNotContainsString('SECRET', $response->getContent(), $variant);
+        }
+    }
+
     public function test_the_fallback_controller_still_serves_public_assets(): void
     {
         Storage::disk('public')->put('logo/brand.png', 'PNGDATA');
