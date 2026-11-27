@@ -173,4 +173,5 @@ return [
     'detail_travel' => 'Travel time',
     'field_travel_to_minutes' => 'Travel to site (minutes)',
     'field_travel_from_minutes' => 'Travel from site (minutes)',
+    'edit_travel_only_hint' => 'The editing period has ended. Only travel time (the driver’s estimate) can still be changed; times and notes stay locked as proof.',
 ];

@@ -113,6 +113,15 @@ class Job extends Model
         return $this->isCompleted() && $this->ended_at->addHours(24)->isFuture();
     }
 
+    /**
+     * Anfahrt/Abfahrt sind Schätzwerte des Fahrers, kein Nachweis: sie bleiben
+     * auch nach der Frist korrigierbar (Michael, 2026-11-27).
+     */
+    public function travelEditable(): bool
+    {
+        return $this->isCompleted() && ($this->customerObject?->track_travel || $this->travelSummary() !== null);
+    }
+
     public function isLocked(): bool
     {
         return $this->isCompleted() && ! $this->isInGracePeriod();

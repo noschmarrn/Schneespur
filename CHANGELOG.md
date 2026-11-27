@@ -14,7 +14,7 @@ Drivers can be restricted to the sites assigned to them, travel time to and from
 
 ### Added
 
-- **Travel time to and from a site.** Enable *Record travel time* on a site; drivers can then enter the minutes when ending a job (or when adding one afterwards). The minutes appear in the proof of service, the collective report, the e-mail, the customer portal and the CSV export, and admins can correct them (logged in the job’s audit trail). They do not change the job’s duration or price.
+- **Travel time to and from a site.** Enable *Record travel time* on a site; drivers can then enter the minutes when ending a job (or when adding one afterwards). The minutes appear in the proof of service, the collective report, the e-mail, the customer portal and the CSV export, and admins can correct them at any time, also after the job is locked (logged in the job’s audit trail). They do not change the job’s duration or price.
 - Admins who are also drivers find the **driver view** in the admin menu (and a way back), and the login page offers **Log in as driver**.
 - **Assign sites to drivers.** A new setting under *Operations & location* restricts drivers to the sites assigned to them (off by default; nothing changes for existing installations). Assign drivers on the site form; a driver flag *sees all sites* covers foremen and stand-ins. Drivers no longer receive gate codes and notes of sites that are not theirs, and an admin adding a job afterwards can only pick sites the chosen driver may see. Modules ask `App\Services\ObjectVisibility`.
 - Button on a job: **inform the customer about the corrected proof of service** after the weather was fetched again. It appears only when the weather is newer than the last proof e-mail, asks for confirmation on the page (showing the recipients), sends the updated proof once and logs it. If nothing could be sent, it says so instead of reporting success.
@@ -29,6 +29,8 @@ Drivers can be restricted to the sites assigned to them, travel time to and from
 - CSV exports (jobs export and the driver data export) escape cells that a spreadsheet would run as a formula. Plain numbers, including negative ones, stay numbers.
 
 ### Changed
+
+- **The 24-hour editing lock on finished jobs now applies to admins too.** The job page already showed jobs as locked, but admins could still change notes. After 24 hours only the travel minutes (the driver’s estimate) can be corrected; times, notes and weather stay locked as proof of service.
 
 - **Date ranges follow your business time zone.** Reports, the overview, collective PDFs, CSV exports, revenue and seasons now count a job on the local calendar day it started. Previously days were cut at UTC midnight: in Europe a job shortly after local midnight could land on the previous day, in North America evening jobs landed on the next day or month. Existing figures can shift accordingly.
 - A job end that syncs from the offline queue **more than 24 hours later** keeps the time the driver tapped, as long as it is after the job’s start (it used to be stamped with the sync time, making the job last more than a day).

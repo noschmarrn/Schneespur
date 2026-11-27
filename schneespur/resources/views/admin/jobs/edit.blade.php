@@ -45,6 +45,9 @@
             @csrf
             @method('PUT')
 
+            @if ($travelOnly ?? false)
+                <p class="mb-4 rounded-md bg-amber-50 p-3 text-sm text-amber-800">{{ __('job.edit_travel_only_hint') }}</p>
+            @else
             <div>
                 <x-input-label for="notes" :value="__('job.edit_notes_label')" />
                 <textarea
@@ -69,6 +72,8 @@
                 <p class="mt-1 text-sm text-gray-500">{{ __('job.internal_notes_help') }}</p>
                 <x-input-error :messages="$errors->get('internal_notes')" class="mt-2" />
             </div>
+
+            @endif
 
             {{-- Anfahrt/Abfahrt: bei „Anfahrt erfassen" oder wenn schon Werte da sind. --}}
             @if ($job->customerObject?->track_travel || $job->travelSummary() !== null)

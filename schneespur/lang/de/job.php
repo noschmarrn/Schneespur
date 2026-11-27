@@ -173,4 +173,5 @@ return [
     'detail_travel' => 'Anfahrt/Abfahrt',
     'field_travel_to_minutes' => 'Anfahrt (Minuten)',
     'field_travel_from_minutes' => 'Abfahrt (Minuten)',
+    'edit_travel_only_hint' => 'Die Bearbeitungsfrist ist abgelaufen. Änderbar sind nur noch Anfahrt und Abfahrt (Schätzwerte des Fahrers); Zeiten und Notizen bleiben als Nachweis gesperrt.',
 ];

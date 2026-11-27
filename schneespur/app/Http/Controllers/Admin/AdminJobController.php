@@ -83,26 +83,33 @@ class AdminJobController extends Controller
     public function edit(Job $serviceJob): View
     {
         Gate::authorize('jobs.edit');
-        $this->authorize('update', $serviceJob);
+        // Frist direkt am Einsatz prüfen: Gate::before gibt Admins jede Policy frei,
+        // die 24-h-Sperre griff deshalb nie (Fund 2026-11-27).
+        abort_unless($serviceJob->isInGracePeriod() || $serviceJob->travelEditable(), 403);
 
         $serviceJob->load(['customer', 'customerObject.customer', 'user']);
 
-        return view('admin.jobs.edit', ['job' => $serviceJob]);
+        return view('admin.jobs.edit', ['job' => $serviceJob, 'travelOnly' => ! $serviceJob->isInGracePeriod()]);
     }
 
     public function update(Request $request, Job $serviceJob, JobAuditService $auditService): RedirectResponse
     {
         Gate::authorize('jobs.edit');
-        $this->authorize('update', $serviceJob);
+        abort_unless($serviceJob->isInGracePeriod() || $serviceJob->travelEditable(), 403);
 
-        $validated = $request->validate([
+        // Nach Ablauf der Frist nur noch Anfahrt/Abfahrt — Notizen bleiben gesperrt.
+        $fields = $serviceJob->isInGracePeriod()
+            ? ['notes', 'internal_notes', 'travel_to_minutes', 'travel_from_minutes']
+            : ['travel_to_minutes', 'travel_from_minutes'];
+        $rules = [
             'notes' => ['nullable', 'string', 'max:2000'],
             'internal_notes' => ['nullable', 'string', 'max:2000'],
             'travel_to_minutes' => ['nullable', 'integer', 'min:0', 'max:600'],
             'travel_from_minutes' => ['nullable', 'integer', 'min:0', 'max:600'],
-        ]);
+        ];
+        $validated = $request->validate(array_intersect_key($rules, array_flip($fields)));
 
-        $audited = ['notes', 'internal_notes', 'travel_to_minutes', 'travel_from_minutes'];
+        $audited = $fields;
         $oldValues = $serviceJob->only($audited);
         $serviceJob->update($validated);
         $newValues = $serviceJob->fresh()->only($audited);

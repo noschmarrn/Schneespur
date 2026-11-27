@@ -92,4 +92,42 @@ class TravelTimeAdminEditTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.jobs.edit', $other))->assertOk()
             ->assertDontSee('name="travel_to_minutes"', false);
     }
+
+    private function lockedJob(?int $to = 30): Job
+    {
+        $shift = WorkShift::create(['user_id' => $this->admin->id, 'started_at' => now()->subDays(3), 'ended_at' => now()->subDays(3)->addHour()]);
+
+        return Job::create(['work_shift_id' => $shift->id, 'user_id' => $this->admin->id, 'customer_id' => $this->object->customer_id,
+            'customer_object_id' => $this->object->id, 'type' => 'raumen', 'started_at' => now()->subDays(3), 'ended_at' => now()->subDays(3)->addHour(),
+            'notes' => 'Original', 'travel_to_minutes' => $to]);
+    }
+
+    /** Michael 2026-11-27: Anfahrt bleibt nach Ablauf der Frist korrigierbar, alles andere gesperrt. */
+    public function test_travel_can_be_corrected_after_the_grace_period(): void
+    {
+        $job = $this->lockedJob();
+
+        $this->actingAs($this->admin)->get(route('admin.jobs.edit', $job))->assertOk()
+            ->assertSee('name="travel_to_minutes"', false)
+            ->assertDontSee('name="notes"', false);
+
+        $this->actingAs($this->admin)->put(route('admin.jobs.update', $job), ['travel_to_minutes' => '15', 'notes' => 'Geändert'])
+            ->assertSessionHasNoErrors();
+
+        $job->refresh();
+        $this->assertSame(15, $job->travel_to_minutes);
+        $this->assertSame('Original', $job->notes);
+        $audit = JobAudit::where('job_id', $job->id)->latest('id')->firstOrFail();
+        $this->assertSame(30, $audit->old_values['travel_to_minutes']);
+        $this->assertArrayNotHasKey('notes', $audit->new_values);
+    }
+
+    public function test_locked_job_without_travel_stays_locked(): void
+    {
+        $this->object->update(['track_travel' => false]);
+        $job = $this->lockedJob(null);
+
+        $this->actingAs($this->admin)->get(route('admin.jobs.edit', $job))->assertForbidden();
+        $this->actingAs($this->admin)->put(route('admin.jobs.update', $job), ['notes' => 'x'])->assertForbidden();
+    }
 }
