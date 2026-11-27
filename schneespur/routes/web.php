@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\SchemaUpdateController;
 use App\Http\Controllers\Admin\AlertController;
 use App\Http\Controllers\Admin\AdminJobController;
 use App\Http\Controllers\Admin\BrandingController;
@@ -379,3 +380,9 @@ Route::prefix('portal')->name('portal.')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+// Migration nach manuellem FTP-Upload: bewußt außerhalb jeder auth/admin-Gruppe,
+// die Seite prüft selbst auf Admin.
+Route::get('/schema-update', [SchemaUpdateController::class, 'show'])->name('schema-update.show');
+Route::post('/schema-update/login', [SchemaUpdateController::class, 'login'])->name('schema-update.login');
+Route::post('/schema-update', [SchemaUpdateController::class, 'run'])->name('schema-update.run');

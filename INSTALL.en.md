@@ -94,6 +94,7 @@ How to do this on common hosts:
 - **Strato:** Package management → Domain management → Redirect/Target → Change path
 - **IONOS:** Hosting → Domains → Edit document root
 - **All-Inkl:** Domain settings → Folder assignment
+- **Hetzner:** konsoleH → Server configuration → "Set start directory" (German: „Startverzeichnis setzen“)
 
 > **Important:** If your host does not allow setting a subdirectory as the document root, move the contents of `public/` into the main directory and adjust the paths in `index.php` accordingly. The installation wizard does not help with this — contact your host's support if unsure.
 
@@ -225,20 +226,20 @@ This mainly affects the update from 1.2.0 to 1.2.1. It left almost every install
 
 ### Manual update via FTP
 
-### Before Updating
+#### Before updating
 
-1. Create a backup (see [Backup](#9-backup)).
-2. Enable maintenance mode: Open `https://your-domain.com/down` in a browser, or run `php artisan down` via SSH/cron.
+Back up the database, `storage/app/` and `.env` (see [Backup](#9-backup)).
 
-### Perform the Update
+#### Perform the update
 
-1. Download the new release.
-2. Overwrite all files via FTP. Do **not** skip the `.env` file — it will not be overwritten as long as you only upload the release files.
-3. Run the database migration. There are two ways:
-   - **Via browser:** Open `https://your-domain.com/admin/settings` and check if an update migration is offered.
-   - **Via cron/SSH:** `php artisan migrate --force`
-4. Clear caches: `php artisan config:cache && php artisan view:cache`
-5. Disable maintenance mode: Open `https://your-domain.com/up` or run `php artisan up`.
+1. Download the new release and unzip it.
+2. Upload all files via FTP and overwrite the existing ones. The `.env` is not in the ZIP and stays untouched. The included file `storage/app/schneespur_update_state.json` is part of the upload; that is fine.
+3. Open your Schneespur address in a browser. Schneespur automatically shows the **"Update database"** page. Sign in there as an administrator (email and password) and press **"Update database now"**. You then land in the admin area with a success message.
+4. If an error occurs, the page shows the message. You can press the button again.
+
+Until the database is updated, browsers are redirected to the "Update database" page; only OwnTracks and the module API answer "503 Service Unavailable". If a 2FA module is active, only the password applies on this page.
+
+With SSH it is also one line: `php artisan migrate --force`
 
 ---
 

@@ -91,4 +91,16 @@ return [
     'recovery_restore_failed'    => 'Backup-Wiederherstellung fehlgeschlagen.',
     'recovery_no_backup'         => 'Backup-Verzeichnis nicht gefunden — manuelle Wiederherstellung erforderlich.',
     'recovery_cleared'           => 'Recovery-Informationen bereinigt.',
+
+    // Manuelle Aktualisierung nach FTP-Upload
+    'schema_title'     => 'Datenbank aktualisieren',
+    'schema_intro'     => 'Die Dateien einer neuen Version sind hochgeladen. Bevor Schneespur wieder läuft, muß die Datenbank angepaßt werden. Bitte vorher ein Backup anlegen.',
+    'schema_login'     => 'Als Administrator anmelden',
+    'schema_button'    => 'Datenbank jetzt aktualisieren',
+    'schema_not_admin' => 'Nur Administratoren können die Datenbank aktualisieren.',
+    'schema_failed'    => 'Aktualisierung fehlgeschlagen: :error — Sie können es erneut versuchen.',
+    'schema_done'      => 'Datenbank aktualisiert, Version :version.',
+    'schema_pending'   => 'Datenbank-Aktualisierung ausstehend.',
+    'schema_email'     => 'E-Mail',
+    'schema_password'  => 'Passwort',
 ];

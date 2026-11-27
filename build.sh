@@ -254,7 +254,7 @@ echo "▸ Restoring dev composer dependencies..."
 # und endete bei jedem Nutzer, der von 1.2.0 aktualisierte, in 503.
 echo ""
 echo "▸ Update smoke tests..."
-for FROM in ${SMOKE_FROM:-1.2.0 1.2.1 1.2.2}; do
+for FROM in ${SMOKE_FROM:-1.2.0 1.2.1 1.2.3}; do
     FROM_ZIP="${PROJECT_DIR}/release/${PRODUCT}-${FROM}.zip"
     if [ ! -f "$FROM_ZIP" ]; then
         echo "  ⚠ ${FROM_ZIP} fehlt — Smoke ${FROM} → ${VERSION} übersprungen"
@@ -262,6 +262,11 @@ for FROM in ${SMOKE_FROM:-1.2.0 1.2.1 1.2.2}; do
     fi
     "${PROJECT_DIR}/scripts/update-smoke.sh" "$FROM_ZIP" "$ZIP_FILE" || {
         echo "  ✗ Update ${FROM} → ${VERSION} scheitert — NICHT veröffentlichen."
+        exit 1
+    }
+    # Zweiter Weg: manueller FTP-Upload ohne Updater, Migration im Browser.
+    "${PROJECT_DIR}/scripts/update-smoke.sh" "$FROM_ZIP" "$ZIP_FILE" ftp || {
+        echo "  ✗ FTP-Update ${FROM} → ${VERSION} scheitert — NICHT veröffentlichen."
         exit 1
     }
 done

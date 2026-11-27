@@ -91,4 +91,16 @@ return [
     'recovery_restore_failed'    => 'Backup restoration failed.',
     'recovery_no_backup'         => 'Backup directory not found — manual recovery required.',
     'recovery_cleared'           => 'Recovery information cleared.',
+
+    // Manual update after FTP upload
+    'schema_title'     => 'Update database',
+    'schema_intro'     => 'The files of a new version have been uploaded. The database must be updated before Schneespur runs again. Please make a backup first.',
+    'schema_login'     => 'Sign in as administrator',
+    'schema_button'    => 'Update database now',
+    'schema_not_admin' => 'Only administrators can update the database.',
+    'schema_failed'    => 'Update failed: :error — you can try again.',
+    'schema_done'      => 'Database updated, version :version.',
+    'schema_pending'   => 'Database update pending.',
+    'schema_email'     => 'Email',
+    'schema_password'  => 'Password',
 ];

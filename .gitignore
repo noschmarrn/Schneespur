@@ -21,6 +21,7 @@
 /schneespur/storage/testing/
 # Storage::fake() writes here — the line above never matched Laravel's real path
 /schneespur/storage/framework/testing/
+/schneespur/storage/framework/schema_checked
 
 # ── Build artifacts ──
 /schneespur/public/hot
