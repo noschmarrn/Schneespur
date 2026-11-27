@@ -237,7 +237,7 @@ Erstellen Sie ein Backup von Datenbank, `storage/app/` und `.env` (siehe [Backup
 3. Öffnen Sie Ihre Schneespur-Adresse im Browser. Schneespur zeigt automatisch die Seite **„Datenbank aktualisieren“**. Melden Sie sich dort als Administrator an (E-Mail und Passwort) und drücken Sie **„Datenbank jetzt aktualisieren“**. Danach landen Sie im Admin-Bereich mit einer Erfolgsmeldung.
 4. Tritt ein Fehler auf, zeigt die Seite die Meldung an. Sie können den Knopf erneut drücken.
 
-Solange die Datenbank nicht aktualisiert ist, antworten die App, OwnTracks und die Modul-API mit „503 Service Unavailable“. Ist ein 2FA-Modul aktiv, gilt auf dieser Seite nur das Passwort.
+Solange die Datenbank nicht aktualisiert ist, leitet Schneespur jeden Browser auf die Seite „Datenbank aktualisieren“ um; nur OwnTracks und die Modul-API antworten mit „503 Service Unavailable“. Ist ein 2FA-Modul aktiv, gilt auf dieser Seite nur das Passwort.
 
 Mit SSH geht es auch in einer Zeile: `php artisan migrate --force`
 

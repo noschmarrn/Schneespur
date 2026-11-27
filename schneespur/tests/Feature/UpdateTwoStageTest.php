@@ -239,6 +239,40 @@ class UpdateTwoStageTest extends TestCase
     }
 
     /**
+     * Stufe 2 läuft schon mit dem neuen Code, die Migrationen sind also offen.
+     * Die Schema-Update-Middleware darf finalize trotzdem nicht abfangen,
+     * sonst bleibt die Seite im Wartungsmodus stehen.
+     */
+    public function test_pending_schema_does_not_block_finalize_of_a_staged_update(): void
+    {
+        $this->mock(\App\Support\PendingSchemaUpdate::class)->shouldReceive('needsUpdate')->andReturn(true);
+        $admin = $this->admin();
+        $secret = (new SchneespurUpdater)->stage($this->zip(['VERSION' => "1.2.2\n"]), $this->manifest());
+
+        $this->actingAs($admin)
+            ->withCredentials()
+            ->withUnencryptedCookie('laravel_maintenance', MaintenanceModeBypassCookie::create($secret)->getValue())
+            ->postJson('/admin/settings/update/finalize')
+            ->assertOk()
+            ->assertJson(['ok' => true]);
+
+        $this->assertSame('1.2.2', $this->state()['current_version']);
+    }
+
+    public function test_pending_schema_does_not_redirect_the_update_page_while_an_update_is_pending(): void
+    {
+        $this->mock(\App\Support\PendingSchemaUpdate::class)->shouldReceive('needsUpdate')->andReturn(true);
+        file_put_contents($this->dir.'/pending.json', json_encode([
+            'version' => '1.2.2', 'counter' => 5, 'secret' => 'x', 'backup_dir' => '', 'started_at' => now()->toIso8601String(),
+        ]));
+
+        $this->actingAs($this->admin())
+            ->get('/admin/settings/update')
+            ->assertOk()
+            ->assertSee(__('update.finalize_button'));
+    }
+
+    /**
      * Das Cookie kommt aus einer Controller-Antwort und liefe sonst durch
      * EncryptCookies — PreventRequestsDuringMaintenance läuft davor und
      * erwartet den Rohwert. Verschlüsselt hätte der Browser Stufe 2 nie

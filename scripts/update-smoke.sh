@@ -32,6 +32,15 @@ echo "▸ Smoke: ${FROM_VERSION} → ${TO_VERSION}"
 
 fail() { echo "  ✗ $*"; exit 1; }
 
+# Zahl offener Migrationen; scheitert migrate:status, bricht der Smoke ab,
+# statt still 0 zu melden.
+pending_count() {
+    local out
+    out="$(cd "$APP" && php artisan migrate:status --no-interaction 2>&1)" \
+        || { echo "  ✗ migrate:status gescheitert: $(echo "$out" | tail -3 | tr '\n' ' ')" >&2; exit 1; }
+    echo "$out" | grep -c Pending || true
+}
+
 # ── Vorversion so aufsetzen, wie der Installer sie hinterläßt ──
 unzip -q "$FROM_ZIP" -d "$APP"
 touch "$APP/database/smoke.sqlite"
@@ -63,11 +72,13 @@ if [[ "$MODE" == "ftp" ]]; then
     unzip -o -q "$TO_ZIP" -d "$APP"
     # Gibt es neue Migrationen, muß die Middleware auf /schema-update umleiten.
     STATUS="$(php "$RUNNER" http "$APP" /login 2>&1 | tail -1)"
-    if [[ "$(cd "$APP" && php artisan migrate:status --no-interaction 2>&1 | grep -c Pending || true)" != "0" ]]; then
+    FTP_PENDING="$(pending_count)" || exit 1
+    if [[ "$FTP_PENDING" != "0" ]]; then
         [[ "$STATUS" == "302" ]] || fail "nach FTP-Upload liefert /login $STATUS statt 302 auf /schema-update"
         RES="$(php "$RUNNER" schema-update "$APP" 2>&1 | tail -2 | tr '\n' ' ')"
         echo "  POST /schema-update: $RES"
-        [[ "$RES" == 302* ]] || fail "POST /schema-update liefert $RES"
+        [[ "$RES" == 302\ * && "$RES" == *"/admin"* && "$RES" != *"/schema-update"* ]] \
+            || fail "POST /schema-update liefert $RES statt 302 in den Admin-Bereich"
     fi
 else
     OUT="$("${PHP_HOSTING[@]}" "$RUNNER" update "$APP" "$TO_ZIP" "$TO_VERSION" 2>&1 || true)"
@@ -86,7 +97,7 @@ fi
 # ── Ergebnis prüfen ──
 [[ ! -e "$APP/storage/framework/down" ]] || fail "Wartungsmodus aktiv (jede Seite 503)"
 
-PENDING="$(cd "$APP" && php artisan migrate:status --no-interaction 2>&1 | grep -c Pending || true)"
+PENDING="$(pending_count)" || exit 1
 [[ "$PENDING" == "0" ]] || fail "$PENDING Migration(en) offen"
 
 [[ "$(tr -d '[:space:]' < "$APP/VERSION")" == "$TO_VERSION" ]] || fail "VERSION ist nicht $TO_VERSION"

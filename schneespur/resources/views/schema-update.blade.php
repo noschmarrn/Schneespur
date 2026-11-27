@@ -28,13 +28,13 @@
     @endforeach
 
     @if ($isAdmin)
-        <form method="POST" action="{{ route('schema-update.run') }}">
+        <form method="POST" action="{{ route('schema-update.run') }}" onsubmit="this.querySelector('button[type=submit]').disabled=true">
             @csrf
             <button type="submit">{{ __('update.schema_button') }}</button>
         </form>
     @else
         <h2 style="font-size:1rem">{{ __('update.schema_login') }}</h2>
-        <form method="POST" action="{{ route('schema-update.login') }}">
+        <form method="POST" action="{{ route('schema-update.login') }}" onsubmit="this.querySelector('button[type=submit]').disabled=true">
             @csrf
             <label for="email">{{ __('update.schema_email') }}</label>
             <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus>

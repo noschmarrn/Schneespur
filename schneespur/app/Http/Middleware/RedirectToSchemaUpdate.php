@@ -21,6 +21,12 @@ class RedirectToSchemaUpdate
             return $next($request);
         }
 
+        // Knopf-Update läuft: Stufe 2 (finalize) migriert selbst, der Wartungsmodus schützt alle anderen.
+        // Fallback-Pfad nötig, weil dieser Request noch mit der alten gecachten Config läuft (StaleCompiledCache greift erst danach).
+        if (file_exists(config('schneespur_update.pending_path') ?: storage_path('app/schneespur_update_pending.json'))) {
+            return $next($request);
+        }
+
         try {
             $pending = app(PendingSchemaUpdate::class)->needsUpdate();
         } catch (\Throwable $e) {

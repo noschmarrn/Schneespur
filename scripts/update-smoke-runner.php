@@ -4,7 +4,7 @@
  * Helfer für update-smoke.sh — läuft IMMER in einem eigenen PHP-Prozeß.
  *
  *   php update-smoke-runner.php update   <basis> <zip> <version>
- *   php update-smoke-runner.php finalize <basis>
+ *   php update-smoke-runner.php finalize <basis>            (POST …/update/finalize als Admin, wie der Browser)
  *   php update-smoke-runner.php http     <basis> <pfad>
  *   php update-smoke-runner.php http-admin <basis> <pfad>   (als Admin angemeldet)
  *   php update-smoke-runner.php schema-update <basis>       (POST /schema-update als Admin)
@@ -26,7 +26,7 @@ if (! in_array($mode, ['update', 'finalize', 'http', 'http-admin', 'schema-updat
 require $base.'/vendor/autoload.php';
 $app = require $base.'/bootstrap/app.php';
 
-if ($mode === 'http' || $mode === 'http-admin' || $mode === 'schema-update') {
+if (in_array($mode, ['http', 'http-admin', 'schema-update', 'finalize'], true)) {
     $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
     if ($mode !== 'http') {
         $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
@@ -41,10 +41,28 @@ if ($mode === 'http' || $mode === 'http-admin' || $mode === 'schema-update') {
         $session->start();
         $request = Illuminate\Http\Request::create('/schema-update', 'POST', ['_token' => $session->token()]);
         $request->setLaravelSession($session);
+    } elseif ($mode === 'finalize') {
+        // Stufe 2 so, wie der Browser sie schickt: fetch() mit JSON, CSRF-Token
+        // und Bypass-Cookie des Wartungsmodus, durch den ganzen HTTP-Kernel.
+        $pending = json_decode((string) @file_get_contents(storage_path('app/schneespur_update_pending.json')), true) ?: [];
+        $session = $app->make('session')->driver();
+        $session->start();
+        $request = Illuminate\Http\Request::create('/admin/settings/update/finalize', 'POST', [], [
+            'laravel_maintenance' => Illuminate\Foundation\Http\MaintenanceModeBypassCookie::create((string) ($pending['secret'] ?? ''))->getValue(),
+        ]);
+        $request->headers->set('Accept', 'application/json');
+        $request->headers->set('X-CSRF-TOKEN', $session->token());
+        $request->setLaravelSession($session);
     } else {
         $request = Illuminate\Http\Request::create($argv[3] ?? '/login', 'GET');
     }
     $response = $kernel->handle($request);
+    if ($mode === 'finalize') {
+        $ok = $response->getStatusCode() === 200 && (json_decode((string) $response->getContent(), true)['ok'] ?? false) === true;
+        echo $ok ? "FINALIZE OK\n" : 'FINALIZE FAILED: '.$response->getStatusCode().' '.substr((string) $response->getContent(), 0, 500)."\n";
+        $kernel->terminate($request, $response);
+        exit($ok ? 0 : 1);
+    }
     echo $response->getStatusCode(), "\n";
     if ($mode === 'schema-update') {
         echo $response->headers->get('Location'), "\n";
@@ -60,12 +78,6 @@ $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 $updater = app(App\Services\SchneespurUpdater::class);
 
 try {
-    if ($mode === 'finalize') {
-        $updater->finalize();
-        echo "FINALIZE OK\n";
-        exit(0);
-    }
-
     $zip = $argv[3];
     $version = $argv[4];
     $state = json_decode((string) @file_get_contents(storage_path('app/schneespur_update_state.json')), true) ?: [];

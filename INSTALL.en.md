@@ -237,7 +237,7 @@ Back up the database, `storage/app/` and `.env` (see [Backup](#9-backup)).
 3. Open your Schneespur address in a browser. Schneespur automatically shows the **"Update database"** page. Sign in there as an administrator (email and password) and press **"Update database now"**. You then land in the admin area with a success message.
 4. If an error occurs, the page shows the message. You can press the button again.
 
-Until the database is updated, the app, OwnTracks and the module API answer "503 Service Unavailable". If a 2FA module is active, only the password applies on this page.
+Until the database is updated, browsers are redirected to the "Update database" page; only OwnTracks and the module API answer "503 Service Unavailable". If a 2FA module is active, only the password applies on this page.
 
 With SSH it is also one line: `php artisan migrate --force`
 
