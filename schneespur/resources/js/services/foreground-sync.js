@@ -57,6 +57,9 @@ export class ForegroundSync {
         let failedCount = 0;
 
         for (const entry of pending) {
+            // Das `_token` im Formular stammt aus der alten Sitzung und würde vor dem
+            // Header geprüft (VerifyCsrfToken) — also weg damit, auch bei Altbeständen.
+            const { _token, ...data } = entry.data || {};
             try {
                 const response = await window.axios({
                     url: entry.url,
@@ -64,8 +67,8 @@ export class ForegroundSync {
                     // Wann der Fahrer wirklich gedrückt hat — der Server prüft
                     // den Wert auf Plausibilität (App\Support\ClientMoment).
                     data: {
-                        ...entry.data,
-                        client_occurred_at: entry.data?.client_occurred_at ?? entry.timestamp,
+                        ...data,
+                        client_occurred_at: data.client_occurred_at ?? entry.timestamp,
                     },
                     headers: {
                         ...entry.headers,
@@ -107,21 +110,25 @@ export class ForegroundSync {
         this.syncing = false;
     }
 
+    // Holt das Token frisch aus einer HTML-Seite: Ist die Sitzung abgelaufen,
+    // meldet das Erinnerungs-Cookie den Fahrer dabei neu an. Eine Umleitung
+    // (z. B. auf /login) zählt als Fehler — deren Token gehört keinem Fahrer.
     async _refreshCsrfToken() {
-        const response = await window.axios.get('/driver/job/active', {
+        const response = await fetch('/driver', {
             headers: { Accept: 'text/html' },
+            credentials: 'same-origin',
+            redirect: 'manual',
         });
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(response.data, 'text/html');
-        const meta = doc.querySelector('meta[name="csrf-token"]');
-        if (meta) {
-            return meta.getAttribute('content');
+        if (!response.ok) {
+            throw new Error('csrf refresh http ' + response.status);
         }
-        const localMeta = document.querySelector('meta[name="csrf-token"]');
-        if (localMeta) {
-            return localMeta.getAttribute('content');
+        const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const token = doc.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        if (!token) {
+            throw new Error('No CSRF token found');
         }
-        throw new Error('No CSRF token found');
+        document.querySelector('meta[name="csrf-token"]')?.setAttribute('content', token);
+        return token;
     }
 
     async _updateRetryCount(id, retryCount) {

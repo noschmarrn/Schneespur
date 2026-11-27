@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -119,5 +120,62 @@ class DriverRememberLoginTest extends TestCase
         $new = $user->fresh()->remember_token;
         $this->assertNotSame('alt', $new);
         $this->assertNotEmpty($new);
+    }
+
+    public function test_logout_keeps_remember_token_of_other_devices(): void
+    {
+        $user = $this->user('driver');
+        $user->forceFill(['remember_token' => 'x'])->save();
+
+        $this->actingAs($user)->post('/logout')->assertRedirect('/');
+
+        $this->assertGuest();
+        $this->assertSame('x', $user->fresh()->remember_token);
+    }
+
+    /**
+     * Vorfall 2026-11: Sitzung abgelaufen, die Warteschlange bekam 419.
+     * Die Warteschlange holt das Token frisch von /driver und schickt es nur
+     * im Header (foreground-sync.js). Hier: das klappt allein mit dem
+     * Erinnerungs-Cookie, während das alte Formular-Token scheitert.
+     */
+    public function test_queued_action_after_lost_session_passes_csrf_with_token_from_driver_page(): void
+    {
+        $user = $this->user('driver');
+        $user->forceFill(['dsgvo_informed_at' => now(), 'confirmed_version' => 99])->save();
+
+        $recaller = Auth::guard('web')->getRecallerName();
+        $cookie = $this->login()->getCookie($recaller);
+        $this->assertNotNull($cookie);
+        $oldToken = session()->token();
+
+        // Laravel überspringt die CSRF-Prüfung in Tests — ab hier soll sie laufen.
+        $this->app->instance(ValidateCsrfToken::class, new class($this->app, $this->app['encrypter']) extends ValidateCsrfToken
+        {
+            protected function runningUnitTests()
+            {
+                return false;
+            }
+        });
+
+        // Sitzung verloren (abgelaufen): Session leeren, Guard vergessen.
+        $this->app['session']->driver()->flush();
+        $this->app['auth']->forgetGuards();
+
+        $this->get('/driver')->assertRedirect('/login');
+
+        $page = $this->withCookie($recaller, $cookie->getValue())->get('/driver');
+        $page->assertOk();
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame(1, preg_match('/<meta name="csrf-token" content="([^"]+)"/', $page->getContent(), $m));
+        $this->assertNotSame($oldToken, $m[1]);
+
+        // Das alte Formular-Token im Body gewinnt vor dem Header → 419.
+        $this->post('/driver/job/end', ['_token' => $oldToken], ['X-CSRF-TOKEN' => $m[1]])->assertStatus(419);
+
+        // Ohne Body-Token zählt der frische Header → kein 419.
+        $response = $this->post('/driver/job/end', [], ['X-CSRF-TOKEN' => $m[1]]);
+        $this->assertNotSame(419, $response->getStatusCode());
+        $response->assertRedirect();
     }
 }

@@ -30,7 +30,7 @@ class SchemaUpdateController extends Controller
         $request->authenticate();
 
         if (! Auth::user()->isAdmin()) {
-            Auth::logout();
+            Auth::guard('web')->logoutCurrentDevice();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 

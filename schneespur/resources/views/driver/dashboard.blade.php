@@ -467,15 +467,25 @@
                 // Nur der Akkustand, nie `state`: so stört die Abfrage keine offenen Formulare.
                 async refreshBattery() {
                     try {
-                        const resp = await fetch('{{ route("driver.job.active") }}', {
-                            headers: { 'Accept': 'application/json' }
-                        });
-                        if (!resp.ok) throw new Error('http ' + resp.status);
-                        const data = await resp.json();
-                        this.phoneBattery = data.phone_battery ?? null;
+                        this.applyBattery(await this.loadActive());
                     } catch (e) {
                         this.phoneBattery = null;
                     }
+                },
+
+                async loadActive() {
+                    const resp = await fetch('{{ route("driver.job.active") }}', {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!resp.ok) throw new Error('http ' + resp.status);
+                    return resp.json();
+                },
+
+                // Offline liefert der Service Worker bis zu 24 h alte Antworten —
+                // die 30-Minuten-Grenze des Servers gilt deshalb auch hier.
+                applyBattery(data) {
+                    const b = data.phone_battery ?? null;
+                    this.phoneBattery = b && Date.now() - Date.parse(b.at) <= 30 * 60 * 1000 ? b : null;
                 },
 
                 async handleFormSubmit(event) {
@@ -515,14 +525,10 @@
 
                 async fetchState() {
                     try {
-                        const resp = await fetch('{{ route("driver.job.active") }}', {
-                            headers: { 'Accept': 'application/json' }
-                        });
-                        if (!resp.ok) throw new Error('http ' + resp.status);
-                        const data = await resp.json();
+                        const data = await this.loadActive();
 
                         this.shiftData = data.shift;
-                        this.phoneBattery = data.phone_battery ?? null;
+                        this.applyBattery(data);
 
                         if (data.job) {
                             this.activeJob = data.job;

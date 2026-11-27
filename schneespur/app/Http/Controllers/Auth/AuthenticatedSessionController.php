@@ -48,7 +48,7 @@ class AuthenticatedSessionController extends Controller
     {
         $user = $request->user();
 
-        Auth::guard('web')->logout();
+        Auth::guard('web')->logoutCurrentDevice();
 
         $request->session()->invalidate();
 
