@@ -37,6 +37,7 @@ Drivers can be restricted to the sites assigned to them, travel time to and from
 - A job end that syncs from the offline queue **more than 24 hours later** keeps the time the driver tapped, as long as it is after the job’s start (it used to be stamped with the sync time, making the job last more than a day).
 - Entering a site’s **notification e-mail** switches its recipients to *customer and site contact* (visible in the form, can be changed back). The site list flags sites whose notification e-mail is not used. Existing sites are not changed by the update.
 - **Salt on a site is now *not specified / allowed / forbidden*** instead of a single checkbox. Sites that had salt enabled become *allowed*; all others become *not specified* and no longer show drivers a red “No salt” hint. Previously, enabling salt on one site made every other site show “No salt”.
+- **Drivers stay signed in.** Drivers are now remembered on their device even without ticking “Remember me”, so a phone that was switched off for hours no longer loses the session. Changing a password signs out all remembered devices.
 
 ### Fixed
 
