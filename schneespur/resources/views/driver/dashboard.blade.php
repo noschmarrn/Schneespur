@@ -26,6 +26,16 @@
             </div>
         </div>
 
+        {{-- Handy-Akku (OwnTracks): gelb unter 40 %, rot unter 20 %, in allen Zuständen sichtbar --}}
+        <div x-show="phoneBattery && phoneBattery.level < 40" x-cloak
+             class="rounded-lg p-4 border"
+             :class="phoneBattery && phoneBattery.level < 20 ? 'bg-red-900/50 border-red-700' : 'bg-amber-900/50 border-amber-700'"
+             role="status">
+            <p class="text-sm font-medium"
+               :class="phoneBattery && phoneBattery.level < 20 ? 'text-red-300' : 'text-amber-300'"
+               x-text="phoneBattery ? batteryTemplate.replace(':level', phoneBattery.level) : ''"></p>
+        </div>
+
         {{-- ========== IDLE STATE: No active shift ========== --}}
         <template x-if="state === 'idle'">
             <div class="flex flex-col items-center justify-center min-h-[60vh] px-4">
@@ -414,6 +424,8 @@
                 jobStartedFormatted: '',
                 offlineFlash: '',
                 offlineFlashTimer: null,
+                phoneBattery: null,
+                batteryTemplate: @js(__('driver.phone_battery_low')),
                 offlineQueueLabel: @json(__('driver.offline_queued')),
 
                 get photoButtonLabel() {
@@ -493,6 +505,7 @@
                         const data = await resp.json();
 
                         this.shiftData = data.shift;
+                        this.phoneBattery = data.phone_battery ?? null;
 
                         if (data.job) {
                             this.activeJob = data.job;

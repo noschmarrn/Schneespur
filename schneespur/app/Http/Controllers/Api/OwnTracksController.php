@@ -8,6 +8,7 @@ use App\Models\GpsPoint;
 use App\Services\JobLifecycleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class OwnTracksController extends Controller
 {
@@ -26,6 +27,14 @@ class OwnTracksController extends Controller
             'vel' => 'nullable|integer',
             'acc' => 'nullable|integer',
         ]);
+
+        // Akkustand für die Fahreransicht merken, auch ohne aktiven Einsatz; ohne `batt` bleibt der alte Wert.
+        if (isset($validated['batt'])) {
+            Cache::put('driver_battery:'.$request->user()->id, [
+                'level' => (int) $validated['batt'],
+                'at' => (int) $validated['tst'],
+            ], now()->addHour());
+        }
 
         $activeJob = app(JobLifecycleService::class)->findActiveJob($request->user());
 

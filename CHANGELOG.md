@@ -21,6 +21,7 @@ Drivers can be restricted to the sites assigned to them, travel time to and from
 - The site list and the dashboard point out **sites without coordinates**: no weather is recorded for them.
 - Saving a site with an address but **without coordinates looks them up automatically**. If nothing is found, the site is still saved and a warning stays on screen. Coordinates set by hand are never replaced.
 - **Manual update via FTP: the database update now runs in the browser.** After uploading the files, Schneespur shows the *Update database* page automatically; an administrator signs in and presses one button. No SSH, `/down` or cache clearing needed.
+- The driver view **warns when the battery of the OwnTracks phone is low** (yellow below 40 %, red below 20 %), based on the latest ping of the last 30 minutes.
 
 ### Security
 

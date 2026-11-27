@@ -207,6 +207,8 @@ OwnTracks ist die GPS-Tracking-App, mit der Ihre Fahrer die Einsätze aufzeichne
    - Benutzername und Passwort: wie in Schneespur angezeigt
 5. **Testen:** Öffnen Sie in Schneespur unter „OwnTracks" die Übersicht. Sobald der Fahrer die App startet, sollte dort ein grüner Status erscheinen.
 
+Die Fahreransicht warnt unter 40 % Akku des OwnTracks-Handys. Läuft Schneespur auf einem anderen Gerät, gilt die Warnung dem Handy mit OwnTracks.
+
 ---
 
 ## 8. Update-Anleitung

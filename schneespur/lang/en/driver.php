@@ -207,4 +207,5 @@ return [
     'nav_admin_area' => 'Admin area',
     'travel_toggle' => 'Enter travel time',
     'travel_minutes_placeholder' => 'Minutes',
+    'phone_battery_low' => 'Phone battery (OwnTracks) :level % – please charge',
 ];

@@ -207,4 +207,5 @@ return [
     'nav_admin_area' => 'Admin-Bereich',
     'travel_toggle' => 'Anfahrt/Abfahrt angeben',
     'travel_minutes_placeholder' => 'Minuten',
+    'phone_battery_low' => 'Handy-Akku (OwnTracks) :level % – bitte laden',
 ];
