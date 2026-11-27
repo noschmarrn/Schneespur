@@ -14,7 +14,7 @@ const SYNC_FAILED = 2;
 // Auf einem geteilten Gerät darf ein Eintrag nie unter der Sitzung eines
 // anderen Fahrers nachgesendet werden (Audit 2026-11). Einträge von vor diesem
 // Feld haben keinen Besitzer und werden für angemeldete Fahrer übergangen.
-function currentOwner() {
+export function currentOwner() {
     return globalThis.document?.querySelector?.('meta[name="driver-id"]')?.getAttribute('content') ?? null;
 }
 
@@ -51,7 +51,26 @@ export class SyncQueue {
                 }
             },
         });
+        await this._claimLegacyEntries();
         return this;
+    }
+
+    // Einträge aus der Zeit vor der Nutzerbindung (oder aus dem alten Bundle,
+    // bis das Gerät neu lädt) bekommt einmalig der Fahrer, der die App als
+    // erster wieder öffnet — sonst gingen sie still verloren. Das Risiko auf
+    // geteilten Geräten ist für diese Altbestände dasselbe wie vorher.
+    async _claimLegacyEntries() {
+        const owner = currentOwner();
+        if (owner === null) return;
+        const tx = this.db.transaction(STORE_NAME, 'readwrite');
+        let cursor = await tx.store.openCursor();
+        while (cursor) {
+            if (!('userId' in cursor.value)) {
+                await cursor.update({ ...cursor.value, userId: owner });
+            }
+            cursor = await cursor.continue();
+        }
+        await tx.done;
     }
 
     async addRequest({ url, method, data, headers }) {
