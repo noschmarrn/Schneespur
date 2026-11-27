@@ -2,7 +2,11 @@
 # Update-Smoke-Test: spielt ein neues Release-ZIP über den ECHTEN Updater der
 # Vorversion ein, so wie der Update-Knopf es tut.
 #
-#   scripts/update-smoke.sh <von.zip> <nach.zip>
+#   scripts/update-smoke.sh <von.zip> <nach.zip> [ftp]
+#
+# Mit "ftp" wird nicht der Updater benutzt, sondern das ZIP wie nach einem
+# manuellen FTP-Upload über die Installation entpackt; die offenen Migrationen
+# muß dann der Admin im Browser (/schema-update) auslösen.
 #
 # Warum es das gibt: 1.2.1 lief durch 945 Tests und eine frische Installation
 # und endete trotzdem bei jedem Nutzer, der von 1.2.0 aktualisierte, in 503 —
@@ -16,6 +20,7 @@ FROM_ZIP="$(realpath "$1")"
 TO_ZIP="$(realpath "$2")"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 RUNNER="$HERE/update-smoke-runner.php"
+MODE="${3:-updater}"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/schneespur-smoke.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
@@ -53,17 +58,30 @@ touch "$APP/storage/app/installed.lock"
 # config:cache/route:cache im selben Prozeß aus den alten, gecachten
 # PHP-Dateien. revalidate_freq hält die Dateien für die Laufzeit des Prozesses fest.
 PHP_HOSTING=(php -d opcache.enable_cli=1 -d opcache.validate_timestamps=1 -d opcache.revalidate_freq=60)
-OUT="$("${PHP_HOSTING[@]}" "$RUNNER" update "$APP" "$TO_ZIP" "$TO_VERSION" 2>&1 || true)"
-echo "  $(echo "$OUT" | tail -1)"
-case "$OUT" in
-    *STAGED*)
-        OUT2="$("${PHP_HOSTING[@]}" "$RUNNER" finalize "$APP" 2>&1 || true)"
-        echo "  $(echo "$OUT2" | tail -1)"
-        [[ "$OUT2" == *"FINALIZE OK"* ]] || fail "Stufe 2 gescheitert"
-        ;;
-    *INSTALLED*) ;;
-    *) fail "Update gescheitert" ;;
-esac
+if [[ "$MODE" == "ftp" ]]; then
+    # FTP-Upload: alles überschreiben, auch storage/app/schneespur_update_state.json.
+    unzip -o -q "$TO_ZIP" -d "$APP"
+    # Gibt es neue Migrationen, muß die Middleware auf /schema-update umleiten.
+    STATUS="$(php "$RUNNER" http "$APP" /login 2>&1 | tail -1)"
+    if [[ "$(cd "$APP" && php artisan migrate:status --no-interaction 2>&1 | grep -c Pending || true)" != "0" ]]; then
+        [[ "$STATUS" == "302" ]] || fail "nach FTP-Upload liefert /login $STATUS statt 302 auf /schema-update"
+        RES="$(php "$RUNNER" schema-update "$APP" 2>&1 | tail -2 | tr '\n' ' ')"
+        echo "  POST /schema-update: $RES"
+        [[ "$RES" == 302* ]] || fail "POST /schema-update liefert $RES"
+    fi
+else
+    OUT="$("${PHP_HOSTING[@]}" "$RUNNER" update "$APP" "$TO_ZIP" "$TO_VERSION" 2>&1 || true)"
+    echo "  $(echo "$OUT" | tail -1)"
+    case "$OUT" in
+        *STAGED*)
+            OUT2="$("${PHP_HOSTING[@]}" "$RUNNER" finalize "$APP" 2>&1 || true)"
+            echo "  $(echo "$OUT2" | tail -1)"
+            [[ "$OUT2" == *"FINALIZE OK"* ]] || fail "Stufe 2 gescheitert"
+            ;;
+        *INSTALLED*) ;;
+        *) fail "Update gescheitert" ;;
+    esac
+fi
 
 # ── Ergebnis prüfen ──
 [[ ! -e "$APP/storage/framework/down" ]] || fail "Wartungsmodus aktiv (jede Seite 503)"

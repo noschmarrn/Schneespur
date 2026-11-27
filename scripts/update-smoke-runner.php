@@ -7,6 +7,7 @@
  *   php update-smoke-runner.php finalize <basis>
  *   php update-smoke-runner.php http     <basis> <pfad>
  *   php update-smoke-runner.php http-admin <basis> <pfad>   (als Admin angemeldet)
+ *   php update-smoke-runner.php schema-update <basis>       (POST /schema-update als Admin)
  *
  * "update" bootet die installierte (alte) Version und ruft ihren eigenen
  * Updater auf — genau so, wie der Update-Knopf es tut: alte Klassen im
@@ -17,7 +18,7 @@
 
 [$self, $mode, $base] = array_pad($argv, 3, null);
 
-if (! in_array($mode, ['update', 'finalize', 'http', 'http-admin'], true) || ! is_dir((string) $base)) {
+if (! in_array($mode, ['update', 'finalize', 'http', 'http-admin', 'schema-update'], true) || ! is_dir((string) $base)) {
     fwrite(STDERR, "usage: update|finalize|http <basis> …\n");
     exit(2);
 }
@@ -25,18 +26,29 @@ if (! in_array($mode, ['update', 'finalize', 'http', 'http-admin'], true) || ! i
 require $base.'/vendor/autoload.php';
 $app = require $base.'/bootstrap/app.php';
 
-if ($mode === 'http' || $mode === 'http-admin') {
+if ($mode === 'http' || $mode === 'http-admin' || $mode === 'schema-update') {
     $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
-    if ($mode === 'http-admin') {
+    if ($mode !== 'http') {
         $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
         $admin = App\Models\User::where('email', 'smoke-admin@example.test')->first()
             ?? App\Models\User::forceCreate(['name' => 'Smoke', 'email' => 'smoke-admin@example.test', 'password' => bcrypt(bin2hex(random_bytes(8)))]);
         $admin->assignRole('admin');
         Illuminate\Support\Facades\Auth::guard('web')->setUser($admin->fresh());
     }
-    $request = Illuminate\Http\Request::create($argv[3] ?? '/login', 'GET');
+    if ($mode === 'schema-update') {
+        // Echter POST mit gültigem CSRF-Token: Session starten, Token mitschicken.
+        $session = $app->make('session')->driver();
+        $session->start();
+        $request = Illuminate\Http\Request::create('/schema-update', 'POST', ['_token' => $session->token()]);
+        $request->setLaravelSession($session);
+    } else {
+        $request = Illuminate\Http\Request::create($argv[3] ?? '/login', 'GET');
+    }
     $response = $kernel->handle($request);
     echo $response->getStatusCode(), "\n";
+    if ($mode === 'schema-update') {
+        echo $response->headers->get('Location'), "\n";
+    }
     if ($response->getStatusCode() >= 500 && isset($response->exception)) {
         fwrite(STDERR, '  '.get_class($response->exception).': '.substr($response->exception->getMessage(), 0, 200)."\n");
     }
