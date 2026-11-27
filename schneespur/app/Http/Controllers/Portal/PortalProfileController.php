@@ -43,7 +43,14 @@ class PortalProfileController extends Controller
         $validated = $request->validate([
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('customers')->ignore($customer->id)],
             'locale' => ['required', \Illuminate\Validation\Rule::in(app(\App\Services\Extension\LocaleRegistry::class)->codes())],
-            'current_password' => ['nullable', 'required_with:password', 'current_password:customer'],
+            // Neue E-Mail-Adresse leitet alle Kunden-Mails um — wie ein neues
+            // Passwort nur mit dem aktuellen Passwort (Audit 2026-11).
+            'current_password' => [
+                'nullable',
+                Rule::requiredIf(fn () => $request->filled('password')
+                    || mb_strtolower((string) $request->input('email')) !== $customer->email),
+                'current_password:customer',
+            ],
             'password' => ['nullable', 'confirmed', Password::defaults()],
         ]);
 

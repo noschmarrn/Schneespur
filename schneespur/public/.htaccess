@@ -3,9 +3,15 @@
 # so a frontpage module can make its public pages indexable while everything
 # else stays private. Do not re-add an unconditional X-Robots-Tag here.
 
+# Keine Verzeichnislisten, auch ohne mod_negotiation — sonst wäre z. B.
+# public/storage/photos/ mit alten Fotos auflistbar (Audit 2026-11).
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
-        Options -MultiViews -Indexes
+        Options -MultiViews
     </IfModule>
 
     RewriteEngine On

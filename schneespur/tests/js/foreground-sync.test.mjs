@@ -281,3 +281,18 @@ test('a stale tab of driver A does not replay A entries under the server session
     assert.equal(sent.length, 0);
     assert.equal(await fs.queue.getCount(), 1);
 });
+
+test('a csrf refresh that is redirected (session gone) clears the cached driver pages', async () => {
+    const deleted = [];
+    globalThis.caches = { delete: async (name) => { deleted.push(name); return true; } };
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({ url: '/driver/job/end', method: 'POST', data: {} });
+
+    fetchStub({ ok: false, status: 0, type: 'opaqueredirect', text: async () => '' });
+    globalThis.window.axios = axiosStub(() => Promise.resolve({ status: 200 }));
+    await fs.flush();
+
+    assert.deepEqual(deleted, ['driver-pages-cache']);
+    delete globalThis.caches;
+});

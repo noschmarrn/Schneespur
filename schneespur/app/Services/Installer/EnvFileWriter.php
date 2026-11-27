@@ -47,7 +47,8 @@ class EnvFileWriter
         $pattern = '/^' . preg_quote($key, '/') . '=.*$/m';
 
         if (preg_match($pattern, $content)) {
-            $content = preg_replace($pattern, $key . '=' . $escaped, $content);
+            // Callback statt Ersatz-String: "$1" in einem Passwort bliebe sonst kein Text.
+            $content = preg_replace_callback($pattern, fn () => $key . '=' . $escaped, $content);
         } else {
             $content = rtrim($content, "\n") . "\n" . $key . '=' . $escaped . "\n";
         }

@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ServesStoredFiles;
 use App\Services\Storage\MediaAccessRegistry;
-use App\Services\Storage\StorageBackendRegistry;
+use Illuminate\Support\Facades\Storage;
 use League\Flysystem\WhitespacePathNormalizer;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -12,7 +12,7 @@ class StorageFallbackController extends Controller
 {
     use ServesStoredFiles;
 
-    public function __invoke(string $path, StorageBackendRegistry $registry, MediaAccessRegistry $access): Response
+    public function __invoke(string $path, MediaAccessRegistry $access): Response
     {
         // This controller exists for hosts where the storage symlink could not
         // be created. It must not become the way around the media gate: it has
@@ -35,7 +35,10 @@ class StorageFallbackController extends Controller
             }
         }
 
-        $contents = $registry->retrieveWithFallback($path);
+        // Nur der öffentliche Speicher: genau den sollte der fehlende Symlink
+        // zeigen. Private Dateien (auch Module ohne registrierten Präfix)
+        // kommen hier nie heraus (Audit 2026-11).
+        $contents = Storage::disk('public')->exists($path) ? Storage::disk('public')->get($path) : null;
 
         if ($contents === null) {
             abort(404);

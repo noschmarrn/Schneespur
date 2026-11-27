@@ -23,6 +23,15 @@ test('is logout form', () => {
     assert.equal(isLogoutForm({ method: 'post', action: 'not a url' }), false);
 });
 
+// Audit 2026-11: auch beim Anmelden räumen — sonst sieht der nächste Fahrer
+// nach einer abgelaufenen Sitzung offline die Seiten des vorigen.
+test('login forms clear the cache too', () => {
+    assert.equal(isLogoutForm({ method: 'post', action: 'https://x.test/login' }), true);
+    assert.equal(isLogoutForm({ method: 'post', action: 'https://x.test/portal/login' }), true);
+    assert.equal(isLogoutForm({ method: 'post', action: 'https://x.test/schema-update/login' }), true);
+    assert.equal(isLogoutForm({ method: 'get', action: 'https://x.test/login' }), false);
+});
+
 test('clear deletes driver cache', async () => {
     const calls = [];
     await clearDriverCache({ delete: async (name) => { calls.push(name); return true; } });
