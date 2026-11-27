@@ -51,6 +51,14 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        // Fahrer (reine Fahrer oder Admin mit „Als Fahrer anmelden“) bleiben immer angemeldet,
+        // damit ein ausgeschaltetes Gerät die Sitzung nicht verliert.
+        $user = Auth::user();
+        $asDriver = $user->isDriver() && (! $user->isAdmin() || $this->input('as') === 'driver');
+        if ($asDriver && ! $this->boolean('remember')) {
+            Auth::login($user, true);
+        }
     }
 
     /**

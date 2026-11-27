@@ -26,6 +26,16 @@
             </div>
         </div>
 
+        {{-- Handy-Akku (OwnTracks): gelb unter 40 %, rot unter 20 %, in allen Zuständen sichtbar --}}
+        <div x-show="phoneBattery && phoneBattery.level < 40" x-cloak
+             class="rounded-lg p-4 border"
+             :class="phoneBattery && phoneBattery.level < 20 ? 'bg-red-900/50 border-red-700' : 'bg-amber-900/50 border-amber-700'"
+             role="status">
+            <p class="text-sm font-medium"
+               :class="phoneBattery && phoneBattery.level < 20 ? 'text-red-300' : 'text-amber-300'"
+               x-text="phoneBattery ? batteryTemplate.replace(':level', phoneBattery.level) : ''"></p>
+        </div>
+
         {{-- ========== IDLE STATE: No active shift ========== --}}
         <template x-if="state === 'idle'">
             <div class="flex flex-col items-center justify-center min-h-[60vh] px-4">
@@ -414,6 +424,9 @@
                 jobStartedFormatted: '',
                 offlineFlash: '',
                 offlineFlashTimer: null,
+                phoneBattery: null,
+                batteryInterval: null,
+                batteryTemplate: @js(__('driver.phone_battery_low')),
                 offlineQueueLabel: @json(__('driver.offline_queued')),
 
                 get photoButtonLabel() {
@@ -446,8 +459,33 @@
                 async init() {
                     await this.fetchState();
                     this.startTimer();
+                    this.batteryInterval = setInterval(() => this.refreshBattery(), 60000);
                     window.addEventListener('online', () => { this.isOnline = true; });
                     window.addEventListener('offline', () => { this.isOnline = false; });
+                },
+
+                // Nur der Akkustand, nie `state`: so stört die Abfrage keine offenen Formulare.
+                async refreshBattery() {
+                    try {
+                        this.applyBattery(await this.loadActive());
+                    } catch (e) {
+                        this.phoneBattery = null;
+                    }
+                },
+
+                async loadActive() {
+                    const resp = await fetch('{{ route("driver.job.active") }}', {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!resp.ok) throw new Error('http ' + resp.status);
+                    return resp.json();
+                },
+
+                // Offline liefert der Service Worker bis zu 24 h alte Antworten —
+                // die 30-Minuten-Grenze des Servers gilt deshalb auch hier.
+                applyBattery(data) {
+                    const b = data.phone_battery ?? null;
+                    this.phoneBattery = b && Date.now() - Date.parse(b.at) <= 30 * 60 * 1000 ? b : null;
                 },
 
                 async handleFormSubmit(event) {
@@ -487,12 +525,10 @@
 
                 async fetchState() {
                     try {
-                        const resp = await fetch('{{ route("driver.job.active") }}', {
-                            headers: { 'Accept': 'application/json' }
-                        });
-                        const data = await resp.json();
+                        const data = await this.loadActive();
 
                         this.shiftData = data.shift;
+                        this.applyBattery(data);
 
                         if (data.job) {
                             this.activeJob = data.job;
@@ -512,6 +548,7 @@
 
                         this.updateHeaderBadge(data.shift !== null);
                     } catch (e) {
+                        this.phoneBattery = null;
                         if (this.state === 'loading') {
                             this.state = 'idle';
                         }
@@ -657,6 +694,7 @@
                 },
 
                 destroy() {
+                    if (this.batteryInterval) clearInterval(this.batteryInterval);
                     this.stopPolling();
                     if (this.timerInterval) clearInterval(this.timerInterval);
                 }

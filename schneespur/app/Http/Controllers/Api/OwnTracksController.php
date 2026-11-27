@@ -8,6 +8,7 @@ use App\Models\GpsPoint;
 use App\Services\JobLifecycleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class OwnTracksController extends Controller
 {
@@ -26,6 +27,18 @@ class OwnTracksController extends Controller
             'vel' => 'nullable|integer',
             'acc' => 'nullable|integer',
         ]);
+
+        // Akkustand für die Fahreransicht merken, auch ohne aktiven Einsatz. Ohne `batt` bleibt der alte Wert;
+        // iOS sendet -1 für „unbekannt“, daher nur 0–100 (bewußt kein Validator, der würde den ganzen Ping ablehnen).
+        $batt = $validated['batt'] ?? null;
+        if ($batt !== null && $batt >= 0 && $batt <= 100) {
+            $key = 'driver_battery:'.$request->user()->id;
+            $at = min((int) $validated['tst'], time());
+            // Nachgelieferte, ältere Pings dürfen einen neueren Wert nicht überschreiben.
+            if ($at >= (Cache::get($key)['at'] ?? 0)) {
+                Cache::put($key, ['level' => (int) $batt, 'at' => $at], now()->addHour());
+            }
+        }
 
         $activeJob = app(JobLifecycleService::class)->findActiveJob($request->user());
 

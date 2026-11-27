@@ -18,6 +18,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 
 class DriverJobController extends Controller
@@ -103,7 +105,14 @@ class DriverJobController extends Controller
             $job->loadCount('gpsPoints')->load(['customerObject.customer', 'vehicle', 'jobPhotos']);
         }
 
+        $battery = Cache::get('driver_battery:'.$user->id);
+        $batteryFresh = is_array($battery) && $battery['at'] >= now()->subMinutes(30)->timestamp;
+
         return response()->json([
+            'phone_battery' => $batteryFresh ? [
+                'level' => $battery['level'],
+                'at' => Carbon::createFromTimestamp($battery['at'])->toIso8601String(),
+            ] : null,
             'shift' => $shift ? [
                 'id' => $shift->id,
                 'started_at' => $shift->started_at->toIso8601String(),

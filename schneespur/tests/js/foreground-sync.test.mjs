@@ -5,26 +5,48 @@ import assert from 'node:assert/strict';
 import { ForegroundSync } from '../../resources/js/services/foreground-sync.js';
 import { SyncQueue } from '../../resources/js/services/sync-queue.js';
 
-// foreground-sync.js reaches for window/document/navigator directly, not
-// just IndexedDB. Plain Node has none of them (and no DOMParser), so we
-// stub the minimum surface it touches. The CSRF fetch's parsed-document
-// branch is made to always miss, which sends the code down the local
-// <meta> fallback we do control.
+// foreground-sync.js reaches for window/document/navigator/fetch directly,
+// not just IndexedDB. Plain Node has none of them (and no DOMParser), so we
+// stub the minimum surface it touches. The CSRF refresh fetches /driver as
+// HTML; the DOMParser stub pulls the meta token out with a regex.
+function htmlWithToken(token) {
+    return `<html><head><meta name="csrf-token" content="${token}"></head></html>`;
+}
+
+function fetchStub(response) {
+    const calls = [];
+    globalThis.fetch = async (url, init) => {
+        calls.push({ url, init });
+        return response;
+    };
+    return calls;
+}
+
+function htmlResponse(html, { ok = true, status = 200 } = {}) {
+    return { ok, status, text: async () => html };
+}
+
 function installDomStubs() {
     // Node 21+ ships its own read-only `navigator` global (there is no
     // setter on globalThis for it), so the online flag is set on the
     // existing object rather than replacing it wholesale.
     globalThis.navigator.onLine = true;
     globalThis.DOMParser = class {
-        parseFromString() {
-            return { querySelector: () => null };
+        parseFromString(html) {
+            const m = /<meta name="csrf-token" content="([^"]*)"/.exec(html);
+            return {
+                querySelector: (sel) =>
+                    sel === 'meta[name="csrf-token"]' && m ? { getAttribute: () => m[1] } : null,
+            };
         }
     };
     globalThis.document = {
         addEventListener() {},
         removeEventListener() {},
         querySelector: (sel) =>
-            sel === 'meta[name="csrf-token"]' ? { getAttribute: () => 'test-csrf-token' } : null,
+            sel === 'meta[name="csrf-token"]'
+                ? { getAttribute: () => 'stale-page-token', setAttribute() {} }
+                : null,
     };
     globalThis.window = {
         addEventListener() {},
@@ -32,11 +54,11 @@ function installDomStubs() {
         dispatchEvent() {},
         axios: null,
     };
+    fetchStub(htmlResponse(htmlWithToken('test-csrf-token')));
 }
 
 function axiosStub(requestHandler) {
     const fn = (config) => requestHandler(config);
-    fn.get = async () => ({ data: '<html></html>' });
     return fn;
 }
 
@@ -146,3 +168,54 @@ test('an explicit client_occurred_at is not overwritten', async () => {
 
     assert.equal(sent[0].data.client_occurred_at, 1764147600000);
 });
+
+// Vorfall 2026-11: Sitzung abgelaufen, die Warteschlange schickte das alte
+// `_token` aus dem Formular mit — Laravel prüft es vor dem Header → 419.
+test('replay drops the stale _token and sends the token freshly fetched from /driver', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({
+        url: '/driver/job/end',
+        method: 'POST',
+        data: { _token: 'old-session-token', notes: 'Glatt' },
+        headers: { 'X-CSRF-TOKEN': 'old-session-token' },
+    });
+
+    const calls = fetchStub(htmlResponse(htmlWithToken('fresh-token')));
+    const sent = [];
+    globalThis.window.axios = axiosStub((config) => { sent.push(config); return Promise.resolve({ status: 200 }); });
+    await fs.flush();
+
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, '/driver');
+    assert.equal(calls[0].init.redirect, 'manual');
+    assert.equal(sent.length, 1);
+    assert.equal('_token' in sent[0].data, false);
+    assert.equal(sent[0].data.notes, 'Glatt');
+    assert.equal(sent[0].headers['X-CSRF-TOKEN'], 'fresh-token');
+});
+
+for (const [name, response] of [
+    ['a redirect (e.g. to /login)', { ok: false, status: 0, text: async () => htmlWithToken('login-token') }],
+    ['a non-OK response', htmlResponse(htmlWithToken('x'), { ok: false, status: 500 })],
+    ['a page without csrf meta', htmlResponse('<html></html>')],
+]) {
+    test(`csrf refresh fails on ${name}: nothing is sent, entry stays pending`, async () => {
+        const fs = new ForegroundSync();
+        await fs.queue.init();
+        await fs.queue.addRequest({ url: '/driver/job/end', method: 'POST', data: {} });
+
+        fetchStub(response);
+        const sent = [];
+        globalThis.window.axios = axiosStub((config) => { sent.push(config); return Promise.resolve({ status: 200 }); });
+        let error = null;
+        globalThis.window.dispatchEvent = (event) => {
+            if (event.type === 'sync:error') error = event.detail;
+        };
+        await fs.flush();
+
+        assert.equal(sent.length, 0);
+        assert.equal(error?.reason, 'csrf_refresh_failed');
+        assert.equal((await fs.queue.getPending()).length, 1);
+    });
+}

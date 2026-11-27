@@ -207,6 +207,8 @@ OwnTracks is the GPS tracking app your drivers use to record their operations. E
    - Username and password: as shown in Schneespur
 5. **Test:** Open the OwnTracks overview in Schneespur. Once the driver starts the app, a green status indicator should appear.
 
+The driver view warns when the battery of the OwnTracks phone drops below 40 %. If Schneespur runs on a different device, the warning refers to the phone running OwnTracks.
+
 ---
 
 ## 8. Update Instructions

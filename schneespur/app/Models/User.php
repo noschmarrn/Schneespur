@@ -54,6 +54,13 @@ class User extends Authenticatable
     {
         static::addGlobalScope(new ExcludeAnonymizedScope);
 
+        // Passwortwechsel meldet gemerkte Geräte ab (Fahrer bleiben sonst dauerhaft angemeldet).
+        static::saving(function (User $user) {
+            if ($user->exists && $user->isDirty('password') && ! $user->isDirty('remember_token')) {
+                $user->setRememberToken(\Illuminate\Support\Str::random(60));
+            }
+        });
+
         static::saved(function (User $user) {
             if (! $user->wasChanged('role') || $user->role === null) {
                 return;
