@@ -29,6 +29,10 @@ Drivers can be restricted to the sites assigned to them, travel time to and from
 
 - **Logging out clears the cached driver pages** on the device, from the driver view as well as from the admin menu. They could contain internal notes and were kept for up to 24 hours.
 - CSV exports (jobs export and the driver data export) escape cells that a spreadsheet would run as a formula. Plain numbers, including negative ones, stay numbers.
+- **Protected files could be fetched through the `/storage` fallback route** (only on hosts where `public/storage` is not a symlink) by writing the path slightly differently, e.g. `photos%5C…` or `x/../photos/…`. The route now only accepts canonical paths, so job photos are reachable solely through the signed, permission-checked media links. Found in the November 2026 security audit.
+- **Changing a password now also ends sessions that are already open** on other devices (Laravel `AuthenticateSession`), for staff and for portal customers. Before, only remembered devices were signed out.
+- **Offline-queued driver actions are bound to the driver who made them.** On a shared phone, an unsent "end job" of one driver could be replayed under the next driver's login and end that driver's job. Entries from before this update are no longer replayed.
+- **Portal PDFs honour the customer's visibility settings.** With "show GPS track", "show photos" or "show driver name" switched off, the job PDF and the period reports in the portal now leave that data out, like the portal job page already did. PDFs sent by e-mail are unchanged.
 
 ### Changed
 
@@ -38,7 +42,7 @@ Drivers can be restricted to the sites assigned to them, travel time to and from
 - A job end that syncs from the offline queue **more than 24 hours later** keeps the time the driver tapped, as long as it is after the job’s start (it used to be stamped with the sync time, making the job last more than a day).
 - Entering a site’s **notification e-mail** switches its recipients to *customer and site contact* (visible in the form, can be changed back). The site list flags sites whose notification e-mail is not used. Existing sites are not changed by the update.
 - **Salt on a site is now *not specified / allowed / forbidden*** instead of a single checkbox. Sites that had salt enabled become *allowed*; all others become *not specified* and no longer show drivers a red “No salt” hint. Previously, enabling salt on one site made every other site show “No salt”.
-- **Drivers stay signed in.** Drivers are now remembered on their device even without ticking “Remember me”, so a phone that was switched off for hours no longer loses the session. The remember cookie now lasts 30 days (Laravel default was 400). Signing out ends only the current device; changing a password signs out all remembered devices. INSTALL contains a privacy-notice text template for drivers.
+- **Drivers stay signed in.** Drivers are now remembered on their device even without ticking “Remember me”, so a phone that was switched off for hours no longer loses the session. The remember cookie now lasts 30 days (Laravel default was 400). Signing out ends only the current device; changing a password signs out all other devices. INSTALL contains a privacy-notice text template for drivers.
 
 ### Fixed
 
