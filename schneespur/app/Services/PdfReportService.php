@@ -38,7 +38,7 @@ class PdfReportService
         return $this->rendererRegistry->resolve();
     }
 
-    public function generateJobReport(Job $job): string
+    public function generateJobReport(Job $job, ?Customer $portalViewer = null): string
     {
         $job->load([
             'customer',
@@ -50,6 +50,7 @@ class PdfReportService
             'jobPhotos' => fn ($q) => $q->orderBy('sort_order')->orderBy('created_at'),
         ]);
 
+        $this->applyPortalVisibility($job, $portalViewer);
         $smoothedPoints = $this->gpsSmoother->smooth($job->gpsPoints);
         $svgTrack = $this->renderGpsTrackSvg($smoothedPoints);
         $gpsTableData = $this->sampleGpsPointsForTable($job->gpsPoints);
@@ -64,6 +65,26 @@ class PdfReportService
                 'right' => __('job.pdf_title'),
             ],
         ]);
+    }
+
+    /**
+     * Im Kundenportal gelten die Sichtbarkeits-Schalter des Kunden auch für
+     * PDFs (Audit 2026-11). Admin- und Mail-PDFs übergeben keinen Betrachter.
+     */
+    private function applyPortalVisibility(Job $job, ?Customer $viewer): void
+    {
+        if ($viewer === null) {
+            return;
+        }
+        if (! $viewer->portal_show_gps) {
+            $job->setRelation('gpsPoints', $job->gpsPoints->take(0));
+        }
+        if (! $viewer->portal_show_photos) {
+            $job->setRelation('jobPhotos', $job->jobPhotos->take(0));
+        }
+        if (! $viewer->portal_show_driver_name) {
+            $job->setRelation('user', null);
+        }
     }
 
     public function sampleGpsPointsForTable(Collection $gpsPoints, int $maxRows = 30): array
@@ -177,7 +198,7 @@ class PdfReportService
         SVG;
     }
 
-    public function generateCustomerReport(Customer $customer, Carbon $from, Carbon $to, bool $includeActive = false): string
+    public function generateCustomerReport(Customer $customer, Carbon $from, Carbon $to, bool $includeActive = false, ?Customer $portalViewer = null): string
     {
         $query = $customer->serviceJobs()
             ->where('started_at', '>=', \App\Support\LocalDay::startUtc($from))
@@ -201,6 +222,7 @@ class PdfReportService
 
         $jobData = [];
         foreach ($jobs as $job) {
+            $this->applyPortalVisibility($job, $portalViewer);
             $svg = $this->renderGpsTrackSvg($this->gpsSmoother->smooth($job->gpsPoints));
             $jobData[$job->id] = [
                 'svgTrack' => $svg ? $this->svgToImgTag($svg, 500, 300) : null,
@@ -277,7 +299,7 @@ class PdfReportService
         ];
     }
 
-    public function generateObjectReport(CustomerObject $object, Carbon $from, Carbon $to, bool $includeActive = false): string
+    public function generateObjectReport(CustomerObject $object, Carbon $from, Carbon $to, bool $includeActive = false, ?Customer $portalViewer = null): string
     {
         $query = $object->serviceJobs()
             ->where('started_at', '>=', \App\Support\LocalDay::startUtc($from))
@@ -301,6 +323,7 @@ class PdfReportService
 
         $jobData = [];
         foreach ($jobs as $job) {
+            $this->applyPortalVisibility($job, $portalViewer);
             $svg = $this->renderGpsTrackSvg($this->gpsSmoother->smooth($job->gpsPoints));
             $jobData[$job->id] = [
                 'svgTrack' => $svg ? $this->svgToImgTag($svg, 500, 300) : null,
