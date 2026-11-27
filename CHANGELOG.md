@@ -23,6 +23,8 @@ Drivers can be restricted to the sites assigned to them, travel time to and from
 
 ### Security
 
+- Updated league/csv and the Symfony components within the existing version limits to fix six published security advisories (CSV denial of service, mailer TLS downgrade, forwarded-header URL handling).
+
 - **Logging out clears the cached driver pages** on the device, from the driver view as well as from the admin menu. They could contain internal notes and were kept for up to 24 hours.
 - CSV exports (jobs export and the driver data export) escape cells that a spreadsheet would run as a formula. Plain numbers, including negative ones, stay numbers.
 
