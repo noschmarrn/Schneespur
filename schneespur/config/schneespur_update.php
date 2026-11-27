@@ -16,6 +16,9 @@ return [
     'pending_path'  => storage_path('app/schneespur_update_pending.json'),
     'recovery_path' => storage_path('app/schneespur_update_recovery.json'),
 
+    // Merkt sich die Version, für die zuletzt geprüft wurde, dass keine Migration offen ist.
+    'schema_marker_path' => storage_path('framework/schema_checked'),
+
     // Zielverzeichnis der Dateikopie. Leer = base_path(); nur Tests setzen es.
     'install_dir' => null,
 
