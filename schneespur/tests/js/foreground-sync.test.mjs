@@ -219,3 +219,44 @@ for (const [name, response] of [
         assert.equal((await fs.queue.getPending()).length, 1);
     });
 }
+
+// Audit 2026-11: auf einem geteilten Gerät darf ein Eintrag von Fahrer A nie
+// unter der Sitzung von Fahrer B nachgesendet werden.
+function asDriver(id) {
+    const base = globalThis.document.querySelector;
+    globalThis.document.querySelector = (sel) =>
+        sel === 'meta[name="driver-id"]' ? { getAttribute: () => String(id) } : base(sel);
+}
+
+test('entries of another driver are not replayed, own entries are', async () => {
+    asDriver(1);
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({ url: '/driver/job/end', method: 'POST', data: { notes: 'A' } });
+
+    globalThis.document.querySelector = (sel) =>
+        sel === 'meta[name="csrf-token"]' ? { getAttribute: () => 'x', setAttribute() {} } : null;
+    asDriver(2);
+    await fs.queue.addRequest({ url: '/driver/shift/end', method: 'POST', data: { notes: 'B' } });
+
+    const sent = [];
+    globalThis.window.axios = axiosStub((config) => { sent.push(config); return Promise.resolve({ status: 200 }); });
+    await fs.flush();
+
+    assert.deepEqual(sent.map((c) => c.url), ['/driver/shift/end']);
+    assert.equal(await fs.queue.failedCount(), 0);
+});
+
+test('legacy entries without an owner are not replayed for a logged-in driver', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({ url: '/driver/job/end', method: 'POST', data: {} }); // no driver-id meta yet
+    asDriver(7);
+
+    const sent = [];
+    globalThis.window.axios = axiosStub((config) => { sent.push(config); return Promise.resolve({ status: 200 }); });
+    await fs.flush();
+
+    assert.equal(sent.length, 0);
+    assert.equal(await fs.queue.getCount(), 0);
+});
