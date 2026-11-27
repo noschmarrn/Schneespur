@@ -22,7 +22,7 @@ return [
     // voneinander ab, hat älterer Code den Cache gebaut — siehe
     // App\Support\StaleCompiledCache. Bei jedem Release mitheben
     // (StaleCompiledCacheTest und build.sh prüfen das).
-    'build' => '1.2.3',
+    'build' => '1.3.0',
 
     /*
     |--------------------------------------------------------------------------

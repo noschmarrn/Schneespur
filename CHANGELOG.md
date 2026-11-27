@@ -6,7 +6,11 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ---
 
-## [Unreleased]
+## [1.3.0] — 2026-11-27 — Sites per driver, travel time, local days
+
+Drivers can be restricted to the sites assigned to them, travel time to and from a site can be recorded, offline-recorded times are kept, and every date range now follows your business time zone. Several fixes make proof-of-service mails reach the right address and show the weather that was really measured.
+
+**Note for installations with the tour module:** switch on *Drivers see only sites assigned to them* only after updating the tour module to a version that supports it.
 
 ### Added
 
