@@ -112,6 +112,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // default_locale so the admin/users locale picker takes effect app-wide.
         $middleware->appendToGroup('web', SetUserLocale::class);
 
+        // Passwortwechsel beendet auch schon laufende Sitzungen anderer Geräte,
+        // nicht nur die Merk-Cookies. Die Middleware-Priorität sortiert sie hinter
+        // auth:customer, so gilt sie für beide Guards (Audit 2026-11).
+        $middleware->appendToGroup('web', \Illuminate\Session\Middleware\AuthenticateSession::class);
+
         // Baseline browser-hardening headers on every web response.
         $middleware->appendToGroup('web', SecurityHeaders::class);
 

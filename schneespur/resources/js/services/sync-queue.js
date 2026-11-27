@@ -10,6 +10,16 @@ const SYNC_PENDING = 0;
 const SYNC_DONE = 1;
 const SYNC_FAILED = 2;
 
+// Wem ein Eintrag gehört: die ID aus <meta name="driver-id"> der Fahrerseite.
+// Auf einem geteilten Gerät darf ein Eintrag nie unter der Sitzung eines
+// anderen Fahrers nachgesendet werden (Audit 2026-11). Einträge von vor diesem
+// Feld haben keinen Besitzer und werden für angemeldete Fahrer übergangen.
+export function currentOwner() {
+    return globalThis.document?.querySelector?.('meta[name="driver-id"]')?.getAttribute('content') ?? null;
+}
+
+const ownedByCurrent = (entry) => (entry.userId ?? null) === currentOwner();
+
 export class SyncQueue {
     constructor() {
         this.db = null;
@@ -41,7 +51,26 @@ export class SyncQueue {
                 }
             },
         });
+        await this._claimLegacyEntries();
         return this;
+    }
+
+    // Einträge aus der Zeit vor der Nutzerbindung (oder aus dem alten Bundle,
+    // bis das Gerät neu lädt) bekommt einmalig der Fahrer, der die App als
+    // erster wieder öffnet — sonst gingen sie still verloren. Das Risiko auf
+    // geteilten Geräten ist für diese Altbestände dasselbe wie vorher.
+    async _claimLegacyEntries() {
+        const owner = currentOwner();
+        if (owner === null) return;
+        const tx = this.db.transaction(STORE_NAME, 'readwrite');
+        let cursor = await tx.store.openCursor();
+        while (cursor) {
+            if (!('userId' in cursor.value)) {
+                await cursor.update({ ...cursor.value, userId: owner });
+            }
+            cursor = await cursor.continue();
+        }
+        await tx.done;
     }
 
     async addRequest({ url, method, data, headers }) {
@@ -51,6 +80,7 @@ export class SyncQueue {
             method,
             data,
             headers: headers || {},
+            userId: currentOwner(),
             timestamp: Date.now(),
             synced: SYNC_PENDING,
         });
@@ -58,7 +88,7 @@ export class SyncQueue {
 
     async getPending() {
         if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
-        const all = await this.db.getAllFromIndex(STORE_NAME, 'by_synced', SYNC_PENDING);
+        const all = (await this.db.getAllFromIndex(STORE_NAME, 'by_synced', SYNC_PENDING)).filter(ownedByCurrent);
         return all.sort((a, b) => a.timestamp - b.timestamp);
     }
 
@@ -86,7 +116,7 @@ export class SyncQueue {
 
     async getCount() {
         if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
-        return this.db.countFromIndex(STORE_NAME, 'by_synced', SYNC_PENDING);
+        return (await this.getPending()).length;
     }
 
     async markFailed(id, reason) {
@@ -101,13 +131,13 @@ export class SyncQueue {
 
     async getFailed() {
         if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
-        const all = await this.db.getAllFromIndex(STORE_NAME, 'by_synced', SYNC_FAILED);
+        const all = (await this.db.getAllFromIndex(STORE_NAME, 'by_synced', SYNC_FAILED)).filter(ownedByCurrent);
         return all.sort((a, b) => a.timestamp - b.timestamp);
     }
 
     async failedCount() {
         if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
-        return this.db.countFromIndex(STORE_NAME, 'by_synced', SYNC_FAILED);
+        return (await this.getFailed()).length;
     }
 
     /** @returns {Promise<number>} how many entries went back into the queue */

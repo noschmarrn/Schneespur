@@ -51,10 +51,12 @@
                 @endif
             </td>
         </tr>
+        @if ($job->user)
         <tr>
             <td class="label">{{ __('job.detail_driver') }}</td>
             <td class="value">{{ $job->user->displayName() }}</td>
         </tr>
+        @endif
         @if ($job->vehicle)
             <tr>
                 <td class="label">{{ __('job.detail_vehicle') }}</td>

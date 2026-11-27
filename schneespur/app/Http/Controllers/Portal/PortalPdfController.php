@@ -23,7 +23,7 @@ class PortalPdfController extends Controller
         abort_unless($serviceJob->customer_id === $customer->id, 404);
         abort_unless($serviceJob->ended_at !== null, 422, __('portal.reports_job_not_completed'));
 
-        $pdfContent = $this->pdfReportService->generateJobReport($serviceJob);
+        $pdfContent = $this->pdfReportService->generateJobReport($serviceJob, portalViewer: $customer);
         $filename = $this->pdfReportService->jobReportFilename($serviceJob);
 
         return new Response($pdfContent, 200, [
@@ -76,7 +76,7 @@ class PortalPdfController extends Controller
                     ->with('error', __('portal.reports_no_jobs'));
             }
 
-            $pdfContent = $this->pdfReportService->generateObjectReport($object, $from, $to);
+            $pdfContent = $this->pdfReportService->generateObjectReport($object, $from, $to, portalViewer: $customer);
             $filename = $this->pdfReportService->objectReportFilename($object, $from, $to);
         } else {
             $jobCount = Job::where('customer_id', $customer->id)
@@ -91,7 +91,7 @@ class PortalPdfController extends Controller
                     ->with('error', __('portal.reports_no_jobs'));
             }
 
-            $pdfContent = $this->pdfReportService->generateCustomerReport($customer, $from, $to);
+            $pdfContent = $this->pdfReportService->generateCustomerReport($customer, $from, $to, portalViewer: $customer);
             $filename = $this->pdfReportService->customerReportFilename($customer, $from, $to);
         }
 

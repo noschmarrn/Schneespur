@@ -33,10 +33,12 @@ function installDomStubs() {
     globalThis.navigator.onLine = true;
     globalThis.DOMParser = class {
         parseFromString(html) {
-            const m = /<meta name="csrf-token" content="([^"]*)"/.exec(html);
+            const meta = (name) => new RegExp(`<meta name="${name}" content="([^"]*)"`).exec(html);
             return {
-                querySelector: (sel) =>
-                    sel === 'meta[name="csrf-token"]' && m ? { getAttribute: () => m[1] } : null,
+                querySelector: (sel) => {
+                    const m = meta(/meta\[name="([^"]+)"\]/.exec(sel)?.[1] ?? '');
+                    return m ? { getAttribute: () => m[1] } : null;
+                },
             };
         }
     };
@@ -219,3 +221,63 @@ for (const [name, response] of [
         assert.equal((await fs.queue.getPending()).length, 1);
     });
 }
+
+// Audit 2026-11: auf einem geteilten Gerät darf ein Eintrag von Fahrer A nie
+// unter der Sitzung von Fahrer B nachgesendet werden.
+function asDriver(id) {
+    const base = globalThis.document.querySelector;
+    globalThis.document.querySelector = (sel) =>
+        sel === 'meta[name="driver-id"]' ? { getAttribute: () => String(id) } : base(sel);
+}
+
+test('entries of another driver are not replayed, own entries are', async () => {
+    asDriver(1);
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({ url: '/driver/job/end', method: 'POST', data: { notes: 'A' } });
+
+    globalThis.document.querySelector = (sel) =>
+        sel === 'meta[name="csrf-token"]' ? { getAttribute: () => 'x', setAttribute() {} } : null;
+    asDriver(2);
+    await fs.queue.addRequest({ url: '/driver/shift/end', method: 'POST', data: { notes: 'B' } });
+    fetchStub(htmlResponse('<html><head><meta name="csrf-token" content="t"><meta name="driver-id" content="2"></head></html>'));
+
+    const sent = [];
+    globalThis.window.axios = axiosStub((config) => { sent.push(config); return Promise.resolve({ status: 200 }); });
+    await fs.flush();
+
+    assert.deepEqual(sent.map((c) => c.url), ['/driver/shift/end']);
+    assert.equal(await fs.queue.failedCount(), 0);
+});
+
+test('legacy entries without an owner go to the first driver who opens the app after the update', async () => {
+    const legacy = new SyncQueue();
+    await legacy.init();
+    await legacy.db.add('pending_requests', { url: '/driver/job/end', method: 'POST', data: {}, headers: {}, timestamp: Date.now(), synced: 0 });
+
+    asDriver(7);
+    fetchStub(htmlResponse('<html><head><meta name="csrf-token" content="t"><meta name="driver-id" content="7"></head></html>'));
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+
+    const sent = [];
+    globalThis.window.axios = axiosStub((config) => { sent.push(config); return Promise.resolve({ status: 200 }); });
+    await fs.flush();
+
+    assert.deepEqual(sent.map((c) => c.url), ['/driver/job/end']);
+});
+
+test('a stale tab of driver A does not replay A entries under the server session of driver B', async () => {
+    asDriver(1);
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({ url: '/driver/job/end', method: 'POST', data: { notes: 'A' } });
+
+    fetchStub(htmlResponse('<html><head><meta name="csrf-token" content="token-of-B"><meta name="driver-id" content="2"></head></html>'));
+    const sent = [];
+    globalThis.window.axios = axiosStub((config) => { sent.push(config); return Promise.resolve({ status: 200 }); });
+    await fs.flush();
+
+    assert.equal(sent.length, 0);
+    assert.equal(await fs.queue.getCount(), 1);
+});

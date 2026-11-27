@@ -1,4 +1,4 @@
-import { SyncQueue } from './sync-queue.js';
+import { SyncQueue, currentOwner } from './sync-queue.js';
 
 const MAX_RETRIES = 3;
 
@@ -126,6 +126,12 @@ export class ForegroundSync {
         const token = doc.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
         if (!token) {
             throw new Error('No CSRF token found');
+        }
+        // Eine offen gebliebene Seite von Fahrer A darf nicht unter der
+        // Server-Sitzung von Fahrer B nachsenden.
+        const sessionOwner = doc.querySelector('meta[name="driver-id"]')?.getAttribute('content') ?? null;
+        if (sessionOwner !== currentOwner()) {
+            throw new Error('Session belongs to another driver');
         }
         document.querySelector('meta[name="csrf-token"]')?.setAttribute('content', token);
         return token;
