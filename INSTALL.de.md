@@ -94,6 +94,7 @@ So geht das bei gängigen Hostern:
 - **Strato:** Paket-Verwaltung → Domain-Verwaltung → Umleitung/Ziel → Pfad ändern
 - **IONOS:** Hosting → Domains → Document-Root bearbeiten
 - **All-Inkl:** Domain-Einstellungen → Ordnerzuordnung
+- **Hetzner:** konsoleH → Serverkonfiguration → „Startverzeichnis setzen“
 
 > **Wichtig:** Wenn Ihr Hoster keinen Unterordner als Document-Root erlaubt, verschieben Sie den Inhalt von `public/` ins Hauptverzeichnis und passen Sie die Pfade in `index.php` entsprechend an. Der Installations-Assistent hilft dabei nicht — kontaktieren Sie im Zweifel Ihren Hoster.
 
@@ -225,20 +226,20 @@ Das betrifft vor allem das Update von 1.2.0 auf 1.2.1. Es blieb bei fast jeder I
 
 ### Manuelles Update per FTP
 
-### Vor dem Update
+#### Vor dem Update
 
-1. Erstellen Sie ein Backup (siehe [Backup](#9-backup)).
-2. Aktivieren Sie den Wartungsmodus: Öffnen Sie `https://ihre-domain.de/down` im Browser oder führen Sie `php artisan down` per SSH/Cron aus.
+Erstellen Sie ein Backup von Datenbank, `storage/app/` und `.env` (siehe [Backup](#9-backup)).
 
-### Update durchführen
+#### Update durchführen
 
-1. Laden Sie das neue Release herunter.
-2. Überschreiben Sie alle Dateien per FTP. Überspringen Sie dabei **nicht** die `.env`-Datei — diese wird beim Upload ohnehin nicht überschrieben, solange Sie nur die Release-Dateien hochladen.
-3. Führen Sie die Datenbank-Migration aus. Dafür gibt es zwei Wege:
-   - **Ueber den Browser:** Öffnen Sie `https://ihre-domain.de/admin/settings` und prüfen Sie, ob eine Update-Migration angeboten wird.
-   - **Per Cron/SSH:** `php artisan migrate --force`
-4. Leeren Sie die Caches: `php artisan config:cache && php artisan view:cache`
-5. Deaktivieren Sie den Wartungsmodus: Öffnen Sie `https://ihre-domain.de/up` oder führen Sie `php artisan up` aus.
+1. Laden Sie das neue Release herunter und entpacken Sie die ZIP-Datei.
+2. Laden Sie alle Dateien per FTP hoch und überschreiben Sie die vorhandenen. Die `.env` liegt nicht in der ZIP-Datei und bleibt unverändert. Die mitgelieferte Datei `storage/app/schneespur_update_state.json` gehört dazu, das ist in Ordnung.
+3. Öffnen Sie Ihre Schneespur-Adresse im Browser. Schneespur zeigt automatisch die Seite **„Datenbank aktualisieren“**. Melden Sie sich dort als Administrator an (E-Mail und Passwort) und drücken Sie **„Datenbank jetzt aktualisieren“**. Danach landen Sie im Admin-Bereich mit einer Erfolgsmeldung.
+4. Tritt ein Fehler auf, zeigt die Seite die Meldung an. Sie können den Knopf erneut drücken.
+
+Solange die Datenbank nicht aktualisiert ist, antworten die App, OwnTracks und die Modul-API mit „503 Service Unavailable“. Ist ein 2FA-Modul aktiv, gilt auf dieser Seite nur das Passwort.
+
+Mit SSH geht es auch in einer Zeile: `php artisan migrate --force`
 
 ---
 

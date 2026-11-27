@@ -20,6 +20,7 @@ Drivers can be restricted to the sites assigned to them, travel time to and from
 - Button on a job: **inform the customer about the corrected proof of service** after the weather was fetched again. It appears only when the weather is newer than the last proof e-mail, asks for confirmation on the page (showing the recipients), sends the updated proof once and logs it. If nothing could be sent, it says so instead of reporting success.
 - The site list and the dashboard point out **sites without coordinates**: no weather is recorded for them.
 - Saving a site with an address but **without coordinates looks them up automatically**. If nothing is found, the site is still saved and a warning stays on screen. Coordinates set by hand are never replaced.
+- **Manual update via FTP: the database update now runs in the browser.** After uploading the files, Schneespur shows the *Update database* page automatically; an administrator signs in and presses one button. No SSH, `/down` or cache clearing needed.
 
 ### Security
 
