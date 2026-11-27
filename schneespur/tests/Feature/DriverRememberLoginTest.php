@@ -59,6 +59,17 @@ class DriverRememberLoginTest extends TestCase
         $this->assertNotNull($user->fresh()->remember_token);
     }
 
+    public function test_remember_cookie_lives_30_days_not_laravel_default_400(): void
+    {
+        $this->user('driver');
+
+        $cookie = collect($this->login()->headers->getCookies())
+            ->first(fn ($c) => $c->getName() === Auth::guard('web')->getRecallerName());
+
+        $days = ($cookie->getExpiresTime() - time()) / 86400;
+        $this->assertEqualsWithDelta(30, $days, 0.1);
+    }
+
     public function test_admin_login_without_checkbox_sets_no_remember_cookie(): void
     {
         $this->user('admin');

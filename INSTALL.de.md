@@ -209,6 +209,16 @@ OwnTracks ist die GPS-Tracking-App, mit der Ihre Fahrer die Einsätze aufzeichne
 
 Die Fahreransicht warnt unter 40 % Akku des OwnTracks-Handys. Läuft Schneespur auf einem anderen Gerät, gilt die Warnung dem Handy mit OwnTracks.
 
+### Datenschutzhinweis für Fahrer (Textbaustein)
+
+Seit 1.3.0 bleiben Fahrer auf ihrem Gerät angemeldet, und Schneespur wertet den Akkustand des OwnTracks-Handys aus. Ergänzen Sie Ihre Datenschutzhinweise für Fahrer (Menü „DSGVO-Belehrung“) zum Beispiel so:
+
+> **Angemeldet bleiben:** Damit Sie auch nach einer längeren Pause des Geräts (z. B. leerer Akku) weiterarbeiten können und gespeicherte Einsätze nicht verloren gehen, legt Schneespur beim Anmelden ein Cookie auf Ihrem Gerät ab, das Sie bis zu 30 Tage angemeldet hält. Es dient ausschließlich der Anmeldung. Sie beenden es, indem Sie sich auf dem Gerät abmelden; eine Änderung Ihres Passworts beendet es auf allen Geräten.
+>
+> **Akkustand:** Die App OwnTracks übermittelt mit jedem Standort den Akkustand Ihres Handys. Schneespur nutzt ihn, um Sie bei niedrigem Akku zu warnen, und speichert ihn dafür eine Stunde. Während eines Einsatzes wird er wie bisher zusammen mit den GPS-Punkten gespeichert.
+
+Diese Cookies sind für die Anmeldung technisch erforderlich; eine Einwilligung (Cookie-Banner) ist dafür in der Regel nicht nötig. Lassen Sie den Text im Zweifel von Ihrem Datenschutzbeauftragten prüfen. Gibt es einen Betriebsrat, gehört der Akkustand in dieselbe Vereinbarung wie die GPS-Erfassung.
+
 ---
 
 ## 8. Update-Anleitung

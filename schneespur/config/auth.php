@@ -42,6 +42,8 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            // Merk-Cookie 30 Tage statt Laravels 400 (Datenminimierung, verlorene Tablets).
+            'remember' => 60 * 24 * 30,
         ],
 
         'customer' => [

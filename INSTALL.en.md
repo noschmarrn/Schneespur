@@ -209,6 +209,16 @@ OwnTracks is the GPS tracking app your drivers use to record their operations. E
 
 The driver view warns when the battery of the OwnTracks phone drops below 40 %. If Schneespur runs on a different device, the warning refers to the phone running OwnTracks.
 
+### Privacy notice for drivers (text template)
+
+Since 1.3.0 drivers stay signed in on their device, and Schneespur evaluates the battery level of the OwnTracks phone. Add something like this to your privacy notice for drivers (menu "GDPR Briefing"):
+
+> **Staying signed in:** So that you can keep working after your device was off for a while (e.g. empty battery) and saved jobs are not lost, Schneespur stores a cookie on your device at sign-in that keeps you signed in for up to 30 days. It is used only for signing in. You end it by signing out on the device; changing your password ends it on all devices.
+>
+> **Battery level:** The OwnTracks app sends your phone's battery level with every location. Schneespur uses it to warn you when the battery is low and keeps it for one hour for that purpose. During a job it is stored together with the GPS points, as before.
+
+These cookies are technically required for signing in; consent (a cookie banner) is usually not needed. If in doubt, have the text checked by your data protection officer. If there is a works council, the battery level belongs in the same agreement as GPS tracking.
+
 ---
 
 ## 8. Update Instructions
