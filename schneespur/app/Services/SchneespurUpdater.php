@@ -528,21 +528,7 @@ class SchneespurUpdater
         $this->logPhase('finalize', 'start', ['version' => $pending['version']]);
 
         try {
-            $this->logPhase('migrate', 'start');
-            if (Artisan::call('migrate', ['--force' => true]) !== 0) {
-                throw new RuntimeException('migrate: ' . trim(Artisan::output()));
-            }
-            $this->logPhase('migrate', 'complete');
-
-            if (config('schneespur_update.build_caches', true)) {
-                Artisan::call('config:cache');
-                Artisan::call('route:cache');
-                Artisan::call('view:cache');
-                $this->logPhase('cache', 'complete');
-            }
-
-            $this->commitState($manifest);
-            $this->logPhase('state', 'committed', ['version' => $pending['version']]);
+            $this->migrateAndCommit($manifest);
         } catch (\Throwable $e) {
             $this->reportFailure($e, $manifest, (string) ($pending['backup_dir'] ?? ''));
             $this->writeRecoveryInfo($manifest, (string) ($pending['backup_dir'] ?? ''), $e->getMessage(), (string) $pending['secret']);
@@ -560,6 +546,44 @@ class SchneespurUpdater
         $this->cleanOldBackups(2);
 
         return ['version' => $pending['version']];
+    }
+
+    /**
+     * Migrieren, Caches bauen, Stand festschreiben. Gemeinsamer Kern von
+     * finalize() (Knopf-Update) und completeManualUpdate() (FTP-Update).
+     */
+    public function migrateAndCommit(array $manifest): void
+    {
+        $this->logPhase('migrate', 'start');
+        if (Artisan::call('migrate', ['--force' => true]) !== 0) {
+            throw new RuntimeException('migrate: ' . trim(Artisan::output()));
+        }
+        $this->logPhase('migrate', 'complete');
+
+        if (config('schneespur_update.build_caches', true)) {
+            Artisan::call('config:cache');
+            Artisan::call('route:cache');
+            Artisan::call('view:cache');
+            $this->logPhase('cache', 'complete');
+        }
+
+        $this->commitState($manifest);
+        $this->logPhase('state', 'committed', ['version' => $manifest['version']]);
+    }
+
+    /**
+     * Abschluß nach manuellem FTP-Upload: die Dateien sind schon da, es fehlt
+     * nur Migration und Festschreiben. Keine Recovery-Datei, kein up/down.
+     */
+    public function completeManualUpdate(): string
+    {
+        $manifest = [
+            'version' => trim((string) file_get_contents($this->installDir . '/VERSION')),
+            'counter' => $this->loadState()['last_counter'],
+        ];
+        $this->migrateAndCommit($manifest);
+
+        return $manifest['version'];
     }
 
     /** Das von Stufe 1 hinterlassene, noch nicht abgeschlossene Update. */
