@@ -101,4 +101,6 @@ return [
     'schema_failed'    => 'Update failed: :error — you can try again.',
     'schema_done'      => 'Database updated, version :version.',
     'schema_pending'   => 'Database update pending.',
+    'schema_email'     => 'Email',
+    'schema_password'  => 'Password',
 ];

@@ -101,4 +101,6 @@ return [
     'schema_failed'    => 'Aktualisierung fehlgeschlagen: :error — Sie können es erneut versuchen.',
     'schema_done'      => 'Datenbank aktualisiert, Version :version.',
     'schema_pending'   => 'Datenbank-Aktualisierung ausstehend.',
+    'schema_email'     => 'E-Mail',
+    'schema_password'  => 'Passwort',
 ];

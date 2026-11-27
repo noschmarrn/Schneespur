@@ -55,6 +55,6 @@ class SchemaUpdateController extends Controller
 
         $pending->markChecked();
 
-        return redirect()->route('dashboard')->with('success', __('update.schema_done', ['version' => $version]));
+        return redirect()->route('admin.dashboard')->with('success', __('update.schema_done', ['version' => $version]));
     }
 }

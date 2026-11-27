@@ -36,9 +36,9 @@
         <h2 style="font-size:1rem">{{ __('update.schema_login') }}</h2>
         <form method="POST" action="{{ route('schema-update.login') }}">
             @csrf
-            <label for="email">E-Mail</label>
+            <label for="email">{{ __('update.schema_email') }}</label>
             <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus>
-            <label for="password">{{ __('driver.field_password') }}</label>
+            <label for="password">{{ __('update.schema_password') }}</label>
             <input id="password" type="password" name="password" required>
             <button type="submit">{{ __('update.schema_login') }}</button>
         </form>

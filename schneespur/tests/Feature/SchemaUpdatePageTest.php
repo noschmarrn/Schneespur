@@ -126,7 +126,9 @@ class SchemaUpdatePageTest extends TestCase
             ->assertRedirect('/schema-update');
         $this->assertAuthenticated();
 
-        $this->post('/schema-update')->assertRedirect(route('dashboard'));
+        $this->post('/schema-update')
+            ->assertRedirect(route('admin.dashboard'))
+            ->assertSessionHas('success', __('update.schema_done', ['version' => '1.3.0']));
     }
 
     public function test_run_requires_admin(): void
