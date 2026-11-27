@@ -101,7 +101,7 @@ return [
     'profile_email' => 'Email Address',
     'profile_locale' => 'Language',
     'profile_section_password' => 'Change Password',
-    'profile_section_password_description' => 'Leave the fields empty if you do not want to change your password.',
+    'profile_section_password_description' => 'Enter your current password to change your email address or password. Leave the password fields empty if you do not want to change your password.',
     'profile_current_password' => 'Current Password',
     'profile_new_password' => 'New Password',
     'profile_confirm_password' => 'Confirm New Password',

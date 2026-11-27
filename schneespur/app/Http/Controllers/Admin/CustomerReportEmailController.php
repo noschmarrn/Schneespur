@@ -21,7 +21,7 @@ class CustomerReportEmailController extends Controller
 
         $validated = $request->validate([
             'customer_id' => ['required', 'exists:customers,id'],
-            'customer_object_id' => ['nullable', 'exists:customer_objects,id'],
+            'customer_object_id' => ['nullable', \Illuminate\Validation\Rule::exists('customer_objects', 'id')->where('customer_id', $request->input('customer_id'))],
             'from' => ['required', 'date'],
             'to' => ['required', 'date', 'after_or_equal:from'],
         ]);

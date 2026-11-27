@@ -1,4 +1,5 @@
 import { SyncQueue, currentOwner } from './sync-queue.js';
+import { clearDriverCache } from './logout-cache.js';
 
 const MAX_RETRIES = 3;
 
@@ -120,6 +121,11 @@ export class ForegroundSync {
             redirect: 'manual',
         });
         if (!response.ok) {
+            // Umgeleitet = Sitzung weg: die zwischengespeicherten Seiten dieses
+            // Fahrers gehören nicht mehr auf das Gerät.
+            if (response.type === 'opaqueredirect') {
+                await clearDriverCache(globalThis.caches);
+            }
             throw new Error('csrf refresh http ' + response.status);
         }
         const doc = new DOMParser().parseFromString(await response.text(), 'text/html');

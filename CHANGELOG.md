@@ -33,6 +33,7 @@ Drivers can be restricted to the sites assigned to them, travel time to and from
 - **Changing a password now also ends sessions that are already open** on other devices (Laravel `AuthenticateSession`), for staff and for portal customers. Before, only remembered devices were signed out.
 - **Offline-queued driver actions are bound to the driver who made them.** On a shared phone, an unsent "end job" of one driver could be replayed under the next driver's login and end that driver's job. Entries queued before this update are taken over once by the first driver who opens the app afterwards, and a page left open from another driver no longer sends under the current login.
 - **Portal PDFs honour the customer's visibility settings.** With "show GPS track", "show photos" or "show driver name" switched off, the job PDF and the period reports in the portal now leave that data out, like the portal job page already did. PDFs sent by e-mail are unchanged.
+- Further hardening from the audit: directory listings are switched off even on hosts without mod_negotiation; the `/storage` fallback serves only the public disk; cached driver pages are also cleared at sign-in and when the session has expired; repeated wrong OwnTracks passwords are blocked for a minute (buffered points with correct credentials are never throttled); portal customers need their current password to change their e-mail address; the customer-report mail checks that the chosen site belongs to the customer; `$1`-style sequences in passwords written to `.env` are kept literally.
 
 ### Changed
 

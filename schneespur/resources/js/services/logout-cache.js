@@ -5,10 +5,13 @@
 
 export const DRIVER_CACHE = 'driver-pages-cache';
 
+// Auch beim Anmelden: Nach einer abgelaufenen Sitzung meldet sich womöglich
+// ein anderer Fahrer an, der die Seiten des vorigen nicht sehen soll.
 export function isLogoutForm(form) {
     if (String(form?.method ?? '').toUpperCase() !== 'POST') return false;
     try {
-        return new URL(form.action).pathname.endsWith('/logout');
+        const path = new URL(form.action).pathname;
+        return path.endsWith('/logout') || path.endsWith('/login');
     } catch {
         return false;
     }

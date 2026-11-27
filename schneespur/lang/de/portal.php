@@ -101,7 +101,7 @@ return [
     'profile_email' => 'E-Mail-Adresse',
     'profile_locale' => 'Sprache',
     'profile_section_password' => 'Passwort ändern',
-    'profile_section_password_description' => 'Lassen Sie die Felder leer, wenn Sie Ihr Passwort nicht ändern möchten.',
+    'profile_section_password_description' => 'Für eine neue E-Mail-Adresse oder ein neues Passwort geben Sie Ihr aktuelles Passwort ein. Lassen Sie die Passwortfelder leer, wenn Sie Ihr Passwort nicht ändern möchten.',
     'profile_current_password' => 'Aktuelles Passwort',
     'profile_new_password' => 'Neues Passwort',
     'profile_confirm_password' => 'Neues Passwort bestätigen',
