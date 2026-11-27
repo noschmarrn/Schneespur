@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureDsgvoInformed;
 use App\Http\Middleware\InstallerBootstrap;
 use App\Http\Middleware\InstallerGuard;
 use App\Http\Middleware\RedirectToInstaller;
+use App\Http\Middleware\RedirectToSchemaUpdate;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetInstallerLocale;
 use App\Http\Middleware\SetUserLocale;
@@ -101,6 +102,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->prependToGroup('web', RedirectToInstaller::class);
+
+        // Offene Migrationen nach FTP-Upload; vor SetUserLocale, das users.locale liest.
+        $middleware->appendToGroup('web', RedirectToSchemaUpdate::class);
+        $middleware->appendToGroup('api', RedirectToSchemaUpdate::class);
 
         // Apply the authenticated user's per-user locale on every web request,
         // after StartSession/auth has resolved the user. Overrides the boot-time
