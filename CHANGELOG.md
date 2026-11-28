@@ -6,9 +6,9 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ---
 
-## [1.3.0] — 2026-11-27 — Sites per driver, travel time, local days
+## [1.3.0] — 2026-11-28 — Sites per driver, travel time, staying signed in, security audit
 
-Drivers can be restricted to the sites assigned to them, travel time to and from a site can be recorded, offline-recorded times are kept, and every date range now follows your business time zone. Several fixes make proof-of-service mails reach the right address and show the weather that was really measured.
+Drivers can be restricted to the sites assigned to them, travel time to and from a site can be recorded, offline-recorded times are kept, and every date range now follows your business time zone. Several fixes make proof-of-service mails reach the right address and show the weather that was really measured. Drivers now stay signed in on their device and get a warning when the OwnTracks phone runs low, FTP updates finish in the browser without a command line, and a security audit led to four fixes and several hardening steps.
 
 **Note for installations with the tour module:** switch on *Drivers see only sites assigned to them* only after updating the tour module to a version that supports it.
 
