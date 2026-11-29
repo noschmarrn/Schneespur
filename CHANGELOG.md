@@ -19,6 +19,11 @@ Admins can add their own job types and hide built-in ones. Modules can require a
 
 - The daily overview, driver report and customer report now show the label of custom and module job types instead of the raw key.
 - Core validation rules at job and shift start/end can no longer be overridden by module fields with the same key.
+- Drivers now see an error message when starting a job fails, instead of the page silently reloading.
+
+### Security
+
+- Updated JavaScript dependencies (`npm audit fix`), including axios, which ships in the driver app. Remaining advisories affect build tools only (glob, minimatch) and are not part of the release package.
 
 ---
 
