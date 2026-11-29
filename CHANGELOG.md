@@ -6,6 +6,22 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ---
 
+## [1.3.1] — Unreleased — Custom job types, vehicle requirement hook
+
+Admins can add their own job types and hide built-in ones. Modules can require a vehicle when a driver starts a job.
+
+### Added
+
+- **Custom job types.** Under *Settings → Job types* admins add their own types (stored as `custom_<id>`) and hide built-in types they do not use. Hidden types disappear from the pickers for new jobs; existing jobs keep their type and label. Module-provided types are never hidden.
+- Module hook `schneespur.job.vehicle_required`: a module can require a vehicle when a driver starts a job or adds one afterwards. Jobs synced later from offline are exempt; admins entering a job manually are never blocked.
+
+### Fixed
+
+- The daily overview, driver report and customer report now show the label of custom and module job types instead of the raw key.
+- Core validation rules at job and shift start/end can no longer be overridden by module fields with the same key.
+
+---
+
 ## [1.3.0] — 2026-11-28 — Sites per driver, travel time, staying signed in, security audit
 
 Drivers can be restricted to the sites assigned to them, travel time to and from a site can be recorded, offline-recorded times are kept, and every date range now follows your business time zone. Several fixes make proof-of-service mails reach the right address and show the weather that was really measured. Drivers now stay signed in on their device and get a warning when the OwnTracks phone runs low, FTP updates finish in the browser without a command line, and a security audit led to four fixes and several hardening steps.
