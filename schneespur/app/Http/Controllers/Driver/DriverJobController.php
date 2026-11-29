@@ -27,12 +27,12 @@ class DriverJobController extends Controller
     public function start(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         $registry = app(LifecycleFieldRegistry::class);
-        $validated = $request->validate(array_merge([
+        $validated = $request->validate(array_merge($registry->rules(LifecyclePoint::JobStart, $request->user()), [
             'customer_object_id' => ['required', 'exists:customer_objects,id'],
             'type' => ['required', Rule::in(app(JobTypeRegistry::class)->values())],
             'vehicle_id' => ['nullable', 'exists:vehicles,id'],
             'client_occurred_at' => ['nullable', 'integer'],
-        ], $registry->rules(LifecyclePoint::JobStart, $request->user())));
+        ]));
 
         $customerObject = CustomerObject::findOrFail($validated['customer_object_id']);
         $vehicle = isset($validated['vehicle_id']) ? Vehicle::find($validated['vehicle_id']) : null;
@@ -63,11 +63,11 @@ class DriverJobController extends Controller
     public function end(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         $registry = app(LifecycleFieldRegistry::class);
-        $validated = $request->validate(array_merge([
+        $validated = $request->validate(array_merge($registry->rules(LifecyclePoint::JobEnd, $request->user()), [
             'notes' => ['nullable', 'string', 'max:1000'],
             'internal_notes' => ['nullable', 'string', 'max:1000'],
             'client_occurred_at' => ['nullable', 'integer'],
-        ], $registry->rules(LifecyclePoint::JobEnd, $request->user())));
+        ]));
 
         $extra = Arr::only($validated, $registry->fieldKeys(LifecyclePoint::JobEnd));
 

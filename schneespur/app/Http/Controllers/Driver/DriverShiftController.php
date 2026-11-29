@@ -19,8 +19,8 @@ class DriverShiftController extends Controller
     {
         $registry = app(LifecycleFieldRegistry::class);
         $validated = $request->validate(array_merge(
-            ['client_occurred_at' => ['nullable', 'integer']],
             $registry->rules(LifecyclePoint::ShiftStart, $request->user()),
+            ['client_occurred_at' => ['nullable', 'integer']],
         ));
         $extra = Arr::only($validated, $registry->fieldKeys(LifecyclePoint::ShiftStart));
         $at = isset($validated['client_occurred_at'])
@@ -40,8 +40,8 @@ class DriverShiftController extends Controller
     {
         $registry = app(LifecycleFieldRegistry::class);
         $validated = $request->validate(array_merge(
-            ['client_occurred_at' => ['nullable', 'integer']],
             $registry->rules(LifecyclePoint::ShiftEnd, $request->user()),
+            ['client_occurred_at' => ['nullable', 'integer']],
         ));
         $extra = Arr::only($validated, $registry->fieldKeys(LifecyclePoint::ShiftEnd));
         $service = app(JobLifecycleService::class);
