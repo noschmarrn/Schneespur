@@ -331,6 +331,7 @@ Route::middleware(['auth', 'dsgvo', 'driver'])->prefix('driver')->name('driver.'
             'customers' => $customers,
             'vehicles' => $vehicles,
             'defaultVehicleId' => $defaultVehicleId,
+            'vehicleRequired' => app(\App\Services\JobLifecycleService::class)->vehicleRequired($user, 'start'),
         ]);
     })->name('home');
     Route::post('/shift/start', [DriverShiftController::class, 'start'])->name('shift.start');

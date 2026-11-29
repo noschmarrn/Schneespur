@@ -95,8 +95,10 @@
             {{-- Vehicle --}}
             <div>
                 <label for="vehicle_id" class="block text-sm font-medium text-gray-300">{{ __('job.field_vehicle') }}</label>
-                <select id="vehicle_id" name="vehicle_id" class="mt-1 block w-full rounded-lg bg-gray-800 border-gray-600 text-gray-100 focus:border-indigo-500 focus:ring-indigo-500">
-                    <option value="">— {{ __('driver.dash_vehicle_none') }} —</option>
+                <select id="vehicle_id" name="vehicle_id" @required($vehicleRequired ?? false) class="mt-1 block w-full rounded-lg bg-gray-800 border-gray-600 text-gray-100 focus:border-indigo-500 focus:ring-indigo-500">
+                    @unless($vehicleRequired ?? false)
+                        <option value="">— {{ __('driver.dash_vehicle_none') }} —</option>
+                    @endunless
                     @foreach ($vehicles ?? [] as $vehicle)
                         <option value="{{ $vehicle->id }}" @selected(old('vehicle_id') == $vehicle->id)>{{ $vehicle->displayLabel() }}</option>
                     @endforeach

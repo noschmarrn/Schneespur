@@ -119,6 +119,8 @@ return [
     'dash_select_vehicle'                => 'Select vehicle',
     'dash_no_vehicles'                   => 'No vehicles available.',
     'dash_vehicle_none'                  => 'No vehicle',
+    'dash_vehicle_required'              => 'Select vehicle (required)',
+    'dash_vehicle_required_none'         => 'A vehicle is required for jobs, but none has been set up. Please contact the office.',
     'dash_job_start'                     => 'Start job',
     'dash_job_end'                       => 'End job',
     'dash_job_active'                    => 'Job active',

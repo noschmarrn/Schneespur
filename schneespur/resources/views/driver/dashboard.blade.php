@@ -154,10 +154,14 @@
                 </div>
 
                 {{-- Vehicle selector --}}
+                @if(($vehicleRequired ?? false) && ($vehicles ?? collect())->isEmpty())
+                    <p class="text-sm text-amber-400">{{ __('driver.dash_vehicle_required_none') }}</p>
+                @endif
                 @if(($vehicles ?? collect())->isNotEmpty())
                 <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">{{ __('driver.dash_select_vehicle') }}</label>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">{{ ($vehicleRequired ?? false) ? __('driver.dash_vehicle_required') : __('driver.dash_select_vehicle') }}</label>
                     <div class="bg-gray-800 rounded-xl overflow-hidden max-h-[200px] overflow-y-auto border border-gray-700">
+                        @unless($vehicleRequired ?? false)
                         <button
                             type="button"
                             @click="selectedVehicleId = null"
@@ -168,6 +172,7 @@
                         >
                             {{ __('driver.dash_vehicle_none') }}
                         </button>
+                        @endunless
                         @foreach($vehicles as $vehicle)
                             <button
                                 type="button"
@@ -196,8 +201,8 @@
                     @lifecycleFields('job.start')
                     <button
                         type="submit"
-                        :disabled="!selectedObjectId || !selectedJobType"
-                        :class="selectedObjectId && selectedJobType
+                        :disabled="!selectedObjectId || !selectedJobType || ({{ ($vehicleRequired ?? false) ? 'true' : 'false' }} && !selectedVehicleId)"
+                        :class="selectedObjectId && selectedJobType && !({{ ($vehicleRequired ?? false) ? 'true' : 'false' }} && !selectedVehicleId)
                             ? 'bg-green-600 hover:bg-green-500 active:bg-green-700'
                             : 'bg-gray-700 text-gray-500 cursor-not-allowed'"
                         class="w-full min-h-[56px] px-6 py-4 text-white text-lg font-semibold rounded-xl shadow-lg transition focus:outline-none focus:ring-2 focus:ring-green-400 focus:ring-offset-2 focus:ring-offset-gray-900"

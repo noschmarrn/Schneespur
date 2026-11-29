@@ -27,6 +27,7 @@ class ManualJobController extends Controller
                 ->with(['objects' => fn ($q) => app(ObjectVisibility::class)->scopeObjects($q, request()->user())])
                 ->orderBy('name')->get(),
             'vehicles' => Vehicle::all(),
+            'vehicleRequired' => $this->service->vehicleRequired(request()->user(), 'manual'),
             'jobTypes' => app(\App\Services\Extension\JobTypeRegistry::class)->selectableTypes(),
         ]);
     }

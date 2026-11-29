@@ -24,6 +24,15 @@ use Illuminate\Support\Facades\DB;
 
 class JobLifecycleService
 {
+    /**
+     * Fahrzeugpflicht laut Filter (z. B. GPS-Modul). $context: 'start' | 'manual'.
+     */
+    public function vehicleRequired(User $driver, string $context): bool
+    {
+        return (bool) app(\App\Services\Extension\FilterRegistry::class)
+            ->apply('schneespur.job.vehicle_required', false, $driver, $context);
+    }
+
     public function startShift(User $user, array $extra = [], ?CarbonInterface $at = null): WorkShift
     {
         if ($this->findActiveShift($user)) {

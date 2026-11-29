@@ -119,6 +119,8 @@ return [
     'dash_select_vehicle'                => 'Fahrzeug wählen',
     'dash_no_vehicles'                   => 'Keine Fahrzeuge vorhanden.',
     'dash_vehicle_none'                  => 'Ohne Fahrzeug',
+    'dash_vehicle_required'              => 'Fahrzeug wählen (Pflicht)',
+    'dash_vehicle_required_none'         => 'Für Einsätze ist ein Fahrzeug Pflicht, es ist aber keines angelegt. Bitte beim Büro melden.',
     'dash_job_start'                     => 'Einsatz starten',
     'dash_job_end'                       => 'Einsatz beenden',
     'dash_job_active'                    => 'Einsatz läuft',

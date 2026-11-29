@@ -27,10 +27,15 @@ class DriverJobController extends Controller
     public function start(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         $registry = app(LifecycleFieldRegistry::class);
+        // Offline nachgereichte Starts (client_occurred_at) bleiben ohne Fahrzeug gültig,
+        // sonst bliebe der Eintrag nach einem 422 für immer in der Warteschlange.
+        $vehicleRule = app(JobLifecycleService::class)->vehicleRequired($request->user(), 'start') && ! $request->filled('client_occurred_at')
+            ? ['required', 'exists:vehicles,id']
+            : ['nullable', 'exists:vehicles,id'];
         $validated = $request->validate(array_merge($registry->rules(LifecyclePoint::JobStart, $request->user()), [
             'customer_object_id' => ['required', 'exists:customer_objects,id'],
             'type' => ['required', Rule::in(app(JobTypeRegistry::class)->values())],
-            'vehicle_id' => ['nullable', 'exists:vehicles,id'],
+            'vehicle_id' => $vehicleRule,
             'client_occurred_at' => ['nullable', 'integer'],
         ]));
 

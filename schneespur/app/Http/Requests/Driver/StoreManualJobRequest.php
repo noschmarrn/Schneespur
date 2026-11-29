@@ -65,7 +65,10 @@ class StoreManualJobRequest extends FormRequest
             'internal_notes' => ['nullable', 'string', 'max:1000'],
             'travel_to_minutes' => ['nullable', 'integer', 'min:0', 'max:600'],
             'travel_from_minutes' => ['nullable', 'integer', 'min:0', 'max:600'],
-            'vehicle_id' => ['nullable', 'exists:vehicles,id'],
+            'vehicle_id' => [
+                app(\App\Services\JobLifecycleService::class)->vehicleRequired($this->user(), 'manual') ? 'required' : 'nullable',
+                'exists:vehicles,id',
+            ],
         ];
     }
 
