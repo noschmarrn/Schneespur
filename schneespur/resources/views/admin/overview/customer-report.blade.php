@@ -121,7 +121,7 @@
                 <dt class="text-sm font-medium text-gray-500">{{ __('overview.customer_report_type_breakdown') }}</dt>
                 <dd class="mt-1 space-y-0.5">
                     @foreach($jobTypeBreakdown as $type => $count)
-                        <div class="text-sm text-gray-900">{{ __('job.type_' . $type) }}: {{ $count }}</div>
+                        <div class="text-sm text-gray-900">{{ app(\App\Services\Extension\JobTypeRegistry::class)->label($type) }}: {{ $count }}</div>
                     @endforeach
                 </dd>
             </div>

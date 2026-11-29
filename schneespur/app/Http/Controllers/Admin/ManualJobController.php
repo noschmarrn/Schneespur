@@ -33,7 +33,7 @@ class ManualJobController extends Controller
             // bietet nur diese an; die Sperre selbst sitzt im Service.
             'visibleByDriver' => (object) $drivers->mapWithKeys(fn ($d) => [$d->id => app(ObjectVisibility::class)->visibleObjectIds($d)])->all(),
             'vehicles' => Vehicle::all(),
-            'jobTypes' => app(\App\Services\Extension\JobTypeRegistry::class)->types(),
+            'jobTypes' => app(\App\Services\Extension\JobTypeRegistry::class)->selectableTypes(),
         ]);
     }
 
