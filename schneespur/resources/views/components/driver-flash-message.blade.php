@@ -2,8 +2,10 @@
     // Drei Arten: success blendet sich nach 5 s aus, error und warning bleiben
     // stehen, bis der Fahrer sie wegklickt (eine verpaßte Warnung war die
     // Ursache von „Geocode scheitert lautlos", 1.2.1 Phase 0).
-    $flashType = session('success') ? 'success' : (session('error') ? 'error' : (session('warning') ? 'warning' : null));
-    $flashText = session('success') ?? session('error') ?? session('warning');
+    // Validierungsfehler (z. B. Fahrzeugpflicht beim Start) erscheinen als bleibender Fehler-Kasten;
+    // Seiten mit Feldfehlern zeigen sie zusätzlich dort, das ist gewollt.
+    $flashType = session('success') ? 'success' : (session('error') || $errors->any() ? 'error' : (session('warning') ? 'warning' : null));
+    $flashText = session('success') ?? session('error') ?? ($errors->any() ? $errors->first() : null) ?? session('warning');
     $flashStyle = [
         'success' => ['box' => 'bg-green-900/50 border border-green-700', 'icon' => 'text-green-400', 'text' => 'text-green-300', 'btn' => 'text-green-400 hover:bg-green-900 focus:ring-green-500'],
         'error' => ['box' => 'bg-red-900/50 border border-red-700', 'icon' => 'text-red-400', 'text' => 'text-red-300', 'btn' => 'text-red-400 hover:bg-red-900 focus:ring-red-500'],

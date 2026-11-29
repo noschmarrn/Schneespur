@@ -103,6 +103,9 @@
                         <option value="{{ $vehicle->id }}" @selected(old('vehicle_id') == $vehicle->id)>{{ $vehicle->displayLabel() }}</option>
                     @endforeach
                 </select>
+                @if (($vehicleRequired ?? false) && count($vehicles ?? []) === 0)
+                    <p class="mt-2 text-sm text-yellow-300">{{ __('driver.dash_vehicle_required_none') }}</p>
+                @endif
                 <x-input-error :messages="$errors->get('vehicle_id')" class="mt-2" />
             </div>
 

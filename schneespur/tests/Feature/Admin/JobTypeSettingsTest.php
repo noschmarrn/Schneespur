@@ -71,6 +71,13 @@ class JobTypeSettingsTest extends TestCase
         $this->assertSame(1, JobTypeDefinition::where('is_builtin', false)->count());
     }
 
+    public function test_name_must_not_equal_builtin_label(): void
+    {
+        $this->admin()->post(route('admin.settings.job-types.store'), ['name' => 'räumen'])
+            ->assertSessionHasErrors(['name' => __('job.types_name_taken')]);
+        $this->assertSame(0, JobTypeDefinition::where('is_builtin', false)->count());
+    }
+
     public function test_admin_renames_custom_type_key_unchanged(): void
     {
         $row = $this->custom('Alt');

@@ -95,7 +95,10 @@ class JobTypeSettingsController extends Controller
             ->pluck('name')
             ->contains(fn ($n) => mb_strtolower($n) === mb_strtolower($name));
 
-        if ($taken) {
+        $builtin = collect(['raumen', 'streuen', 'kontrolle', 'raumen_streuen'])
+            ->contains(fn ($k) => mb_strtolower(__('job.type_' . $k)) === mb_strtolower($name));
+
+        if ($taken || $builtin) {
             throw \Illuminate\Validation\ValidationException::withMessages(['name' => __('job.types_name_taken')]);
         }
 

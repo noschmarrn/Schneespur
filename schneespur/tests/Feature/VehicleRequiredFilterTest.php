@@ -154,4 +154,22 @@ class VehicleRequiredFilterTest extends TestCase
         $this->actingAs($this->driver)->get('/driver')
             ->assertSee(__('driver.dash_vehicle_required_none'));
     }
+
+    public function test_rejected_start_shows_error_on_dashboard(): void
+    {
+        $this->require();
+
+        $msg = trans('validation.required', ['attribute' => trans('validation.attributes.vehicle_id') === 'validation.attributes.vehicle_id' ? 'vehicle id' : trans('validation.attributes.vehicle_id')]);
+        $this->actingAs($this->driver)->from('/driver')->followingRedirects()
+            ->post(route('driver.job.start'), ['customer_object_id' => $this->object->id, 'type' => 'raumen'])
+            ->assertSee($msg);
+    }
+
+    public function test_manual_form_shows_hint_when_required_but_no_vehicles(): void
+    {
+        $this->require();
+
+        $this->actingAs($this->driver)->get(route('driver.job.manual.create'))
+            ->assertSee(__('driver.dash_vehicle_required_none'));
+    }
 }
