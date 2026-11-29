@@ -62,4 +62,34 @@ class JobTypeRegistryTableTest extends TestCase
 
         $this->assertContains('mod_x', array_map(fn ($t) => $t->value, $r->selectableTypes()));
     }
+
+    /** Frische, nie synchronisierte Instanz mit Enum-Stand wie beim Boot. */
+    private function freshRegistry(): JobTypeRegistry
+    {
+        $r = new JobTypeRegistry();
+        foreach (\App\Enums\JobType::cases() as $i => $case) {
+            $r->registerType($case->value, 'job.type_' . $case->value, ($i + 1) * 10);
+        }
+
+        return $r;
+    }
+
+    public function test_plain_reads_sync_lazily(): void
+    {
+        JobTypeDefinition::create(['key' => 'custom_1', 'name' => 'Gehweg schaufeln', 'sort_order' => 50]);
+
+        $this->assertSame('Gehweg schaufeln', $this->freshRegistry()->label('custom_1'));
+        $this->assertContains('custom_1', $this->freshRegistry()->values());
+        $this->assertTrue($this->freshRegistry()->hasType('custom_1'));
+        $this->assertTrue($this->freshRegistry()->has('custom_1'));
+        $this->assertNotNull($this->freshRegistry()->resolve('custom_1'));
+        $this->assertArrayHasKey('custom_1', $this->freshRegistry()->all());
+    }
+
+    public function test_lazy_fallback_without_table(): void
+    {
+        Schema::drop('job_types');
+
+        $this->assertSame(['raumen', 'streuen', 'kontrolle', 'raumen_streuen'], $this->freshRegistry()->values());
+    }
 }

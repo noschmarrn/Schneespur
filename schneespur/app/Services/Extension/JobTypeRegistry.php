@@ -38,6 +38,27 @@ class JobTypeRegistry extends ExtensionRegistry
         }
     }
 
+    public function has(string $slug): bool
+    {
+        $this->ensureSynced();
+
+        return parent::has($slug);
+    }
+
+    public function resolve(string $slug): mixed
+    {
+        $this->ensureSynced();
+
+        return parent::resolve($slug);
+    }
+
+    public function all(): array
+    {
+        $this->ensureSynced();
+
+        return parent::all();
+    }
+
     public function isHidden(string $value): bool
     {
         $this->ensureSynced();
@@ -107,7 +128,7 @@ class JobTypeRegistry extends ExtensionRegistry
         return __($entry['label_key']);
     }
 
-    /** @return array<int, array{value: string, label_key: string, order: int, module: string|null}> */
+    /** @return array<int, array{value: string, label_key: string, name: string|null, hidden: bool, order: int, module: string|null}> */
     private function ordered(): array
     {
         $entries = array_values($this->items);
