@@ -23,7 +23,8 @@ Admins can add their own job types and hide built-in ones. Modules can require a
 
 ### Security
 
-- Updated JavaScript dependencies (`npm audit fix`), including axios, which ships in the driver app. Remaining advisories affect build tools only (glob, minimatch) and are not part of the release package.
+- Updated PHP dependencies with known vulnerabilities, including Laravel 12.77.0, Carbon 3.16.0, Guzzle and Symfony components. Among others this closes two denial-of-service issues in Laravel (crafted JSON request bodies, CVE-2026-142612, and extreme exponents in numeric validation, CVE-2026-142610).
+- Updated JavaScript dependencies (`npm audit fix`), including axios, which ships in the driver app. Remaining advisories affect build tools only and are not part of the release package.
 
 ---
 
