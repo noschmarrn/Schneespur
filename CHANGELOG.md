@@ -6,7 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ---
 
-## [1.3.1] — Unreleased — Custom job types, vehicle requirement hook
+## [1.3.1] — 2026-12-19 — Custom job types, vehicle requirement hook, security updates
 
 Admins can add their own job types and hide built-in ones. Modules can require a vehicle when a driver starts a job.
 
