@@ -47,6 +47,7 @@ class AdminUserController extends Controller
         Gate::authorize('users.edit');
 
         $user = User::create($request->safe()->only(['name', 'email', 'password', 'locale']));
+        $user->forceFill(['password_set_by_admin' => true])->save();
 
         if ($request->validated('roles')) {
             $user->roles()->sync($request->validated('roles'));
@@ -77,6 +78,7 @@ class AdminUserController extends Controller
 
         if ($request->validated('password')) {
             $user->password = $request->validated('password');
+            $user->password_set_by_admin = ! $user->is($request->user());
             $user->save();
         }
 

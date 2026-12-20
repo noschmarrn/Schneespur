@@ -11,6 +11,9 @@
         <h3 class="text-lg font-semibold text-gray-800">{{ __('help.settings_address_title') }}</h3>
         <p>{{ __('help.settings_address_text') }}</p>
 
+        <h3 class="text-lg font-semibold text-gray-800">{{ __('help.settings_breaks_title') }}</h3>
+        <p>{{ __('help.settings_breaks_text') }}</p>
+
         <h3 class="text-lg font-semibold text-gray-800">{{ __('help.settings_retention_title') }}</h3>
         <p>{{ __('help.settings_retention_text') }}</p>
 

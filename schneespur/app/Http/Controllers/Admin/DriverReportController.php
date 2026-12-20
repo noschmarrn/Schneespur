@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Job;
 use App\Models\User;
-use App\Models\WorkShift;
 use App\Services\Format\Formatter;
+use App\Support\WorkTime;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -29,9 +29,7 @@ class DriverReportController extends Controller
         $totalMinutes = 0;
         $customerCount = 0;
         $jobTypeBreakdown = collect();
-        $shiftCount = 0;
-        $totalShiftMinutes = 0;
-        $avgShiftMinutes = 0;
+        $shiftRows = [];
 
         $driverId = $request->input('driver');
 
@@ -51,14 +49,7 @@ class DriverReportController extends Controller
                 $customerCount = $jobs->pluck('customer_id')->unique()->count();
                 $jobTypeBreakdown = $jobs->groupBy(fn ($j) => $j->type->value)->map->count();
 
-                $shifts = WorkShift::where('user_id', $driverId)
-                    ->where('started_at', '>=', \App\Support\LocalDay::startUtc($from))
-                    ->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($to))
-                    ->get();
-
-                $shiftCount = $shifts->count();
-                $totalShiftMinutes = $shifts->sum(fn ($s) => $s->started_at->diffInMinutes($s->ended_at ?? $s->started_at));
-                $avgShiftMinutes = $shiftCount > 0 ? intdiv($totalShiftMinutes, $shiftCount) : 0;
+                $shiftRows = WorkTime::forDriver($selectedDriver->id, \App\Support\LocalDay::startUtc($from), \App\Support\LocalDay::endExclusiveUtc($to));
             }
         }
 
@@ -73,9 +64,8 @@ class DriverReportController extends Controller
             'totalMinutes' => $totalMinutes,
             'customerCount' => $customerCount,
             'jobTypeBreakdown' => $jobTypeBreakdown,
-            'shiftCount' => $shiftCount,
-            'totalShiftMinutes' => $totalShiftMinutes,
-            'avgShiftMinutes' => $avgShiftMinutes,
+            'shiftRows' => $shiftRows,
+            'shiftTotals' => WorkTime::totals($shiftRows),
         ]);
     }
 

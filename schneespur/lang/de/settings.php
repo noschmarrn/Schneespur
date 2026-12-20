@@ -56,10 +56,10 @@ return [
     'retention_title'            => 'Datenaufbewahrung',
     'retention_description'      => 'Aufbewahrungsfrist und automatische Löschung konfigurieren.',
     'retention_years'            => 'Aufbewahrungsfrist (Jahre)',
-    'retention_years_help'       => 'Einsatznachweise werden mindestens für diese Dauer aufbewahrt.',
+    'retention_years_help'       => 'Einsatznachweise sowie beendete Schichten mit ihren Pausen werden mindestens für diese Dauer aufbewahrt. Prüfen Sie vor dem Verkürzen eigene Pflichten für Arbeitszeitnachweise und Steuer und exportieren Sie bei Bedarf vorher.',
     'retention_years_minimum_warning' => 'Die gesetzliche Mindestaufbewahrungsfrist beträgt :min Jahre.',
     'retention_auto_delete'      => 'Automatische Löschung',
-    'retention_auto_delete_help' => 'Wenn aktiviert, werden Einsatzdaten nach Ablauf der Frist automatisch gelöscht.',
+    'retention_auto_delete_help' => 'Wenn aktiviert, werden Einsatzdaten und beendete Schichten ohne Einsatz samt Pausen nach Ablauf der Frist automatisch gelöscht.',
     'retention_legal_notice'     => 'Hinweis: Verkehrssicherungspflicht-Nachweise unterliegen gesetzlichen Aufbewahrungsfristen. Stellen Sie sicher, dass die gewählte Frist den rechtlichen Anforderungen genügt.',
 
     // Buttons
@@ -68,4 +68,9 @@ return [
     'driver_object_restriction' => 'Fahrer sehen nur zugewiesene Objekte',
     'driver_object_restriction_help' => 'Ist das an, sieht ein Fahrer nur die Objekte, die ihm am Objekt zugewiesen sind. Neue Fahrer sehen zunächst nichts. Fahrer mit „sieht alle Objekte“ und Admins sehen weiterhin alles.',
     'driver_object_restriction_confirm' => '{1} :count Objekt hat noch keinen Fahrer. Nach dem Speichern sieht es kein Fahrer.|[2,*] :count Objekte haben noch keinen Fahrer. Nach dem Speichern sieht sie kein Fahrer.',
+    'breaks_title' => 'Pausen der Fahrer',
+    'break_reminder_hours' => 'Fahrer nach x Stunden ohne Pause erinnern',
+    'break_reminder_hours_help' => 'In Schritten von 0,25 Stunden, leer = keine Erinnerung. Gezählt wird ab Schichtbeginn oder ab dem Ende der letzten Pause. Der Hinweis erscheint in der geöffneten Fahreransicht. Wählen Sie den Wert etwas kleiner als die Grenze, die für Ihren Betrieb gilt, damit Zeit bleibt, den Einsatz zu beenden.',
+    'paid_break_max_minutes' => 'Pausen bis einschließlich x Minuten zählen als Arbeitszeit',
+    'paid_break_max_minutes_help' => 'Leer oder 0 = jede Pause wird abgezogen. Längere Pausen werden ganz abgezogen. Eine Änderung gilt für Schichten, die danach beginnen.',
 ];

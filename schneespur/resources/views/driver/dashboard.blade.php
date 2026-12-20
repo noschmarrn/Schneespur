@@ -1,9 +1,12 @@
-<x-driver-layout :shiftStatus="isset($shiftActive) && $shiftActive ? 'active' : 'inactive'">
+<x-driver-layout>
     <div
         {{-- No x-init="init()" here: Alpine calls the x-data object's own init()
              automatically, so writing it out runs it twice. See DriverDashboardViewTest. --}}
         x-data="driverDashboard()"
         @submit="handleFormSubmit($event)"
+        @input="markDirty($event)"
+        @change="markDirty($event)"
+        @click="markDirty($event)"
         class="space-y-4"
     >
         {{-- Offline queue flash message (client-side) --}}
@@ -22,7 +25,13 @@
                         <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z" clip-rule="evenodd" />
                     </svg>
                 </div>
-                <p class="ml-3 text-sm font-medium text-amber-300" x-text="offlineFlash"></p>
+                <p class="ml-3 flex-1 text-sm font-medium text-amber-300" x-text="offlineFlash"></p>
+                <button type="button" x-show="flashSticky" @click="closeFlash()" aria-label="{{ __('ui.button_close') }}"
+                        class="-my-2 -mr-2 ml-2 shrink-0 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-amber-300 hover:bg-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+                    </svg>
+                </button>
             </div>
         </div>
 
@@ -34,6 +43,25 @@
             <p class="text-sm font-medium"
                :class="phoneBattery && phoneBattery.level < 20 ? 'text-red-300' : 'text-amber-300'"
                x-text="phoneBattery ? batteryTemplate.replace(':level', phoneBattery.level) : ''"></p>
+        </div>
+
+        {{-- Erinnerung an die Pause. Im Einsatz ohne Knopf: das Einsatzende hat eigene
+             Felder und löst Nachweis und Kundenmail aus. --}}
+        <div x-show="reminderVisible" x-cloak
+             data-break-reminder
+             class="rounded-lg p-4 bg-yellow-900/50 border border-yellow-700"
+             role="status">
+            <p class="text-base font-medium text-yellow-200" x-text="reminderText"></p>
+            <form method="POST" action="{{ route('driver.break.start') }}" x-show="state === 'shift_active'" class="mt-3">
+                @csrf
+                <button
+                    type="submit"
+                    :disabled="submitting"
+                    class="w-full min-h-[56px] px-6 py-3 bg-yellow-400 hover:bg-yellow-300 active:bg-yellow-500 disabled:opacity-60 text-gray-900 text-lg font-semibold rounded-xl transition focus:outline-none focus:ring-2 focus:ring-yellow-200 focus:ring-offset-2 focus:ring-offset-gray-900"
+                >
+                    {{ __('driver.break_start_now') }}
+                </button>
+            </form>
         </div>
 
         {{-- ========== IDLE STATE: No active shift ========== --}}
@@ -54,6 +82,7 @@
                     @lifecycleFields('shift.start')
                     <button
                         type="submit"
+                        :disabled="submitting"
                         class="min-h-[56px] min-w-[220px] px-8 py-4 bg-green-600 hover:bg-green-500 active:bg-green-700 text-white text-lg font-semibold rounded-xl shadow-lg transition focus:outline-none focus:ring-2 focus:ring-green-400 focus:ring-offset-2 focus:ring-offset-gray-900"
                     >
                         {{ __('driver.dash_shift_start') }}
@@ -70,11 +99,37 @@
             </div>
         </template>
 
-        {{-- ========== SHIFT ACTIVE STATE: Shift running, no job ========== --}}
-        <template x-if="state === 'shift_active'">
+        {{-- ========== SHIFT ACTIVE / ON BREAK: Shift running, no job ==========
+             Ein Template für beide Zustände: „Pause“ und „Weiterarbeiten“ verwerfen
+             so keine schon gewählten Einsatzdaten oder Modulfelder. --}}
+        <template x-if="state === 'shift_active' || state === 'on_break'">
             <div class="space-y-6">
+                {{-- Break info + resume --}}
+                <div x-show="state === 'on_break'" class="space-y-4">
+                    <div class="bg-gray-800 rounded-xl p-4 flex items-center justify-between border border-amber-700">
+                        <div>
+                            <p class="text-sm text-gray-400">{{ __('driver.break_since') }}</p>
+                            <p class="text-lg font-semibold text-amber-300" x-text="breakStartedFormatted"></p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm text-gray-400">{{ __('driver.dash_shift_duration') }}</p>
+                            <p class="text-2xl font-mono font-bold text-white" x-text="breakDuration"></p>
+                        </div>
+                    </div>
+                    <form method="POST" action="{{ route('driver.break.end') }}">
+                        @csrf
+                        <button
+                            type="submit"
+                            :disabled="submitting"
+                            class="w-full min-h-[56px] px-6 py-4 bg-green-600 hover:bg-green-500 active:bg-green-700 disabled:opacity-60 text-white text-lg font-semibold rounded-xl shadow-lg transition focus:outline-none focus:ring-2 focus:ring-green-400 focus:ring-offset-2 focus:ring-offset-gray-900"
+                        >
+                            {{ __('driver.break_resume') }}
+                        </button>
+                    </form>
+                </div>
+
                 {{-- Shift info bar --}}
-                <div class="bg-gray-800 rounded-xl p-4 flex items-center justify-between">
+                <div x-show="state === 'shift_active'" class="bg-gray-800 rounded-xl p-4 flex items-center justify-between">
                     <div>
                         <p class="text-sm text-gray-400">{{ __('driver.dash_shift_since') }}</p>
                         <p class="text-lg font-semibold text-green-400" x-text="shiftStartedFormatted"></p>
@@ -85,129 +140,17 @@
                     </div>
                 </div>
 
-                {{-- Customer selector --}}
-                @if (! empty($noObjectsAssigned))
-                    <p class="rounded-xl border border-amber-500/40 bg-gray-800 px-4 py-3 text-sm text-amber-200">{{ __('driver.no_objects_assigned') }}</p>
-                @endif
-                <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">{{ __('driver.dash_select_customer') }}</label>
-                    <div class="bg-gray-800 rounded-xl overflow-hidden max-h-[240px] overflow-y-auto border border-gray-700">
-                        @forelse($customers ?? [] as $customer)
-                            <button
-                                type="button"
-                                @click="selectCustomer({{ $customer->id }}, '{{ addslashes($customer->name) }}')"
-                                :class="selectedCustomerId === {{ $customer->id }}
-                                    ? 'bg-blue-600 text-white border-blue-500'
-                                    : 'text-gray-300 hover:bg-gray-700 border-transparent'"
-                                class="w-full text-left min-h-[56px] px-4 py-3 border-b border-gray-700 last:border-b-0 transition text-base font-medium flex items-center"
-                            >
-                                <span class="truncate">{{ $customer->name }}</span>
-                                <span class="ml-auto text-sm opacity-60 truncate max-w-[120px]">{{ $customer->objects->first()?->street }}</span>
-                            </button>
-                        @empty
-                            <div class="px-4 py-6 text-center text-gray-500 text-sm">
-                                {{ __('driver.dash_no_customers') }}
-                            </div>
-                        @endforelse
-                    </div>
-                </div>
+                @include('driver.partials.job-start')
 
-                {{-- Object selector (shown when customer has >1 objects) --}}
-                <div x-show="selectedCustomerId && customerObjects.length > 1" x-transition>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">{{ __('driver.dash_select_object') }}</label>
-                    <div class="bg-gray-800 rounded-xl overflow-hidden max-h-[200px] overflow-y-auto border border-gray-700">
-                        <template x-for="obj in customerObjects" :key="obj.id">
-                            <button
-                                type="button"
-                                @click="selectedObjectId = obj.id"
-                                :class="selectedObjectId === obj.id
-                                    ? 'bg-blue-600 text-white border-blue-500'
-                                    : 'text-gray-300 hover:bg-gray-700 border-transparent'"
-                                class="w-full text-left min-h-[48px] px-4 py-3 border-b border-gray-700 last:border-b-0 transition text-base font-medium flex items-center"
-                            >
-                                <span class="truncate" x-text="obj.name"></span>
-                                <span class="ml-auto text-sm opacity-60 truncate max-w-[160px]" x-text="[obj.street, obj.city].filter(Boolean).join(', ')"></span>
-                            </button>
-                        </template>
-                    </div>
-                </div>
-
-                @include('driver.partials.object-hints', ['source' => 'selectedHints', 'open' => false])
-
-                {{-- Job type picker --}}
-                <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">{{ __('driver.dash_select_type') }}</label>
-                    <div class="grid grid-cols-2 gap-3">
-                        @foreach(app(\App\Services\Extension\JobTypeRegistry::class)->selectableTypes() as $type)
-                            <button
-                                type="button"
-                                @click="selectedJobType = '{{ $type->value }}'"
-                                :class="selectedJobType === '{{ $type->value }}'
-                                    ? 'bg-blue-600 text-white border-blue-500 ring-2 ring-blue-400'
-                                    : 'bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700'"
-                                class="min-h-[56px] px-4 py-3 rounded-xl border-2 text-base font-semibold transition text-center"
-                            >
-                                {{ $type->label() }}
-                            </button>
-                        @endforeach
-                    </div>
-                </div>
-
-                {{-- Vehicle selector --}}
-                @if(($vehicleRequired ?? false) && ($vehicles ?? collect())->isEmpty())
-                    <p class="text-sm text-amber-400">{{ __('driver.dash_vehicle_required_none') }}</p>
-                @endif
-                @if(($vehicles ?? collect())->isNotEmpty())
-                <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">{{ ($vehicleRequired ?? false) ? __('driver.dash_vehicle_required') : __('driver.dash_select_vehicle') }}</label>
-                    <div class="bg-gray-800 rounded-xl overflow-hidden max-h-[200px] overflow-y-auto border border-gray-700">
-                        @unless($vehicleRequired ?? false)
-                        <button
-                            type="button"
-                            @click="selectedVehicleId = null"
-                            :class="selectedVehicleId === null
-                                ? 'bg-blue-600 text-white border-blue-500'
-                                : 'text-gray-400 hover:bg-gray-700 border-transparent'"
-                            class="w-full text-left min-h-[48px] px-4 py-2 border-b border-gray-700 transition text-sm font-medium italic"
-                        >
-                            {{ __('driver.dash_vehicle_none') }}
-                        </button>
-                        @endunless
-                        @foreach($vehicles as $vehicle)
-                            <button
-                                type="button"
-                                @click="selectedVehicleId = {{ $vehicle->id }}"
-                                :class="selectedVehicleId === {{ $vehicle->id }}
-                                    ? 'bg-blue-600 text-white border-blue-500'
-                                    : 'text-gray-300 hover:bg-gray-700 border-transparent'"
-                                class="w-full text-left min-h-[48px] px-4 py-2 border-b border-gray-700 last:border-b-0 transition text-base font-medium flex items-center"
-                            >
-                                <span class="truncate">{{ $vehicle->name }}</span>
-                                @if($vehicle->license_plate)
-                                    <span class="ml-auto text-sm opacity-60">{{ $vehicle->license_plate }}</span>
-                                @endif
-                            </button>
-                        @endforeach
-                    </div>
-                </div>
-                @endif
-
-                {{-- Start job button --}}
-                <form method="POST" action="{{ route('driver.job.start') }}" x-ref="jobStartForm">
+                {{-- Start break --}}
+                <form method="POST" action="{{ route('driver.break.start') }}" x-show="state === 'shift_active'">
                     @csrf
-                    <input type="hidden" name="customer_object_id" :value="selectedObjectId">
-                    <input type="hidden" name="type" :value="selectedJobType">
-                    <input type="hidden" name="vehicle_id" :value="selectedVehicleId">
-                    @lifecycleFields('job.start')
                     <button
                         type="submit"
-                        :disabled="!selectedObjectId || !selectedJobType || ({{ ($vehicleRequired ?? false) ? 'true' : 'false' }} && !selectedVehicleId)"
-                        :class="selectedObjectId && selectedJobType && !({{ ($vehicleRequired ?? false) ? 'true' : 'false' }} && !selectedVehicleId)
-                            ? 'bg-green-600 hover:bg-green-500 active:bg-green-700'
-                            : 'bg-gray-700 text-gray-500 cursor-not-allowed'"
-                        class="w-full min-h-[56px] px-6 py-4 text-white text-lg font-semibold rounded-xl shadow-lg transition focus:outline-none focus:ring-2 focus:ring-green-400 focus:ring-offset-2 focus:ring-offset-gray-900"
+                        :disabled="submitting"
+                        class="w-full min-h-[56px] px-6 py-4 bg-amber-700 hover:bg-amber-600 active:bg-amber-800 disabled:opacity-60 text-white text-lg font-semibold rounded-xl shadow-lg transition focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-gray-900"
                     >
-                        {{ __('driver.dash_job_start') }}
+                        {{ __('driver.break_start') }}
                     </button>
                 </form>
 
@@ -217,6 +160,7 @@
                     @lifecycleFields('shift.end')
                     <button
                         type="submit"
+                        :disabled="submitting"
                         class="w-full min-h-[56px] px-6 py-3 bg-gray-800 hover:bg-gray-700 active:bg-gray-600 text-gray-300 text-base font-medium rounded-xl border border-gray-600 transition focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 focus:ring-offset-gray-900"
                     >
                         {{ __('driver.dash_shift_end') }}
@@ -281,12 +225,13 @@
                     {{-- Camera button --}}
                     <div>
                         {{-- Offline warning --}}
-                        <p x-show="!isOnline && photosRemaining > 0"
-                           class="mb-2 text-xs text-amber-400">{{ __('driver.dash_photo_offline_hint') }}</p>
+                        <p x-show="!photosPossible && photosRemaining > 0"
+                           class="mb-2 text-sm text-amber-400"
+                           x-text="isOnline ? @js(__('driver.dash_photo_pending_hint')) : @js(__('driver.dash_photo_offline_hint'))"></p>
 
                         <label
                             class="flex items-center justify-center gap-2 w-full min-h-[56px] px-6 py-4 text-white text-lg font-semibold rounded-xl shadow-lg transition cursor-pointer"
-                            :class="photoUploading || photosRemaining <= 0 || !isOnline
+                            :class="photoUploading || photosRemaining <= 0 || !photosPossible
                                 ? 'bg-gray-700 text-gray-500 cursor-not-allowed pointer-events-none'
                                 : 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700'"
                         >
@@ -301,7 +246,7 @@
                                 capture="environment"
                                 class="hidden"
                                 @change="uploadPhoto($event)"
-                                :disabled="photoUploading || photosRemaining <= 0 || !isOnline"
+                                :disabled="photoUploading || photosRemaining <= 0 || !photosPossible"
                             >
                         </label>
                     </div>
@@ -322,6 +267,9 @@
                 {{-- End job form --}}
                 <form method="POST" action="{{ route('driver.job.end') }}" class="space-y-4">
                     @csrf
+                    {{-- Die ID, sobald der Server den Einsatz kennt, sonst die Kennung aus dem Start. --}}
+                    <input type="hidden" name="job_id" :value="activeJob.id ?? ''">
+                    <input type="hidden" name="client_ref" :value="activeJob.id ? '' : (activeJob.client_ref ?? '')">
                     <div>
                         <label for="job-notes" class="block text-sm font-medium text-gray-300 mb-2">{{ __('driver.dash_notes_label') }}</label>
                         <textarea
@@ -372,6 +320,7 @@
 
                     <button
                         type="submit"
+                        :disabled="submitting"
                         class="w-full min-h-[56px] px-6 py-4 bg-red-600 hover:bg-red-500 active:bg-red-700 text-white text-lg font-semibold rounded-xl shadow-lg transition focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 focus:ring-offset-gray-900"
                     >
                         {{ __('driver.dash_job_end') }}
@@ -393,7 +342,7 @@
             $thresholdMm = $o->plowThresholdMm();
 
             return [
-                'id' => $o->id, 'customer_id' => $c->id, 'name' => $o->name, 'street' => $o->street, 'city' => $o->city,
+                'id' => $o->id, 'customer_id' => $c->id, 'customer_name' => $c->name, 'name' => $o->name, 'street' => $o->street, 'city' => $o->city,
                 'access_notes' => $o->access_notes,
                 'site_notes' => $o->site_notes,
                 // NULL = nicht angegeben → keine Salz-Zeile beim Fahrer.
@@ -402,13 +351,40 @@
                 'plow_threshold' => $thresholdMm === null ? null : format_snow_depth($thresholdMm / 10),
             ];
         }));
+        // Namen für einen offline gestarteten Einsatz, den noch keine Serverantwort beschreibt.
+        $jobTypeLabels = collect(app(\App\Services\Extension\JobTypeRegistry::class)->selectableTypes())
+            ->mapWithKeys(fn ($type) => [$type->value => $type->label()]);
+        $vehicleLabels = collect($vehicles ?? [])->mapWithKeys(fn ($v) => [$v->id => $v->displayLabel()]);
     @endphp
     <script>
         function driverDashboard() {
             return {
                 state: 'loading',
-                shiftData: null,
+                // Letzte Serverantwort und ihre Serverzeit (ms); angezeigt wird `view`,
+                // also die Antwort plus die Einträge der Warteschlange (driver-state.js).
+                server: null,
+                answeredAt: 0,
+                // Dieselbe Antwort nach der Uhr der Anwendung, wie renderedAt; der
+                // Date-Header des Webservers kann davon abweichen.
+                serverTime: 0,
+                view: { state: 'idle', shift: null, break: null, job: null },
+                pendingCount: 0,
+                // Das CSRF-Token der Seite kann veraltet sein (aus dem Speicher, war
+                // offline): vor dem Absenden ein frisches holen, sonst neu laden.
+                stale: !navigator.onLine,
+                renderedAt: {{ now()->getTimestampMs() }},
+                loadedAt: Date.now(),
+                sessionMs: {{ (int) config('session.lifetime') * 60000 }},
+                clock: { answeredAt: 0, offset: 0 },
+                submitting: false,
+                // Von dieser Seite ging schon ein Formular hinaus: Neuladen bräche es ab.
+                submitted: false,
+                checkingServer: false,
+                dirty: false,
+                clientRef: '',
                 activeJob: {},
+                jobTypeLabels: @json((object) $jobTypeLabels->all()),
+                vehicleLabels: @json((object) $vehicleLabels->all()),
                 selectedCustomerId: null,
                 selectedCustomerName: '',
                 selectedObjectId: null,
@@ -416,6 +392,7 @@
                 allCustomerObjects: @json($allCustomerObjects),
                 selectedJobType: null,
                 selectedVehicleId: {{ $defaultVehicleId ?? 'null' }},
+                defaultVehicleId: {{ $defaultVehicleId ?? 'null' }},
                 photos: [],
                 photoUploading: false,
                 maxPhotos: {{ \App\Services\PhotoService::MAX_PHOTOS_PER_JOB }},
@@ -425,18 +402,29 @@
                 timerInterval: null,
                 shiftDuration: '00:00:00',
                 jobDuration: '00:00:00',
+                breakDuration: '00:00:00',
+                breakStartedFormatted: '',
+                reminderVisible: false,
+                reminderText: '',
+                reminderTemplate: @js(__('driver.break_reminder')),
                 shiftStartedFormatted: '',
                 jobStartedFormatted: '',
                 offlineFlash: '',
+                flashSticky: false,
                 offlineFlashTimer: null,
                 phoneBattery: null,
                 batteryInterval: null,
                 batteryTemplate: @js(__('driver.phone_battery_low')),
                 offlineQueueLabel: @json(__('driver.offline_queued')),
+                queueSendingLabel: @js(__('driver.queue_sending')),
+                notSavedLabel: @js(__('driver.offline_not_saved')),
+                breakEndedLabel: @js(__('driver.break_ended_by_job')),
+
+                // Ohne ID kennt der Server den Einsatz noch nicht, ein Foto hinge am falschen.
+                get photosPossible() { return this.isOnline && !!this.activeJob.id; },
 
                 get photoButtonLabel() {
                     if (this.photoUploading) return @json(__('driver.dash_photo_uploading'));
-                    if (!this.isOnline) return @json(__('driver.dash_photo_offline_hint'));
                     if (this.photosRemaining <= 0) return @json(__('driver.dash_photo_limit_reached'));
                     return @json(__('driver.dash_photo_capture'));
                 },
@@ -462,17 +450,49 @@
                 },
 
                 async init() {
+                    this.clientRef = window.schneespurDriverState.newClientRef();
+                    try {
+                        this.clock = JSON.parse(localStorage.getItem('schneespur-clock')) ?? this.clock;
+                        // Hinweis, der beim automatischen Neuladen noch offen stand.
+                        const note = JSON.parse(sessionStorage.getItem('schneespur-note'));
+                        sessionStorage.removeItem('schneespur-note');
+                        if (note && note.driver === this.driverId()) this.showFlash(note.text, true);
+                    } catch (e) {
+                        // Speicher gesperrt: dann gilt die Geräteuhr.
+                    }
+                    // Nach dem Aufwecken gleich nachsehen, nicht erst bei der nächsten Abfrage.
+                    document.addEventListener('visibilitychange', () => {
+                        if (document.visibilityState === 'visible') this.refreshBattery();
+                    });
+                    window.addEventListener('online', () => { this.isOnline = true; this.refresh(); });
+                    window.addEventListener('offline', () => { this.isOnline = false; this.stale = true; });
+                    window.addEventListener('sync:complete', () => this.refresh());
+                    // „Zurück“ holt die eingefrorene Seite hervor: Knöpfe gesperrt, Kennung verbraucht.
+                    window.addEventListener('pageshow', (event) => {
+                        if (!event.persisted) return;
+                        this.submitting = false;
+                        this.submitted = false;
+                        this.stale = true;
+                        this.clientRef = window.schneespurDriverState.newClientRef();
+                        this.refresh();
+                    });
+
+                    // Ohne die Warteschlange zeigte die Seite kurz einen falschen Zustand.
+                    // Öffnet sie sich nicht, geht es nach drei Sekunden ohne sie weiter.
+                    await Promise.race([
+                        window.foregroundSync?.ready?.catch(() => {}),
+                        new Promise((resolve) => setTimeout(resolve, 3000)),
+                    ]);
                     await this.fetchState();
                     this.startTimer();
                     this.batteryInterval = setInterval(() => this.refreshBattery(), 60000);
-                    window.addEventListener('online', () => { this.isOnline = true; });
-                    window.addEventListener('offline', () => { this.isOnline = false; });
                 },
 
-                // Nur der Akkustand, nie `state`: so stört die Abfrage keine offenen Formulare.
+                // Akkustand und Alter der Seite, nie `state`: so stört die Abfrage keine offenen Formulare.
                 async refreshBattery() {
                     try {
                         this.applyBattery(await this.loadActive());
+                        this.reloadIfStale();
                     } catch (e) {
                         this.phoneBattery = null;
                     }
@@ -483,35 +503,97 @@
                         headers: { 'Accept': 'application/json' }
                     });
                     if (!resp.ok) throw new Error('http ' + resp.status);
-                    return resp.json();
+                    const data = await resp.json();
+                    const answeredAt = Date.parse(resp.headers.get('date'));
+                    // Ohne Netz kommt die gespeicherte Antwort; sie verdrängt keine neuere.
+                    if (!(answeredAt < this.answeredAt)) {
+                        const { pageIsStale, learnClock } = window.schneespurDriverState;
+                        const now = Date.now();
+                        const { renderedAt, loadedAt, sessionMs } = this;
+                        // Auch eine gespeicherte Antwort zählt: sie verrät eine gespeicherte Seite,
+                        // und deren Aktionen sollen im Funkloch in die Warteschlange. Neu geladen
+                        // wird erst, wenn der Server wirklich antwortet.
+                        if (pageIsStale({ answeredAt: data.server_time, previousAt: this.serverTime, renderedAt, loadedAt, now, sessionMs })) {
+                            this.stale = true;
+                        }
+                        this.clock = learnClock(this.clock, data.server_time, now, navigator.onLine);
+                        this.serverTime = data.server_time ?? this.serverTime;
+                        try {
+                            localStorage.setItem('schneespur-clock', JSON.stringify(this.clock));
+                        } catch (e) {
+                            // Speicher gesperrt: beim nächsten Aufruf neu lernen.
+                        }
+                        this.server = data;
+                        this.answeredAt = answeredAt;
+                    }
+                    return data;
                 },
 
                 // Offline liefert der Service Worker bis zu 24 h alte Antworten —
                 // die 30-Minuten-Grenze des Servers gilt deshalb auch hier.
                 applyBattery(data) {
                     const b = data.phone_battery ?? null;
-                    this.phoneBattery = b && Date.now() - Date.parse(b.at) <= 30 * 60 * 1000 ? b : null;
+                    this.phoneBattery = b && this.serverNow() - Date.parse(b.at) <= 30 * 60 * 1000 ? b : null;
+                },
+
+                // Ein bleibender Hinweis hat einen Schließen-Knopf und übersteht das Neuladen.
+                showFlash(text, sticky = false) {
+                    this.offlineFlash = text;
+                    this.flashSticky = sticky;
+                    if (this.offlineFlashTimer) clearTimeout(this.offlineFlashTimer);
+                    if (!sticky) this.offlineFlashTimer = setTimeout(() => this.closeFlash(), 5000);
+                },
+
+                closeFlash() {
+                    this.offlineFlash = '';
+                    this.flashSticky = false;
+                    this.reloadIfStale();
+                },
+
+                // Auch Klicks: Modulfelder fügen Zeilen per Knopf hinzu, und hinter dem
+                // Foto-Label öffnet sich die Kamera.
+                markDirty(event) {
+                    if (event.target.closest('form, label') && !event.target.closest('[type=submit]')) this.dirty = true;
                 },
 
                 async handleFormSubmit(event) {
-                    if (navigator.onLine) return;
-
                     const form = event.target;
-                    if (form.tagName !== 'FORM' || form.method.toUpperCase() !== 'POST') return;
+                    if (event.defaultPrevented || form.tagName !== 'FORM' || form.method.toUpperCase() !== 'POST') return;
 
+                    if (this.submitting) {
+                        event.preventDefault();
+                        return;
+                    }
+                    this.submitting = true;
+                    // Erst die Warteschlange fragen, dann absenden; das geht nur nacheinander.
                     event.preventDefault();
                     event.stopPropagation();
 
-                    const formData = new FormData(form);
-                    const data = {};
-                    for (const [key, value] of formData.entries()) {
-                        data[key] = value;
+                    let sent = false;
+                    try {
+                        sent = await this.sendOrQueue(form);
+                    } catch (e) {
+                        this.showFlash(this.notSavedLabel, true);
+                    } finally {
+                        // Was auch schiefgeht, die Knöpfe bleiben nicht gesperrt.
+                        if (!sent) this.submitting = false;
                     }
+                    if (!sent) window.foregroundSync?.flush();
+                },
+
+                /** @returns {Promise<boolean>} true = der Browser schickt das Formular ab */
+                async sendOrQueue(form) {
+                    const { formFields, isRepeat, submitRoute } = window.schneespurDriverState;
+                    const data = formFields(new FormData(form));
+                    const queue = window.foregroundSync?.queue;
+                    const pending = await this.withTimeout(queue?.getCount(), 3000).catch(() => undefined) ?? this.pendingCount;
+
+                    const route = submitRoute({ online: navigator.onLine, stale: this.stale, pending });
+                    if (route !== 'queue' && await this.submitNatively(form, route === 'refresh')) return true;
+
+                    if (isRepeat(this.view, form.action)) return false;
 
                     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || data._token || '';
-
-                    const queue = window.foregroundSync?.queue;
-                    if (!queue) return;
 
                     await queue.addRequest({
                         url: form.action,
@@ -520,49 +602,169 @@
                         headers: { 'X-CSRF-TOKEN': csrfToken },
                     });
 
-                    const count = await queue.getCount();
-                    window.dispatchEvent(new CustomEvent('sync:start', { detail: { count } }));
+                    const wasOnBreak = this.state === 'on_break';
+                    await this.applyState();
+                    window.dispatchEvent(new CustomEvent('sync:start', { detail: { count: this.pendingCount } }));
 
-                    this.offlineFlash = this.offlineQueueLabel;
-                    if (this.offlineFlashTimer) clearTimeout(this.offlineFlashTimer);
-                    this.offlineFlashTimer = setTimeout(() => { this.offlineFlash = ''; }, 5000);
+                    if (wasOnBreak && this.state === 'job_active') {
+                        this.showFlash(this.breakEndedLabel, true);
+                    } else {
+                        this.showFlash(navigator.onLine ? this.queueSendingLabel : this.offlineQueueLabel);
+                    }
+                    return false;
+                },
+
+                withTimeout(promise, ms) {
+                    return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+                },
+
+                /** @returns {Promise<boolean>} false = nicht abgeschickt, die Aktion gehört in die Warteschlange */
+                async submitNatively(form, refreshToken) {
+                    if (refreshToken) {
+                        try {
+                            const token = await this.withTimeout(window.foregroundSync._refreshCsrfToken(), 8000);
+                            form.querySelector('input[name=_token]').value = token;
+                        } catch (e) {
+                            return false;
+                        }
+                    }
+                    // Eine Abfrage kann die Ansicht inzwischen gewechselt haben; ein
+                    // entferntes Formular schickt der Browser stillschweigend nicht ab.
+                    if (!form.isConnected) return false;
+                    // Bleibt die Seite doch offen, sind die Knöpfe wieder frei.
+                    setTimeout(() => { this.submitting = false; }, 15000);
+                    // Natives submit() löst kein neues submit-Ereignis aus. Über den
+                    // Prototyp, weil ein Feld namens „submit“ die Methode verdeckt.
+                    HTMLFormElement.prototype.submit.call(form);
+                    this.submitted = true;
+                    return true;
                 },
 
                 async fetchState() {
                     try {
-                        const data = await this.loadActive();
-
-                        this.shiftData = data.shift;
-                        this.applyBattery(data);
-
-                        if (data.job) {
-                            this.activeJob = data.job;
-                            this.photos = data.job.photos || [];
-                            this.photosRemaining = data.job.photos_remaining ?? (this.maxPhotos - this.photos.length);
-                            this.state = 'job_active';
-                            this.jobStartedFormatted = this.formatTime(data.job.started_at);
-                            this.startPolling();
-                        } else if (data.shift) {
-                            this.state = 'shift_active';
-                            this.shiftStartedFormatted = this.formatTime(data.shift.started_at);
-                            this.stopPolling();
-                        } else {
-                            this.state = 'idle';
-                            this.stopPolling();
-                        }
-
-                        this.updateHeaderBadge(data.shift !== null);
+                        this.applyBattery(await this.loadActive());
                     } catch (e) {
                         this.phoneBattery = null;
-                        if (this.state === 'loading') {
-                            this.state = 'idle';
-                        }
                     }
+                    await this.applyState();
+                },
+
+                async applyState() {
+                    let entries = [];
+                    try {
+                        entries = await window.foregroundSync.queue.getUnanswered(this.answeredAt);
+                    } catch (e) {
+                        // Keine Warteschlange (z. B. privates Fenster): nur der Serverzustand.
+                    }
+                    this.pendingCount = entries.filter(entry => entry.synced === 0).length;
+
+                    const view = window.schneespurDriverState.deriveState(this.server, entries, this.clock.offset);
+                    // Nur dieser Wechsel verwirft ein Formular; Schicht und Pause teilen sich eines.
+                    const withoutJob = state => state === 'shift_active' || state === 'on_break';
+                    if (view.state !== this.state && !(withoutJob(view.state) && withoutJob(this.state))) {
+                        this.dirty = false;
+                    }
+
+                    this.activeJob = view.job ? this.describeJob(view.job) : {};
+                    this.photos = this.activeJob.photos || [];
+                    this.photosRemaining = this.activeJob.photos_remaining ?? (this.maxPhotos - this.photos.length);
+                    this.jobStartedFormatted = view.job ? this.formatTime(view.job.started_at) : '';
+                    this.shiftStartedFormatted = view.shift ? this.formatTime(view.shift.started_at) : '';
+                    this.breakStartedFormatted = view.break ? this.formatTime(view.break.started_at) : '';
+                    this.view = view;
+                    this.state = view.state;
+
+                    if (view.state === 'job_active') {
+                        // Auswahl und Kennung sind verbraucht, der nächste Einsatz beginnt leer.
+                        this.selectCustomer(null, '');
+                        this.selectedJobType = null;
+                        this.selectedVehicleId = this.defaultVehicleId;
+                        this.clientRef = window.schneespurDriverState.newClientRef();
+                        this.startPolling();
+                    } else {
+                        this.stopPolling();
+                    }
+                    this.updateTimers();
+                    this.updateHeaderBadge(view.state);
+                },
+
+                describeJob(job) {
+                    if (job.id) return job;
+                    const object = this.hintsFor(job.object_id);
+                    return {
+                        ...job,
+                        customer_name: object?.customer_name ?? '–',
+                        object_name: object?.name ?? null,
+                        type_label: this.jobTypeLabels[job.type] ?? job.type,
+                        vehicle_label: this.vehicleLabels[job.vehicle_id] ?? null,
+                    };
+                },
+
+                async refresh() {
+                    await this.fetchState();
+                    this.reloadIfStale();
+                },
+
+                driverId() {
+                    return document.querySelector('meta[name="driver-id"]')?.content ?? null;
+                },
+
+                mayReloadNow() {
+                    let lastReloadAt = null;
+                    try {
+                        lastReloadAt = Number(sessionStorage.getItem('schneespur-reloaded-at'));
+                    } catch (e) {
+                        // Speicher gesperrt: bleibt null.
+                    }
+                    return window.schneespurDriverState.mayReload({
+                        online: navigator.onLine,
+                        stale: this.stale,
+                        pending: this.pendingCount,
+                        busy: this.submitting || this.submitted || this.photoUploading || (!!this.offlineFlash && !this.flashSticky),
+                        touched: this.dirty || !!this.selectedCustomerId || !!this.selectedJobType
+                            || this.selectedVehicleId !== this.defaultVehicleId,
+                        lastReloadAt,
+                        now: Date.now(),
+                    });
+                },
+
+                // `navigator.onLine` heißt nur „WLAN verbunden“. Dieser Abruf geht am Service
+                // Worker vorbei. Auch eine Umleitung zählt: Sitzung weg, also zur Anmeldung.
+                async serverAnswers() {
+                    try {
+                        const response = await this.withTimeout(fetch('/driver', {
+                            headers: { Accept: 'text/html' },
+                            credentials: 'same-origin',
+                            redirect: 'manual',
+                        }), 8000);
+                        return response.ok || response.type === 'opaqueredirect';
+                    } catch (e) {
+                        return false;
+                    }
+                },
+
+                // Holt Token, Objektliste und Hinweise frisch, aber nie unter den Fingern weg.
+                async reloadIfStale() {
+                    if (this.checkingServer || !this.mayReloadNow()) return;
+                    this.checkingServer = true;
+                    const live = await this.serverAnswers();
+                    this.checkingServer = false;
+                    // Inzwischen kann der Fahrer etwas angefangen haben.
+                    if (!live || !this.mayReloadNow()) return;
+                    try {
+                        sessionStorage.setItem('schneespur-reloaded-at', Date.now());
+                        if (this.offlineFlash) {
+                            sessionStorage.setItem('schneespur-note', JSON.stringify({ driver: this.driverId(), text: this.offlineFlash }));
+                        }
+                    } catch (e) {
+                        return;
+                    }
+                    window.location.reload();
                 },
 
                 startPolling() {
                     this.stopPolling();
-                    this.pollInterval = setInterval(() => this.fetchState(), 30000);
+                    this.pollInterval = setInterval(() => this.refresh(), 30000);
                 },
 
                 stopPolling() {
@@ -578,16 +780,25 @@
                 },
 
                 updateTimers() {
-                    if (this.shiftData?.started_at) {
-                        this.shiftDuration = this.elapsed(this.shiftData.started_at);
-                    }
-                    if (this.activeJob?.started_at) {
-                        this.jobDuration = this.elapsed(this.activeJob.started_at);
+                    const { shift, job } = this.view;
+                    if (shift) this.shiftDuration = this.elapsed(shift.started_at);
+                    if (job) this.jobDuration = this.elapsed(job.started_at);
+                    if (this.view.break) this.breakDuration = this.elapsed(this.view.break.started_at);
+
+                    const { reminderDue, workingSince } = window.schneespurDriverState;
+                    this.reminderVisible = reminderDue(this.view, this.server?.break_reminder_minutes, this.serverNow());
+                    if (this.reminderVisible) {
+                        this.reminderText = this.reminderTemplate.replace(':time', this.formatTime(workingSince(this.view)));
                     }
                 },
 
+                // Beginn-Zeiten kommen vom Server; eine falsch gehende Geräteuhr verschöbe alle Dauern.
+                serverNow() {
+                    return Date.now() + this.clock.offset;
+                },
+
                 elapsed(isoStr) {
-                    const diff = Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000);
+                    const diff = Math.max(0, Math.floor((this.serverNow() - new Date(isoStr).getTime()) / 1000));
                     const h = Math.floor(diff / 3600);
                     const m = Math.floor((diff % 3600) / 60);
                     const s = diff % 60;
@@ -602,30 +813,24 @@
                     return window.schneespurFormatTime(isoStr ? new Date(isoStr) : null);
                 },
 
-                updateHeaderBadge(shiftActive) {
+                updateHeaderBadge(state) {
                     const badge = document.querySelector('[data-shift-badge]');
                     if (!badge) return;
-                    if (shiftActive) {
-                        badge.classList.remove('bg-gray-700', 'text-gray-400');
-                        badge.classList.add('bg-green-900', 'text-green-300');
-                        const dot = badge.querySelector('[data-shift-dot]');
-                        if (dot) {
-                            dot.classList.remove('bg-gray-500');
-                            dot.classList.add('bg-green-400');
-                        }
-                        const text = badge.querySelector('[data-shift-text]');
-                        if (text) text.textContent = @json(__('driver.shift_active'));
-                    } else {
-                        badge.classList.remove('bg-green-900', 'text-green-300');
-                        badge.classList.add('bg-gray-700', 'text-gray-400');
-                        const dot = badge.querySelector('[data-shift-dot]');
-                        if (dot) {
-                            dot.classList.remove('bg-green-400');
-                            dot.classList.add('bg-gray-500');
-                        }
-                        const text = badge.querySelector('[data-shift-text]');
-                        if (text) text.textContent = @json(__('driver.shift_inactive'));
+                    const looks = {
+                        idle: ['bg-gray-700 text-gray-400', 'bg-gray-500', @json(__('driver.shift_inactive'))],
+                        on_break: ['bg-amber-900 text-amber-300', 'bg-amber-400', @json(__('driver.break_active'))],
+                        working: ['bg-green-900 text-green-300', 'bg-green-400', @json(__('driver.shift_active'))],
+                    };
+                    const [box, dot, text] = looks[state] ?? looks.working;
+                    const dotEl = badge.querySelector('[data-shift-dot]');
+                    for (const [boxClasses, dotClass] of Object.values(looks)) {
+                        badge.classList.remove(...boxClasses.split(' '));
+                        dotEl?.classList.remove(dotClass);
                     }
+                    badge.classList.add(...box.split(' '));
+                    dotEl?.classList.add(dot);
+                    const textEl = badge.querySelector('[data-shift-text]');
+                    if (textEl) textEl.textContent = text;
                 },
 
                 async resizeImage(file, maxPx = 1920) {
@@ -655,12 +860,13 @@
                 async uploadPhoto(event) {
                     const file = event.target.files[0];
                     if (!file) return;
-                    if (this.photosRemaining <= 0 || !this.isOnline) return;
+                    if (this.photosRemaining <= 0 || !this.photosPossible) return;
 
                     this.photoUploading = true;
 
                     try {
                         const resized = await this.resizeImage(file);
+                        if (this.stale) await window.foregroundSync._refreshCsrfToken();
                         const formData = new FormData();
                         formData.append('photo', resized);
 
@@ -685,9 +891,7 @@
                         } else if (resp.status === 422) {
                             const errData = await resp.json();
                             if (errData.message) {
-                                this.offlineFlash = errData.message;
-                                if (this.offlineFlashTimer) clearTimeout(this.offlineFlashTimer);
-                                this.offlineFlashTimer = setTimeout(() => { this.offlineFlash = ''; }, 5000);
+                                this.showFlash(errData.message);
                             }
                         }
                     } catch (e) {

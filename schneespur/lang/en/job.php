@@ -21,6 +21,7 @@ return [
     'field_internal_notes' => 'Internal note',
     'internal_notes_help' => 'Never shown in the customer portal or on the service report.',
     'field_type' => 'Job type',
+    'type_required' => 'Please choose a job type.',
     'field_customer' => 'Customer',
     'field_object' => 'Site',
     'field_driver' => 'Driver',
@@ -156,7 +157,8 @@ return [
     'duration_hours' => ':hours hour|:hours hours',
     'duration_minutes' => ':minutes min',
 
-    'retention_hint' => ':count jobs exceed the retention period.',
+    'retention_hint_jobs' => '{1} :count job exceeds the retention period.|[2,*] :count jobs exceed the retention period.',
+    'retention_hint_shifts' => '{1} :count shift without jobs exceeds the retention period.|[2,*] :count shifts without jobs exceed the retention period.',
     'retention_hint_oldest' => 'Oldest: :date.',
     'retention_hint_action' => 'Review retention settings',
     'corrected_proof_hint' => 'The weather was updated after the proof-of-service e-mail. The customer still has the old version.',

@@ -46,6 +46,7 @@ class NewPasswordController extends Controller
                 $user->forceFill([
                     'password' => Hash::make($request->password),
                     'remember_token' => Str::random(60),
+                    'password_set_by_admin' => false,
                 ])->save();
 
                 event(new PasswordReset($user));

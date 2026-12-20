@@ -2,11 +2,16 @@ import { SyncQueue, currentOwner } from './sync-queue.js';
 import { clearDriverCache } from './logout-cache.js';
 
 const MAX_RETRIES = 3;
+// Wartezeit bis zum nächsten Versuch nach einem Halt (Index = Zahl der Fehlversuche - 1).
+const RETRY_DELAYS_MS = [60_000, 300_000];
+const CSRF_RETRY_DELAY_MS = 300_000;
 
 export class ForegroundSync {
     constructor() {
         this.queue = new SyncQueue();
         this.syncing = false;
+        this._again = false;
+        this._timer = null;
         this._bound = {
             onOnline: () => this.flush(),
             onVisibilityChange: () => {
@@ -31,36 +36,71 @@ export class ForegroundSync {
     destroy() {
         window.removeEventListener('online', this._bound.onOnline);
         document.removeEventListener('visibilitychange', this._bound.onVisibilityChange);
+        this._clearTimer();
+    }
+
+    _clearTimer() {
+        clearTimeout(this._timer);
+        this._timer = null;
     }
 
     async flush() {
-        if (this.syncing || !navigator.onLine) return;
-        this.syncing = true;
-
-        const pending = await this.queue.getPending();
-        if (pending.length === 0) {
-            this.syncing = false;
+        if (!navigator.onLine) return;
+        // Während eines Laufs hinzugekommene Einträge: danach noch einmal.
+        if (this.syncing) {
+            this._again = true;
             return;
         }
+        this.syncing = true;
+        this._clearTimer();
+        try {
+            let stopped;
+            do {
+                this._again = false;
+                stopped = await this._flush();
+                // Nach einem Halt wiederholt der Timer; ein sofortiger Lauf verbrauchte Versuche.
+            } while (this._again && !stopped);
+        } catch {
+            // IndexedDB o. ä. kaputt: der Aufrufer (Ereignis-Listener) kann nichts damit anfangen.
+        } finally {
+            this.syncing = false;
+        }
+    }
+
+    _retryIn(ms) {
+        this._clearTimer();
+        this._timer = setTimeout(() => this.flush(), ms);
+        this._timer?.unref?.(); // Node (Tests): ein wartender Timer hält den Prozeß nicht offen
+    }
+
+    async _flush() {
+        const pending = await this.queue.getPending();
+        if (pending.length === 0) return false;
 
         window.dispatchEvent(new CustomEvent('sync:start', { detail: { count: pending.length } }));
 
         let csrfToken;
         try {
             csrfToken = await this._refreshCsrfToken();
-        } catch {
-            window.dispatchEvent(new CustomEvent('sync:error', { detail: { reason: 'csrf_refresh_failed' } }));
-            this.syncing = false;
-            return;
+        } catch (e) {
+            // signed_out: ohne den Fahrer geht es nicht weiter (Hinweis in layouts/driver.blade.php).
+            const reason = e.signedOut ? 'signed_out' : 'csrf_refresh_failed';
+            window.dispatchEvent(new CustomEvent('sync:error', { detail: { reason } }));
+            this._retryIn(CSRF_RETRY_DELAY_MS);
+            return true;
         }
 
         let syncedCount = 0;
         let failedCount = 0;
+        let stopped = false;
 
         for (const entry of pending) {
             // Das `_token` im Formular stammt aus der alten Sitzung und würde vor dem
             // Header geprüft (VerifyCsrfToken) — also weg damit, auch bei Altbeständen.
             const { _token, ...data } = entry.data || {};
+            let error = null;
+            let ok = false;
+            let sentAt;
             try {
                 const response = await window.axios({
                     url: entry.url,
@@ -76,26 +116,55 @@ export class ForegroundSync {
                         'X-CSRF-TOKEN': csrfToken,
                     },
                 });
-
-                if (response.status >= 200 && response.status < 300) {
-                    await this.queue.markSynced(entry.id);
-                    syncedCount++;
-                }
-            } catch {
-                failedCount++;
-                const retryCount = (entry.retryCount || 0) + 1;
-
-                if (retryCount >= MAX_RETRIES) {
-                    // Keep it, do not delete it. A dropped entry is an action
-                    // the driver performed and nobody has any record of.
-                    await this.queue.markFailed(entry.id, 'max_retries');
-                    window.dispatchEvent(new CustomEvent('sync:error', {
-                        detail: { entryId: entry.id, reason: 'max_retries', url: entry.url },
-                    }));
-                } else {
-                    await this._updateRetryCount(entry.id, retryCount);
-                }
+                ok = response.status >= 200 && response.status < 300;
+                sentAt = Date.parse(response.headers?.date);
+            } catch (e) {
+                error = e;
             }
+
+            if (ok) {
+                // Nur das Senden entscheidet über Erfolg. Scheitert das Merken, bleibt der
+                // Eintrag offen; ein erneutes Senden erkennt der Server als Wiederholung.
+                try {
+                    await this.queue.markSynced(entry.id, sentAt);
+                    syncedCount++;
+                } catch {
+                    this._retryIn(RETRY_DELAYS_MS[0]);
+                    stopped = true;
+                    break;
+                }
+                continue;
+            }
+            if (!error) continue;
+
+            failedCount++;
+            try {
+                // Keep it, do not delete it. A dropped entry is an action
+                // the driver performed and nobody has any record of.
+                if (error.response?.status === 422) {
+                    // Der Server lehnt den Eintrag endgültig ab; die späteren
+                    // sind davon unabhängig.
+                    await this.queue.markFailed(entry.id, 'rejected');
+                    this._emitError(entry, 'rejected');
+                    continue;
+                }
+
+                const retryCount = (entry.retryCount || 0) + 1;
+                if (retryCount >= MAX_RETRIES) {
+                    await this.queue.markFailed(entry.id, 'max_retries');
+                    this._emitError(entry, 'max_retries');
+                    continue;
+                }
+                await this._updateRetryCount(entry.id, retryCount);
+                // Vorübergehend: spätere Einträge bauen auf diesem auf, also
+                // später hier weitermachen.
+                this._retryIn(RETRY_DELAYS_MS[retryCount - 1]);
+            } catch {
+                // Merken gescheitert: Lauf sauber beenden, der Eintrag bleibt wie er war.
+                this._retryIn(RETRY_DELAYS_MS[0]);
+            }
+            stopped = true;
+            break;
         }
 
         await this.queue.removeSynced();
@@ -107,8 +176,13 @@ export class ForegroundSync {
                 failedStored: await this.queue.failedCount(),
             },
         }));
+        return stopped;
+    }
 
-        this.syncing = false;
+    _emitError(entry, reason) {
+        window.dispatchEvent(new CustomEvent('sync:error', {
+            detail: { entryId: entry.id, reason, url: entry.url },
+        }));
     }
 
     // Holt das Token frisch aus einer HTML-Seite: Ist die Sitzung abgelaufen,
@@ -121,12 +195,14 @@ export class ForegroundSync {
             redirect: 'manual',
         });
         if (!response.ok) {
-            // Umgeleitet = Sitzung weg: die zwischengespeicherten Seiten dieses
-            // Fahrers gehören nicht mehr auf das Gerät.
-            if (response.type === 'opaqueredirect') {
+            // Umgeleitet = Sitzung weg oder Datenschutzhinweise neu zu bestätigen:
+            // die zwischengespeicherten Seiten dieses Fahrers gehören nicht mehr
+            // auf das Gerät.
+            const signedOut = response.type === 'opaqueredirect';
+            if (signedOut) {
                 await clearDriverCache(globalThis.caches);
             }
-            throw new Error('csrf refresh http ' + response.status);
+            throw Object.assign(new Error('csrf refresh http ' + response.status), { signedOut });
         }
         const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
         const token = doc.querySelector('meta[name="csrf-token"]')?.getAttribute('content');

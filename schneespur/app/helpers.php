@@ -195,3 +195,19 @@ function format_address_lines(mixed $source): array
 {
     return app(\App\Services\Format\Formatter::class)->addressLines($source);
 }
+
+/** Dauer als Stunden:Minuten, auf die nächste Minute gerundet, z. B. 8:05. */
+function format_hours(int $seconds): string
+{
+    $minutes = (int) round($seconds / 60);
+
+    return sprintf('%d:%02d', intdiv($minutes, 60), $minutes % 60);
+}
+
+/** Zeitraum; Datum steht nur dabei, wenn er über Mitternacht geht. */
+function format_time_range(\DateTimeInterface $start, \DateTimeInterface $end): string
+{
+    return format_date($start) === format_date($end)
+        ? format_time($start).'–'.format_time($end)
+        : format_datetime($start).'–'.format_datetime($end);
+}

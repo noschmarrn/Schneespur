@@ -32,17 +32,22 @@
             {{-- Compact top bar --}}
             <nav class="bg-gray-800 border-b border-gray-700">
                 <div class="px-4 safe-top">
-                    <div class="flex items-center justify-between h-14">
-                        <div class="flex items-center gap-3">
-                            <a href="{{ route('dashboard') }}" class="text-lg font-bold tracking-wide text-white hover:text-gray-200 transition">{{ brand() }}</a>
-                            <span data-shift-badge class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium {{ (isset($shiftStatus) && $shiftStatus === 'active') ? 'bg-green-900 text-green-300' : 'bg-gray-700 text-gray-400' }}">
-                                <span data-shift-dot class="h-1.5 w-1.5 rounded-full {{ (isset($shiftStatus) && $shiftStatus === 'active') ? 'bg-green-400' : 'bg-gray-500' }}"></span>
-                                <span data-shift-text>{{ (isset($shiftStatus) && $shiftStatus === 'active') ? __('driver.shift_active') : __('driver.shift_inactive') }}</span>
+                    {{-- Schmal: oben Name und Knöpfe, darunter Schicht, Verbindung und Links. Ab sm eine Zeile. --}}
+                    <div class="flex flex-wrap items-center gap-x-3 py-1 sm:h-14 sm:flex-nowrap sm:py-0">
+                        <a href="{{ route('dashboard') }}" class="mr-auto text-lg font-bold tracking-wide text-white hover:text-gray-200 transition sm:mr-0">{{ brand() }}</a>
+                        <div class="order-last flex w-full flex-wrap items-center gap-x-2 pb-1 sm:order-none sm:w-auto sm:flex-1 sm:flex-nowrap sm:pb-0">
+                            @php
+                                // Gleiche Farben wie updateHeaderBadge() in driver/dashboard.blade.php.
+                                $badge = match ($shiftStatus) {
+                                    'on_break' => ['bg-amber-900 text-amber-300', 'bg-amber-400', __('driver.break_active')],
+                                    'active' => ['bg-green-900 text-green-300', 'bg-green-400', __('driver.shift_active')],
+                                    default => ['bg-gray-700 text-gray-400', 'bg-gray-500', __('driver.shift_inactive')],
+                                };
+                            @endphp
+                            <span data-shift-badge class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap {{ $badge[0] }}">
+                                <span data-shift-dot class="h-1.5 w-1.5 rounded-full {{ $badge[1] }}"></span>
+                                <span data-shift-text>{{ $badge[2] }}</span>
                             </span>
-                        </div>
-
-                        <div class="flex items-center gap-2">
-                            @extensionSlot('driver.topbar.actions')
 
                             <div x-data="connectivityIndicator()" class="flex items-center gap-1">
                                 <span class="relative flex h-2 w-2">
@@ -69,22 +74,35 @@
                                 </button>
                             </div>
 
-                            <a href="{{ route('driver.jobs.index') }}"
+                            <div class="ml-auto flex flex-wrap items-center">
+                                @extensionSlot('driver.topbar.actions')
+
+                                @if (Auth::user()->isAdmin())
+                                    <a href="{{ route('admin.dashboard') }}" class="min-h-[44px] flex items-center px-2 text-xs font-medium text-gray-400 hover:text-gray-200 transition">{{ __('driver.nav_admin_area') }}</a>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="flex items-center">
+                            <a href="{{ route('driver.me') }}" aria-label="{{ __('me.title') }}" title="{{ __('me.title') }}"
+                               class="min-h-[44px] min-w-[44px] flex items-center justify-center {{ request()->routeIs('driver.me', 'driver.me.*') ? 'text-blue-400' : 'text-gray-400 hover:text-gray-200' }} transition">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                                </svg>
+                            </a>
+
+                            <a href="{{ route('driver.jobs.index') }}" aria-label="{{ __('driver.nav_history') }}"
                                class="min-h-[44px] min-w-[44px] flex items-center justify-center {{ request()->routeIs('driver.jobs.*') ? 'text-blue-400' : 'text-gray-400 hover:text-gray-200' }} transition">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                                 </svg>
                             </a>
 
-                            @if (Auth::user()->isAdmin())
-                                <a href="{{ route('admin.dashboard') }}" class="min-h-[44px] flex items-center px-2 text-xs font-medium text-gray-400 hover:text-gray-200 transition">{{ __('driver.nav_admin_area') }}</a>
-                            @endif
-
                             <span class="hidden sm:inline text-sm text-gray-400 truncate max-w-[100px]">{{ Auth::user()->name }}</span>
 
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
-                                <button type="submit" class="min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-400 hover:text-gray-200 transition" title="{{ __('driver.nav_logout') }}">
+                                <button type="submit" class="min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-400 hover:text-gray-200 transition" title="{{ __('driver.nav_logout') }}" aria-label="{{ __('driver.nav_logout') }}">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                                     </svg>
@@ -97,8 +115,26 @@
 
             {{-- Page content --}}
             <main class="flex-1 px-4 py-4 pb-24">
+                {{-- Nur für foreground-sync.js: die Warteschlange kommt ohne den Fahrer nicht weiter.
+                     Ein fehlendes Netz meldet einen anderen Grund und zeigt hier nichts. --}}
+                <div x-data="{ show: false }" x-show="show" x-cloak role="alert"
+                     x-on:sync:error.window="if ($event.detail.reason === 'signed_out') show = true"
+                     x-on:sync:complete.window="show = false"
+                     class="sticky top-2 z-30 mb-4 rounded-lg border border-amber-600 bg-amber-950 p-4 text-sm text-amber-100 shadow-lg">
+                    <p>{{ __('driver.signed_out_notice') }}</p>
+                    <a href="{{ route('driver.home') }}" class="mt-3 flex min-h-[44px] items-center justify-center rounded-lg bg-amber-500 px-4 font-semibold text-gray-900 hover:bg-amber-400 transition">{{ __('driver.signed_out_link') }}</a>
+                </div>
                 @extensionSlot('driver.content.before')
                 <x-driver-flash-message />
+                @if (Auth::user()->password_set_by_admin)
+                    <div x-data="passwordHint({{ Auth::id() }})" x-show="show" x-cloak
+                         class="mb-4 flex items-center gap-2 rounded-lg border border-yellow-700 bg-yellow-900/50 py-1 pl-4 pr-1 text-sm text-yellow-200">
+                        <p class="flex-1 py-2">{{ __('me.password_hint') }}
+                            <a href="{{ route('driver.me') }}#change-password" class="inline-block py-2 font-semibold underline">{{ __('me.password_hint_link') }}</a></p>
+                        <button type="button" @click="dismiss()" aria-label="{{ __('ui.button_close') }}"
+                                class="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-xl text-yellow-400">&times;</button>
+                    </div>
+                @endif
                 {{ $slot }}
                 @extensionSlot('driver.content.after')
             </main>
@@ -121,6 +157,18 @@
             }
 
             document.addEventListener('alpine:init', () => {
+                // Weggeklickt gilt für die Sitzung und nur für diesen Fahrer.
+                Alpine.data('passwordHint', (driverId) => ({
+                    show: true,
+                    key: 'schneespur-password-hint-' + driverId,
+                    init() {
+                        try { this.show = ! sessionStorage.getItem(this.key); } catch { /* gesperrt: Hinweis bleibt */ }
+                    },
+                    dismiss() {
+                        this.show = false;
+                        try { sessionStorage.setItem(this.key, '1'); } catch { /* dann nur bis zum Neuladen */ }
+                    },
+                }));
                 Alpine.data('connectivityIndicator', () => ({
                     state: navigator.onLine ? 'online' : 'offline',
                     pendingCount: 0,

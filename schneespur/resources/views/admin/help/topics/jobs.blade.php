@@ -5,6 +5,12 @@
         <h3 class="text-lg font-semibold text-gray-800">{{ __('help.jobs_workflow_title') }}</h3>
         <p>{{ __('help.jobs_workflow_text') }}</p>
 
+        <h3 class="text-lg font-semibold text-gray-800">{{ __('help.jobs_breaks_title') }}</h3>
+        <p>{{ __('help.jobs_breaks_text') }}</p>
+
+        <h3 class="text-lg font-semibold text-gray-800">{{ __('help.jobs_breaks_changes_title') }}</h3>
+        <p>{{ __('help.jobs_breaks_changes_text') }}</p>
+
         <h3 class="text-lg font-semibold text-gray-800">{{ __('help.jobs_types_title') }}</h3>
         <p>{{ __('help.jobs_types_text', ['app_name' => brand()]) }}</p>
 

@@ -40,7 +40,7 @@ return [
     'driver_report_select_driver'      => 'Select driver',
     'driver_report_no_driver_selected' => 'Please select a driver.',
     'driver_report_total_jobs'         => 'Total Jobs',
-    'driver_report_total_hours'        => 'Total Work Hours',
+    'driver_report_total_hours'        => 'Total Time on Jobs',
     'driver_report_customer_count'     => 'Customers Served',
     'driver_report_type_breakdown'     => 'Breakdown by Job Type',
     'driver_report_shift_count'        => 'Number of Shifts',
@@ -48,6 +48,8 @@ return [
     'driver_report_shift_avg'          => 'Average Shift Duration',
     'driver_report_no_jobs'            => 'No jobs in the selected period.',
     'driver_report_no_shifts'          => 'No shifts in the selected period.',
+    'driver_report_no_jobs_or_shifts'  => 'No jobs and no shifts in the selected period.',
+    'driver_report_running'            => 'A shift in progress is counted once it has ended.',
 
     'customer_report_title'              => 'Customer Report',
     'customer_report_select_customer'    => 'Select customer',

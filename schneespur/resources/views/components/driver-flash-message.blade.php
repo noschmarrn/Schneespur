@@ -13,7 +13,8 @@
     ][$flashType] ?? null;
 @endphp
 @if ($flashType)
-    <div x-data="{ show: true }"
+    {{-- Ohne Netz stammt die Seite aus dem Speicher, die Meldung also von einer alten Aktion. --}}
+    <div x-data="{ show: navigator.onLine }"
          x-show="show"
          @if ($flashType === 'success') x-init="setTimeout(() => show = false, 5000)" @endif
          x-transition:enter="transition ease-out duration-300"

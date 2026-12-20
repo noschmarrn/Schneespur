@@ -23,6 +23,7 @@ use App\Http\Controllers\Admin\CsvExportController;
 use App\Http\Controllers\Admin\CustomerPdfController;
 use App\Http\Controllers\Admin\DriverExportController;
 use App\Http\Controllers\Admin\VehicleController;
+use App\Http\Controllers\Admin\AdminShiftBreakController;
 use App\Http\Controllers\Admin\AdminWorkShiftController;
 use App\Http\Controllers\Admin\CustomerReportController;
 use App\Http\Controllers\Admin\DriverReportController;
@@ -35,6 +36,7 @@ use App\Http\Controllers\Admin\AdminModuleApiTokenController;
 use App\Http\Controllers\Admin\AdminModuleController;
 use App\Http\Controllers\Admin\AdminModuleLogController;
 use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Admin\ShiftExportController;
 use App\Http\Controllers\Admin\UpdateSettingsController;
 use App\Http\Controllers\Admin\BackupSettingsController;
 use App\Http\Controllers\Admin\DispatchSettingsController;
@@ -42,8 +44,12 @@ use App\Http\Controllers\Admin\WeatherSettingsController;
 use App\Http\Controllers\Admin\FormatSettingsController;
 use App\Http\Controllers\Admin\JobTypeSettingsController;
 use App\Http\Controllers\Admin\ManualJobController as AdminManualJobController;
+use App\Http\Controllers\Driver\DriverBreakController;
 use App\Http\Controllers\Driver\DriverJobController;
+use App\Http\Controllers\Driver\DriverProfileController;
 use App\Http\Controllers\Driver\DriverShiftController;
+use App\Http\Controllers\Driver\DriverShiftExportController;
+use App\Http\Controllers\Driver\DriverShiftHistoryController;
 use App\Http\Controllers\Driver\DriverPhotoController;
 use App\Http\Controllers\Driver\DriverJobHistoryController;
 use App\Http\Controllers\Driver\ManualJobController as DriverManualJobController;
@@ -223,7 +229,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/jobs/{serviceJob}/corrected-proof', CorrectedProofController::class)->name('jobs.corrected-proof');
 
     Route::get('/workshifts', [AdminWorkShiftController::class, 'index'])->name('workshifts.index');
+    Route::get('/workshifts/export', ShiftExportController::class)->name('workshifts.export');
     Route::get('/workshifts/{workShift}', [AdminWorkShiftController::class, 'show'])->name('workshifts.show');
+    Route::patch('/workshifts/{workShift}/breaks/{break}', [AdminShiftBreakController::class, 'shorten'])->name('workshifts.breaks.shorten');
+    Route::delete('/workshifts/{workShift}/breaks/{break}', [AdminShiftBreakController::class, 'destroy'])->name('workshifts.breaks.destroy');
 
     Route::get('/overview/daily', [OverviewController::class, 'daily'])->name('overview.daily');
     Route::get('/overview/monthly', [OverviewController::class, 'monthly'])->name('overview.monthly');
@@ -336,6 +345,8 @@ Route::middleware(['auth', 'dsgvo', 'driver'])->prefix('driver')->name('driver.'
     })->name('home');
     Route::post('/shift/start', [DriverShiftController::class, 'start'])->name('shift.start');
     Route::post('/shift/end', [DriverShiftController::class, 'end'])->name('shift.end');
+    Route::post('/break/start', [DriverBreakController::class, 'start'])->name('break.start');
+    Route::post('/break/end', [DriverBreakController::class, 'end'])->name('break.end');
     Route::post('/job/start', [DriverJobController::class, 'start'])->name('job.start');
     Route::post('/job/end', [DriverJobController::class, 'end'])->name('job.end');
     Route::get('/job/active', [DriverJobController::class, 'active'])->name('job.active');
@@ -355,6 +366,12 @@ Route::middleware(['auth', 'dsgvo', 'driver'])->prefix('driver')->name('driver.'
 
     Route::get('/jobs', [DriverJobHistoryController::class, 'index'])->name('jobs.index');
     Route::get('/jobs/{job}', [DriverJobHistoryController::class, 'show'])->name('jobs.show');
+
+    Route::get('/me', DriverProfileController::class)->name('me');
+    Route::get('/me/export', DriverShiftExportController::class)->name('me.export');
+    Route::get('/me/shifts/{workShift}', [DriverShiftHistoryController::class, 'show'])->name('me.shift');
+    Route::post('/me/shifts/{workShift}/breaks', [DriverShiftHistoryController::class, 'storeBreak'])->name('me.breaks.store');
+    Route::patch('/me/shifts/{workShift}/breaks/{break}', [DriverShiftHistoryController::class, 'extendBreak'])->name('me.breaks.extend');
 });
 
 Route::middleware('auth')->group(function () {

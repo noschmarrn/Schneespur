@@ -1,5 +1,5 @@
 // Beim Abmelden die zwischengespeicherten Fahrerseiten vom Gerät löschen.
-// Die Workbox-Regel (vite.config.js) legt jede besuchte /driver/…-Seite
+// Die Workbox-Regel (vite.config.js) legt die Fahreransicht und jede besuchte /driver/…-Seite
 // 24 h in diesen Cache — darunter Verlaufsseiten mit der internen Notiz. Ein
 // geteiltes Firmenhandy zeigte sie sonst dem nächsten Fahrer ohne Netz.
 
@@ -23,6 +23,50 @@ export async function clearDriverCache(cachesApi) {
         await cachesApi.delete(DRIVER_CACHE);
     } catch {
         // Ein voller oder gesperrter Speicher darf das Abmelden nie verhindern.
+    }
+}
+
+const LAST_DRIVER_KEY = 'schneespur-last-driver';
+
+// Meldet sich der Vorgänger nicht ab, räumt niemand seine Seiten weg. Deshalb
+// merkt sich das Gerät den zuletzt gesehenen Fahrer.
+export async function clearCacheOnDriverChange(doc, storage, cachesApi) {
+    const id = doc.querySelector('meta[name="driver-id"]')?.getAttribute('content');
+    if (!id) return;
+    try {
+        if (storage.getItem(LAST_DRIVER_KEY) === id) return;
+    } catch {
+        // Gesperrter Speicher: Besitzer unbekannt, also verwerfen.
+    }
+    await clearDriverCache(cachesApi);
+    try {
+        storage.setItem(LAST_DRIVER_KEY, id);
+    } catch {
+        // Dann wird beim nächsten Aufruf erneut geleert.
+    }
+}
+
+// Beim allerersten Aufruf steuert der Service Worker die Seite noch nicht, und
+// nach einem Fahrerwechsel ist sie gerade verworfen worden. Ohne Nachladen
+// ließe sich die App dann im Funkloch nicht neu öffnen. Nach einem Update
+// verweist eine alte Seite auf gelöschte Dateien; maßgeblich ist die offene Seite.
+export async function storeDriverPages(cachesApi, fetchApi = globalThis.fetch, doc = globalThis.document) {
+    if (!cachesApi) return;
+    const assets = Array.from(doc?.querySelectorAll('script[src*="/build/"], link[href*="/build/"]') ?? [],
+        (el) => new URL(el.src || el.href).pathname);
+    try {
+        const cache = await cachesApi.open(DRIVER_CACHE);
+        for (const [url, accept] of [['/driver', 'text/html'], ['/driver/job/active', 'application/json']]) {
+            const cached = await cache.match(url);
+            if (cached) {
+                const html = url === '/driver' && assets.length ? await cached.text() : null;
+                if (html === null || assets.every((path) => html.includes(path))) continue;
+            }
+            const response = await fetchApi(url, { headers: { Accept: accept }, credentials: 'same-origin', redirect: 'manual' });
+            if (response.status === 200) await cache.put(url, response);
+        }
+    } catch {
+        // Ohne Netz oder Speicher: der nächste Aufruf holt es nach.
     }
 }
 

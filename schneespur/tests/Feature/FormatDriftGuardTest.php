@@ -31,7 +31,7 @@ class FormatDriftGuardTest extends TestCase
      * Hebel: dann würde eine spätere, echte Adressausgabe in derselben Datei
      * lautlos durchrutschen.
      *
-     * driver/dashboard.blade.php enthält daneben zwei weitere Stellen, die
+     * driver/partials/job-start.blade.php und driver/dashboard.blade.php enthalten daneben zwei weitere Stellen, die
      * bewußt nur Teile einer Adresse anfassen, aber unten keinen Eintrag
      * brauchen, weil kein Erkennungsmuster auf sie feuert: Zeile ~92 gibt in
      * einer auf 120px beschnittenen Zeile nur die Straße aus (zip/city
@@ -42,7 +42,7 @@ class FormatDriftGuardTest extends TestCase
      * aussieht.
      */
     private const ADDRESS_ALLOWED = [
-        'resources/views/driver/dashboard.blade.php' => [
+        'resources/views/driver/partials/job-start.blade.php' => [
             "x-text=\"[obj.street, obj.city].filter(Boolean).join(', ')\""
                 => 'street, city ist regionsneutral — der gemeinsame Anfang aller drei '
                     .'Adressmuster, kein regionaler Unterschied wird hier sichtbar; die Zeile '

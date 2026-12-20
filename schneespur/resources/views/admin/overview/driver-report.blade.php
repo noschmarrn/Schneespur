@@ -60,7 +60,10 @@
     @if(!$selectedDriver)
         {{-- No driver selected --}}
         <x-empty-state :heading="__('overview.driver_report_no_driver_selected')" />
-    @elseif($totalJobs > 0)
+    @elseif($totalJobs === 0 && ! $shiftRows)
+        <x-empty-state :heading="__('overview.driver_report_no_jobs_or_shifts')" />
+    @else
+        @if($totalJobs > 0)
         {{-- KPI Summary Cards --}}
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             {{-- Total jobs --}}
@@ -73,8 +76,7 @@
             <div class="bg-white rounded-lg shadow p-4">
                 <dt class="text-sm font-medium text-gray-500">{{ __('overview.driver_report_total_hours') }}</dt>
                 <dd class="mt-1 text-2xl font-semibold text-gray-900">
-                    @php $h = intdiv($totalMinutes, 60); $m = $totalMinutes % 60; @endphp
-                    {{ $h > 0 ? $h . 'h ' . $m . 'min' : $m . 'min' }}
+                    {{ format_hours((int) round($totalMinutes * 60)) }}
                 </dd>
             </div>
 
@@ -94,31 +96,38 @@
                 </dd>
             </div>
         </div>
+        @endif
 
         {{-- Shift Summary Cards --}}
-        @if($shiftCount > 0)
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        @if($shiftRows)
+            <dl class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
                 <div class="bg-white rounded-lg shadow p-4">
                     <dt class="text-sm font-medium text-gray-500">{{ __('overview.driver_report_shift_count') }}</dt>
-                    <dd class="mt-1 text-2xl font-semibold text-gray-900">{{ $shiftCount }}</dd>
+                    <dd class="mt-1 text-2xl font-semibold text-gray-900">{{ $shiftTotals['shifts'] }}</dd>
+                    @if(in_array(true, array_column($shiftRows, 'running'), true))
+                        <dd class="mt-1 text-xs text-gray-500">{{ __('overview.driver_report_running') }}</dd>
+                    @endif
                 </div>
-
                 <div class="bg-white rounded-lg shadow p-4">
                     <dt class="text-sm font-medium text-gray-500">{{ __('overview.driver_report_shift_total') }}</dt>
-                    <dd class="mt-1 text-2xl font-semibold text-gray-900">
-                        @php $sh = intdiv($totalShiftMinutes, 60); $sm = $totalShiftMinutes % 60; @endphp
-                        {{ $sh > 0 ? $sh . 'h ' . $sm . 'min' : $sm . 'min' }}
-                    </dd>
+                    <dd class="mt-1 text-2xl font-semibold text-gray-900">{{ format_hours($shiftTotals['shift_seconds']) }}</dd>
                 </div>
-
+                <div class="bg-white rounded-lg shadow p-4">
+                    <dt class="text-sm font-medium text-gray-500">{{ __('me.breaks_total') }}</dt>
+                    <dd class="mt-1 text-2xl font-semibold text-gray-900">{{ format_hours($shiftTotals['break_seconds']) }}</dd>
+                    @if($shiftTotals['deducted_seconds'] !== $shiftTotals['break_seconds'])
+                        <dd class="mt-1 text-xs text-gray-500">{{ __('me.breaks_deducted') }} {{ format_hours($shiftTotals['deducted_seconds']) }}</dd>
+                    @endif
+                </div>
+                <div class="bg-white rounded-lg shadow p-4">
+                    <dt class="text-sm font-medium text-gray-500">{{ __('me.work_time') }}</dt>
+                    <dd class="mt-1 text-2xl font-semibold text-gray-900">{{ format_hours($shiftTotals['work_seconds']) }}</dd>
+                </div>
                 <div class="bg-white rounded-lg shadow p-4">
                     <dt class="text-sm font-medium text-gray-500">{{ __('overview.driver_report_shift_avg') }}</dt>
-                    <dd class="mt-1 text-2xl font-semibold text-gray-900">
-                        @php $ah = intdiv($avgShiftMinutes, 60); $am = $avgShiftMinutes % 60; @endphp
-                        {{ $ah > 0 ? $ah . 'h ' . $am . 'min' : $am . 'min' }}
-                    </dd>
+                    <dd class="mt-1 text-2xl font-semibold text-gray-900">{{ $shiftTotals['shifts'] ? format_hours((int) round($shiftTotals['shift_seconds'] / $shiftTotals['shifts'])) : '–' }}</dd>
                 </div>
-            </div>
+            </dl>
         @else
             <div class="bg-white rounded-lg shadow p-4 mb-6">
                 <p class="text-sm text-gray-500">{{ __('overview.driver_report_no_shifts') }}</p>
@@ -126,6 +135,7 @@
         @endif
 
         {{-- Job Table --}}
+        @if($totalJobs > 0)
         <div class="bg-white overflow-hidden shadow-sm rounded-lg">
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200">
@@ -156,8 +166,7 @@
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ format_time($job->ended_at) }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
                                     @if($job->ended_at)
-                                        @php $jm = $job->started_at->diffInMinutes($job->ended_at); $jh = intdiv($jm, 60); $jr = $jm % 60; @endphp
-                                        {{ $jh > 0 ? $jh . 'h ' . $jr . 'min' : $jr . 'min' }}
+                                        {{ format_hours((int) $job->started_at->diffInSeconds($job->ended_at)) }}
                                     @else
                                         <span class="inline-flex items-center rounded-full px-2 py-1 text-xs font-medium bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20">
                                             {{ __('overview.active_badge') }}
@@ -170,8 +179,8 @@
                 </table>
             </div>
         </div>
-    @else
-        {{-- Driver selected but no jobs --}}
-        <x-empty-state :heading="__('overview.driver_report_no_jobs')" />
+        @else
+            <x-empty-state :heading="__('overview.driver_report_no_jobs')" />
+        @endif
     @endif
 </x-admin-layout>

@@ -89,15 +89,28 @@ export class SyncQueue {
     async getPending() {
         if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
         const all = (await this.db.getAllFromIndex(STORE_NAME, 'by_synced', SYNC_PENDING)).filter(ownedByCurrent);
-        return all.sort((a, b) => a.timestamp - b.timestamp);
+        // Einfügereihenfolge (autoIncrement-ID), nicht Uhrzeit: eine nachgehende Geräteuhr darf nichts umsortieren.
+        return all.sort((a, b) => a.id - b.id);
     }
 
-    async markSynced(id) {
+    // Für die Anzeige: offene Einträge und solche, die erst nach dieser
+    // Serverantwort angekommen sind. Die Antwort kann bis zu 24 h alt sein
+    // (Service Worker), etwa wenn das Netz direkt nach dem Senden wegbricht.
+    // Beide Zeiten stammen vom Server, die Geräteuhr spielt keine Rolle.
+    async getUnanswered(answeredAt) {
+        if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
+        const all = await this.db.getAll(STORE_NAME);
+        return all.filter((entry) => ownedByCurrent(entry)
+            && (entry.synced === SYNC_PENDING || (entry.synced === SYNC_DONE && entry.sentAt >= answeredAt)));
+    }
+
+    async markSynced(id, sentAt) {
         if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
         const entry = await this.db.get(STORE_NAME, id);
         if (!entry) return;
         entry.synced = SYNC_DONE;
         entry.syncedAt = Date.now();
+        entry.sentAt = sentAt;
         await this.db.put(STORE_NAME, entry);
     }
 
@@ -132,7 +145,8 @@ export class SyncQueue {
     async getFailed() {
         if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
         const all = (await this.db.getAllFromIndex(STORE_NAME, 'by_synced', SYNC_FAILED)).filter(ownedByCurrent);
-        return all.sort((a, b) => a.timestamp - b.timestamp);
+        // Einfügereihenfolge (autoIncrement-ID), nicht Uhrzeit: eine nachgehende Geräteuhr darf nichts umsortieren.
+        return all.sort((a, b) => a.id - b.id);
     }
 
     async failedCount() {

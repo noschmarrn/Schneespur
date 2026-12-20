@@ -11,12 +11,15 @@
     <div class="mt-6 bg-white shadow-sm rounded-lg overflow-hidden">
         <div class="px-6 py-4 border-b border-gray-200">
             <h3 class="text-base font-semibold text-gray-900">{{ __('workshift.detail_info') }}</h3>
+            @if ($workShift->is_manual)
+                <p class="mt-1 text-sm text-gray-500">{{ __('workshift.manual') }}@if ($row->contained) · {{ __('me.contained') }}@endif</p>
+            @endif
         </div>
         <div class="px-6 py-4">
             <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                     <dt class="text-sm font-medium text-gray-500">{{ __('workshift.col_driver') }}</dt>
-                    <dd class="mt-1 text-sm text-gray-900">{{ $workShift->user->name }}</dd>
+                    <dd class="mt-1 text-sm text-gray-900">{{ $workShift->user->displayName() }}</dd>
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">{{ __('workshift.col_started_at') }}</dt>
@@ -32,10 +35,20 @@
                         @endif
                     </dd>
                 </div>
-                <div>
-                    <dt class="text-sm font-medium text-gray-500">{{ __('workshift.col_duration') }}</dt>
-                    <dd class="mt-1 text-sm text-gray-900">{{ $duration ?? '–' }}</dd>
-                </div>
+                @unless ($row->running)
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">{{ __('me.shift_time') }}</dt>
+                        <dd class="mt-1 text-sm text-gray-900 tabular-nums">{{ format_hours($row->shiftSeconds) }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">{{ __('me.breaks_total') }}</dt>
+                        <dd class="mt-1 text-sm text-gray-900 tabular-nums">{{ format_hours($row->breakSeconds) }}@if ($row->deductedSeconds !== $row->breakSeconds), {{ __('me.breaks_deducted') }} {{ format_hours($row->deductedSeconds) }}@endif</dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">{{ __('me.work_time') }}</dt>
+                        <dd class="mt-1 text-sm font-semibold text-gray-900 tabular-nums">{{ format_hours($row->workSeconds) }}</dd>
+                    </div>
+                @endunless
             </dl>
             @if ($workShift->notes)
                 <div class="mt-4">
@@ -45,6 +58,8 @@
             @endif
         </div>
     </div>
+
+    @include('admin.workshifts._breaks', ['shift' => $row->shift])
 
     {{-- Jobs in this shift --}}
     <div class="mt-6 bg-white shadow-sm rounded-lg overflow-hidden">
@@ -58,8 +73,8 @@
                         <tr>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('job.col_customer') }}</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('job.col_type') }}</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('job.col_started_at') }}</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('job.col_ended_at') }}</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('workshift.col_started_at') }}</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('workshift.col_ended_at') }}</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('job.col_status') }}</th>
                             <th scope="col" class="relative px-6 py-3"><span class="sr-only">{{ __('workshift.col_actions') }}</span></th>
                         </tr>

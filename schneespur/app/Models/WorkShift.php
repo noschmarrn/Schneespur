@@ -18,6 +18,8 @@ class WorkShift extends Model
         'started_at',
         'ended_at',
         'notes',
+        'is_manual',
+        'paid_break_max_minutes',
     ];
 
     protected function casts(): array
@@ -25,6 +27,7 @@ class WorkShift extends Model
         return [
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
+            'is_manual' => 'boolean',
         ];
     }
 
@@ -36,5 +39,15 @@ class WorkShift extends Model
     public function jobs(): HasMany
     {
         return $this->hasMany(Job::class);
+    }
+
+    public function breaks(): HasMany
+    {
+        return $this->hasMany(ShiftBreak::class)->orderBy('started_at');
+    }
+
+    public function breakChanges(): HasMany
+    {
+        return $this->hasMany(ShiftBreakChange::class)->orderBy('id');
     }
 }

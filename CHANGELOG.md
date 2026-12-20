@@ -6,6 +6,47 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ---
 
+## [1.4.0] — Unreleased — Breaks, My Area, shift export
+
+Drivers can record breaks, also without a signal, and get their own area with their shifts, working time and password. Working time is now calculated in one place, with breaks deducted, and can be downloaded as PDF or CSV.
+
+**Total shift times of past periods may get smaller.** Overlapping shifts, for example the one created when a job is added afterwards, used to be counted twice. Every minute now counts once. Recorded times of regular shifts are not changed.
+
+### Added
+
+- **Breaks.** Drivers tap *Take a break* and *Back to work*. Starting a job or ending the shift ends the break. Breaks never appear in the customer portal, proofs of service or customer reports.
+- **The whole driver workflow works offline.** Starting and ending shifts, jobs and breaks switches the driver view right away, even after the app was closed and reopened without a signal. The actions are sent in order once the phone is back online. Photos still need a connection. For this the driver page itself, including site notes such as gate codes, is now kept on the device for up to 24 hours; it is cleared on logout and when another driver signs in.
+- **My Area** for drivers: their shifts with breaks and working time, their details, the privacy notice they confirmed, and a form to change their password.
+- **Correcting breaks, with a log.** After the shift, drivers can add a break or make one longer. The office can shorten or delete one, but not add or extend. Every such change is logged on the shift, and both sides see the same log. Changing breaks in the office needs the new permission `workshifts.edit`; admins have it automatically.
+- **Break reminder** under *Settings → Company & Location*: a notice in the driver view after a set number of hours without a break. Off by default.
+- **Paid short breaks:** breaks up to a set number of minutes can count as working time. By default every break is deducted. A change applies to shifts that start afterwards.
+- **Shift export as PDF and CSV**, for the office under *Work Shifts* and for drivers in My Area. The PDF covers one driver and up to 500 shifts; the CSV has no limit.
+- Help pages for breaks, My Area, the reminder and the exports.
+- Modules: events `ShiftBreakStarted` and `ShiftBreakEnded`.
+
+### Changed
+
+- **The retention period now also covers shifts.** If automatic deletion is switched on, finished shifts older than the period that have no jobs are deleted together with their breaks and change log. Until now they were kept forever. Export them first if you need them longer.
+- **Deleting the last job of a shift no longer deletes the shift**, because it is a record of working time. Only the shift created for a job added afterwards goes with its job.
+- **Driver report:** shows shift time, breaks and working time. The sum of job durations, formerly *Total Work Hours* (“Gesamt-Arbeitsstunden”), is now called *Total Time on Jobs* (“Gesamt-Einsatzzeit”).
+- A job cannot be added afterwards for a time in which the driver was on a break.
+- Drivers can no longer edit their name and e-mail address or delete their account themselves; they find their details in My Area.
+- The English interface says *Privacy notice* and *Driver data export* instead of *GDPR …*.
+- **Updater:** it no longer offers a version older than the installed one. Test installations can set `SCHNEESPUR_UPDATE_CHANNEL=beta` in `.env` to receive versions before their release; a corrected beta with the same version number is offered again. Without this setting nothing changes: you only get stable releases.
+
+### Fixed
+
+- **The driver data export was incomplete.** The files for jobs, shifts and locations contained only their header rows. They now contain the data, plus breaks, break changes and, in the export of a single driver, the photos.
+- **On servers with older MySQL/MariaDB defaults, ending a job or shift could overwrite its start time.** This affects databases with `explicit_defaults_for_timestamp` switched off, the default in MySQL 5.7 and in MariaDB before 10.10. The update corrects the tables. Wrong times that are already stored are not corrected.
+- If the driver is signed out or has to confirm a new privacy notice while actions are waiting to be sent, the driver pages now say so and link to the sign-in. The waiting actions are kept and sent afterwards.
+- The offline queue keeps its order when the network fails halfway, and a repeated shift, job or break action is not recorded twice.
+- The shift badge showed “no shift” on some driver pages during a shift.
+- Shifts of anonymized drivers caused an error in the shift list and on the shift page.
+- Starting a job without a job type now says which field is missing.
+- The button for renaming a job type says *Save* instead of *Save settings*.
+
+---
+
 ## [1.3.1] — 2026-12-19 — Custom job types, vehicle requirement hook, security updates
 
 Admins can add their own job types and hide built-in ones. Modules can require a vehicle when a driver starts a job.

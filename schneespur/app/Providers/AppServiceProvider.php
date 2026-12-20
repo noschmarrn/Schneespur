@@ -347,6 +347,7 @@ class AppServiceProvider extends ServiceProvider
             ['jobs.edit', __('permission.jobs_edit'), 'jobs'],
             ['jobs.delete', __('permission.jobs_delete'), 'jobs'],
             ['workshifts.view', __('permission.workshifts_view'), 'workshifts'],
+            ['workshifts.edit', __('permission.workshifts_edit'), 'workshifts'],
             ['reports.view', __('permission.reports_view'), 'reports'],
             ['alerts.view', __('permission.alerts_view'), 'alerts'],
             ['alerts.resolve', __('permission.alerts_resolve'), 'alerts'],

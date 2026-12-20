@@ -11,6 +11,9 @@
         <h3 class="text-lg font-semibold text-gray-800">{{ __('help.drivers_credentials_title') }}</h3>
         <p>{{ __('help.drivers_credentials_text') }}</p>
 
+        <h3 class="text-lg font-semibold text-gray-800">{{ __('help.drivers_me_title') }}</h3>
+        <p>{{ __('help.drivers_me_text') }}</p>
+
         <h3 class="text-lg font-semibold text-gray-800">{{ __('help.drivers_archive_title') }}</h3>
         <p>{{ __('help.drivers_archive_text') }}</p>
 

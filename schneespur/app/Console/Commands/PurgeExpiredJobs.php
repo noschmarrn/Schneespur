@@ -27,8 +27,10 @@ class PurgeExpiredJobs extends Command
 
         $jobs = $retentionService->getExpiredJobs($limit);
 
-        if ($jobs->isEmpty()) {
-            $this->info('Keine abgelaufenen Einsätze.');
+        $shifts = $retentionService->expiredShifts()->orderBy('ended_at')->limit($limit)->get();
+
+        if ($jobs->isEmpty() && $shifts->isEmpty()) {
+            $this->info('Keine abgelaufenen Einsätze oder Schichten.');
 
             return 0;
         }
@@ -43,13 +45,15 @@ class PurgeExpiredJobs extends Command
                     format_datetime($job->ended_at),
                 ]),
             );
+            $this->info("Schichten ohne Einsatz, die mit gelöscht würden: {$shifts->count()}");
 
             return 0;
         }
 
         $deleted = $retentionService->purge($limit);
+        $shiftsDeleted = $retentionService->lastShiftsDeleted;
 
-        $this->info("{$deleted} Einsätze gelöscht und in Monatsstatistik aggregiert.");
+        $this->info("{$deleted} Einsätze gelöscht und in Monatsstatistik aggregiert, {$shiftsDeleted} Schichten ohne Einsatz gelöscht.");
 
         if ($deleted < $jobs->count()) {
             $failed = $jobs->count() - $deleted;

@@ -37,6 +37,9 @@ class CompanyController extends Controller
             'driver_object_restriction' => app(\App\Services\ObjectVisibility::class)->isEnabled(),
             // Für die Rückfrage beim Einschalten: so viele Objekte sähe dann kein Fahrer.
             'unassigned_object_count' => \App\Models\CustomerObject::doesntHave('drivers')->count(),
+            // 0 = aus, im Formular ein leeres Feld.
+            'break_reminder_hours' => ((int) Setting::get('break_reminder_minutes', 0)) / 60 ?: '',
+            'paid_break_max_minutes' => (int) Setting::get('paid_break_max_minutes', 0) ?: '',
             'billing_increment_minutes' => app(\App\Services\Pricing\JobPricing::class)->incrementMinutes(),
             'default_locale' => Setting::get('default_locale', 'de'),
             'locales' => app(LocaleRegistry::class)->labels(),
@@ -73,6 +76,8 @@ class CompanyController extends Controller
             'report_show_amounts_present' => ['sometimes', 'boolean'],
             'driver_object_restriction' => ['sometimes', 'boolean'],
             'driver_object_restriction_present' => ['sometimes', 'boolean'],
+            'break_reminder_hours' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:24', 'multiple_of:0.25'],
+            'paid_break_max_minutes' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:120'],
             'billing_increment_minutes' => ['sometimes', 'integer', Rule::in(\App\Services\Pricing\JobPricing::INCREMENTS)],
             'default_locale' => ['required', 'string', Rule::in(app(LocaleRegistry::class)->codes())],
             // Not Rule::in() over 400-odd identifiers on every request — and a
@@ -102,6 +107,12 @@ class CompanyController extends Controller
         Setting::set('alert_overdue_hours', $validated['alert_overdue_hours'], 'int');
         if (array_key_exists('billing_increment_minutes', $validated)) {
             Setting::set('billing_increment_minutes', (int) $validated['billing_increment_minutes'], 'int');
+        }
+        if (array_key_exists('break_reminder_hours', $validated)) {
+            Setting::set('break_reminder_minutes', (int) round((float) $validated['break_reminder_hours'] * 60), 'int');
+        }
+        if (array_key_exists('paid_break_max_minutes', $validated)) {
+            Setting::set('paid_break_max_minutes', (int) $validated['paid_break_max_minutes'], 'int');
         }
         if ($request->has('driver_object_restriction') || $request->has('driver_object_restriction_present')) {
             Setting::set(\App\Services\ObjectVisibility::SETTING, $request->boolean('driver_object_restriction'), 'bool');
