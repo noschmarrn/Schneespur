@@ -6,6 +6,7 @@ use App\Models\GpsPoint;
 use App\Models\Job;
 use App\Models\PendingGpsPoint;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Zwischenspeicher für Standorte, die verspätet ankommen und (noch) in keinen
@@ -123,7 +124,8 @@ class PendingGpsPoints
             return false;
         }
 
-        $this->takeBackAfterEnd($job);
+        // Die Zeilensperre muß vom Lesen bis zum Löschen halten: ein zweiter Ping schreibt womöglich gerade.
+        DB::transaction(fn () => $this->takeBackAfterEnd($job));
 
         return true;
     }

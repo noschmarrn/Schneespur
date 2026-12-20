@@ -229,6 +229,26 @@ class PendingGpsPointTest extends TestCase
         $this->assertSame($next ? [] : ['09:59:50'], $this->pending());
     }
 
+    /** Sonst löschte das Aufräumen einen Punkt mit, den ein zweiter Ping zwischen Lesen und Löschen schreibt. */
+    public function test_cleanup_after_a_late_end_runs_in_a_transaction(): void
+    {
+        $life = app(JobLifecycleService::class);
+        $life->startShift($this->driver, at: $this->at('08:00:00'));
+        $job = $life->startJob($this->driver, $this->object, 'raumen', at: $this->at('08:05:00'));
+        $life->endJob($this->driver, at: $this->at('08:30:00'));
+        $outside = DB::transactionLevel();
+        $levels = [];
+        DB::listen(function ($query) use (&$levels) {
+            if (str_starts_with($query->sql, 'delete') && str_contains($query->sql, 'gps_points')) {
+                $levels[] = DB::transactionLevel();
+            }
+        });
+
+        $this->assertTrue(app(PendingGpsPoints::class)->endedBefore($job, $this->at('09:00:00')->getTimestamp()));
+
+        $this->assertSame([$outside + 1], $levels);
+    }
+
     /** Pünktlich beendet bleibt alles wie gehabt: eine vorgehende Handyuhr kostet nicht die letzten Punkte. */
     public function test_point_stored_while_its_job_is_ended_on_time_stays(): void
     {
