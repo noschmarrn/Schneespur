@@ -89,7 +89,7 @@
                             <select id="customer_object_id" name="customer_object_id" x-model.number="selectedObjectId" x-bind:required="objects.length > 1" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
                                 <option value="">— {{ __('job.field_object') }} —</option>
                                 <template x-for="obj in objects" :key="obj.id">
-                                    <option :value="obj.id" x-text="obj.name + (obj.street ? ' (' + obj.street + ')' : '')"></option>
+                                    <option :value="obj.id" :selected="obj.id === selectedObjectId" x-text="obj.name + (obj.street ? ' (' + obj.street + ')' : '')"></option>
                                 </template>
                             </select>
                             <x-input-error :messages="$errors->get('customer_object_id')" class="mt-2" />

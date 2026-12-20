@@ -110,4 +110,10 @@ class ManualJobFormStateTest extends TestCase
         $followUp->assertSee('selectedCustomerId: '.$customer->id, false);
         $followUp->assertSee('selectedObjectId: '.$object->id, false);
     }
+
+    public function test_the_object_option_is_selected_when_the_form_comes_back(): void
+    {
+        $this->actingAs($this->admin())->get(route('admin.jobs.manual.create'))->assertOk()
+            ->assertSee(':selected="obj.id === selectedObjectId"', false);
+    }
 }
