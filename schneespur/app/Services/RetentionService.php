@@ -17,6 +17,9 @@ use Illuminate\Support\Facades\Log;
 
 class RetentionService
 {
+    /** Schichten, die der letzte purge()-Lauf geloescht hat (purge() selbst liefert die Einsatzzahl). */
+    public int $lastShiftsDeleted = 0;
+
     public function __construct(
         private readonly JobAuditService $auditService,
         private readonly StorageBackendRegistry $storageRegistry,
@@ -37,19 +40,22 @@ class RetentionService
     {
         $retentionYears = (int) Setting::get('retention_years', 3);
 
-        $query = Job::whereNotNull('ended_at')
+        $jobs = Job::whereNotNull('ended_at')
             ->where('ended_at', '<', now()->subYears($retentionYears));
+        $shifts = $this->expiredShifts();
 
-        $count = $query->count();
+        $count = $jobs->count();
+        $shiftCount = $shifts->count();
 
-        if ($count === 0) {
+        if ($count === 0 && $shiftCount === 0) {
             return null;
         }
 
-        $oldestDate = $query->min('ended_at');
+        $oldestDate = collect([$jobs->min('ended_at'), $shifts->min('ended_at')])->filter()->min();
 
         return (object) [
             'count' => $count,
+            'shiftCount' => $shiftCount,
             'oldestDate' => $oldestDate,
         ];
     }
@@ -157,7 +163,7 @@ class RetentionService
 
         if ($workShiftId) {
             // Nur eine nachgetragene Schicht geht mit; eine echte ist der Arbeitszeitnachweis.
-            WorkShift::where('id', $workShiftId)->where('is_manual', true)->whereDoesntHave('jobs')->delete();
+            $this->deleteShiftIfEmpty(WorkShift::where('is_manual', true), $workShiftId);
         }
     }
 
@@ -166,7 +172,7 @@ class RetentionService
         $deleted = $this->purgeJobs($this->getExpiredJobs($limit));
 
         // Nach den Einsaetzen, damit auch Schichten drankommen, die dieser Lauf geleert hat.
-        $this->purgeShifts($limit);
+        $this->lastShiftsDeleted = $this->purgeShifts($limit);
 
         return $deleted;
     }
@@ -186,13 +192,9 @@ class RetentionService
         $deleted = 0;
         foreach ($this->expiredShifts()->orderBy('ended_at')->limit($limit)->get() as $shift) {
             try {
-                // Pausen und Protokoll gehoeren zur Schicht; nicht auf Datenbank-Kaskaden verlassen.
-                DB::transaction(function () use ($shift) {
-                    ShiftBreak::where('work_shift_id', $shift->id)->delete();
-                    ShiftBreakChange::where('work_shift_id', $shift->id)->delete();
-                    $shift->delete();
-                });
-                $deleted++;
+                if ($this->deleteShiftIfEmpty($this->expiredShifts(), $shift->id)) {
+                    $deleted++;
+                }
             } catch (\Throwable $e) {
                 Log::error("Retention: Failed to delete work shift {$shift->id}", [
                     'work_shift_id' => $shift->id,
@@ -201,7 +203,30 @@ class RetentionService
             }
         }
 
+        if ($deleted > 0) {
+            Log::info("Retention: {$deleted} work shifts deleted");
+        }
+
         return $deleted;
+    }
+
+    /** Sperrt die Schicht und prueft sie erneut; ein inzwischen angehaengter Einsatz wuerde sonst per Kaskade mitgeloescht. */
+    private function deleteShiftIfEmpty(Builder $scope, int $id): bool
+    {
+        return DB::transaction(function () use ($scope, $id) {
+            $shift = $scope->whereKey($id)->whereDoesntHave('jobs')->lockForUpdate()->first();
+
+            if (! $shift) {
+                return false;
+            }
+
+            // Pausen und Protokoll gehoeren zur Schicht; nicht auf Datenbank-Kaskaden verlassen.
+            ShiftBreak::where('work_shift_id', $id)->delete();
+            ShiftBreakChange::where('work_shift_id', $id)->delete();
+            $shift->delete();
+
+            return true;
+        });
     }
 
     private function purgeJobs(Collection $jobs): int

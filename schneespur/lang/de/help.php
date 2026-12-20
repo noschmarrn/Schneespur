@@ -150,7 +150,7 @@ return [
     'dsgvo_anonymize_title'     => 'Anonymisierung',
     'dsgvo_anonymize_text'      => 'Die Anonymisierungsfunktion ersetzt personenbezogene Daten durch Platzhalter, ohne die verknüpften Einsatzdaten zu löschen. Nutzen Sie diese Funktion, wenn ein Fahrer die Löschung seiner Daten verlangt, aber die Einsatznachweise aus rechtlichen Gründen aufbewahrt werden müssen.',
     'dsgvo_retention_title'     => 'Aufbewahrungsfristen',
-    'dsgvo_retention_text'      => 'Unter Einstellungen können Sie Aufbewahrungsfristen festlegen. Nach Ablauf der Frist werden Einsatzdaten automatisch zur Löschung markiert. Die empfohlene Aufbewahrungsfrist für Einsatznachweise beträgt 3 Jahre (Verjährungsfrist für Verkehrssicherungspflicht-Ansprüche).',
+    'dsgvo_retention_text'      => 'Unter Einstellungen können Sie Aufbewahrungsfristen festlegen. Nach Ablauf der Frist werden Einsatzdaten sowie beendete Schichten ohne Einsatz samt Pausen automatisch zur Löschung markiert. Die empfohlene Aufbewahrungsfrist für Einsatznachweise beträgt 3 Jahre (Verjährungsfrist für Verkehrssicherungspflicht-Ansprüche).',
     'dsgvo_deletion_title'      => 'Datenlöschung',
     'dsgvo_deletion_text'       => 'Über die DSGVO-Verwaltung können Sie einzelne Datensätze oder ganze Zeiträume löschen. Die Löschung ist unwiderruflich. Stellen Sie sicher, dass keine laufenden Rechtsstreitigkeiten bestehen, bevor Sie Einsatznachweise löschen.',
 
@@ -162,7 +162,7 @@ return [
     'settings_address_title'   => 'Betriebsadresse',
     'settings_address_text'    => 'Die Betriebsadresse wird im Firmenkopf der PDF-Exporte und auf der Kunden-Dokumentation verwendet.',
     'settings_retention_title' => 'Aufbewahrungsfristen',
-    'settings_retention_text'  => 'Legen Sie fest, nach wie vielen Monaten Einsatzdaten automatisch zur Löschung vorgeschlagen werden. Die Voreinstellung ist 36 Monate (3 Jahre). Änderungen wirken sich nur auf zukünftige Löschvorschläge aus.',
+    'settings_retention_text'  => 'Legen Sie fest, nach wie vielen Monaten Einsatzdaten sowie beendete Schichten ohne Einsatz samt Pausen automatisch zur Löschung vorgeschlagen werden. Die Voreinstellung ist 36 Monate (3 Jahre). Änderungen wirken sich nur auf zukünftige Löschvorschläge aus.',
     'settings_season_title'    => 'Saisonzeitraum',
     'settings_season_text'     => 'Definieren Sie den Winterdienst-Saisonzeitraum (z. B. Oktober bis April). Dieser Zeitraum wird für saisonale Auswertungen und als Voreinstellung bei Exporten verwendet.',
 

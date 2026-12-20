@@ -9,7 +9,12 @@
             </div>
             <div class="ml-3">
                 <p class="text-sm text-amber-700">
-                    {{ __('job.retention_hint', ['count' => $retentionStats->count]) }}
+                    @if ($retentionStats->count > 0)
+                        {{ trans_choice('job.retention_hint_jobs', $retentionStats->count) }}
+                    @endif
+                    @if ($retentionStats->shiftCount > 0)
+                        {{ trans_choice('job.retention_hint_shifts', $retentionStats->shiftCount) }}
+                    @endif
                     {{ __('job.retention_hint_oldest', ['date' => format_date(\Carbon\Carbon::parse($retentionStats->oldestDate))]) }}
                 </p>
                 <p class="mt-1">

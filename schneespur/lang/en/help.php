@@ -150,7 +150,7 @@ return [
     'dsgvo_anonymize_title'     => 'Anonymization',
     'dsgvo_anonymize_text'      => 'The anonymization function replaces personal data with placeholders without deleting linked job data. Use this function when a driver requests deletion of their data but job reports must be retained for legal reasons.',
     'dsgvo_retention_title'     => 'Retention Periods',
-    'dsgvo_retention_text'      => 'Under Settings you can define retention periods. After the period expires, job data is automatically flagged for deletion. The recommended retention period for job reports is 3 years (statute of limitations for duty of care claims).',
+    'dsgvo_retention_text'      => 'Under Settings you can define retention periods. After the period expires, job data and finished shifts without jobs, including their breaks, are automatically flagged for deletion. The recommended retention period for job reports is 3 years (statute of limitations for duty of care claims).',
     'dsgvo_deletion_title'      => 'Data Deletion',
     'dsgvo_deletion_text'       => 'Via the GDPR management you can delete individual records or entire time periods. Deletion is irreversible. Ensure there are no ongoing legal disputes before deleting job reports.',
 
@@ -162,7 +162,7 @@ return [
     'settings_address_title'   => 'Business Address',
     'settings_address_text'    => 'The business address is used in the company header of PDF exports and customer documentation.',
     'settings_retention_title' => 'Retention Periods',
-    'settings_retention_text'  => 'Define after how many months job data is automatically suggested for deletion. The default is 36 months (3 years). Changes only affect future deletion suggestions.',
+    'settings_retention_text'  => 'Define after how many months job data and finished shifts without jobs, including their breaks, are automatically suggested for deletion. The default is 36 months (3 years). Changes only affect future deletion suggestions.',
     'settings_season_title'    => 'Season Period',
     'settings_season_text'     => 'Define the winter service season period (e.g. October to April). This period is used for seasonal reports and as the default filter for exports.',
 

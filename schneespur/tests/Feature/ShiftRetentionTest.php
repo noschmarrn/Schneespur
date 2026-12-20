@@ -144,4 +144,43 @@ class ShiftRetentionTest extends TestCase
         $this->assertNotNull(WorkShift::find($s->id));
         $this->assertSame(1, ShiftBreak::where('work_shift_id', $s->id)->count());
     }
+
+    public function test_job_attached_after_selection_is_not_deleted_with_the_shift(): void
+    {
+        $shift = $this->shift('2020-01-10 08:00', '2020-01-10 16:00');
+        $job = null;
+
+        // Wie ein Einsatz, der zwischen Auswahl und Loeschen an die Schicht gehaengt wird.
+        WorkShift::retrieved(function (WorkShift $s) use (&$job) {
+            $job ??= $this->job($s, now()->toDateTimeString(), now()->addHour()->toDateTimeString());
+        });
+
+        $this->assertSame(0, app(RetentionService::class)->purgeShifts());
+        $this->assertNotNull(WorkShift::find($shift->id));
+        $this->assertNotNull(Job::find($job->id));
+    }
+
+    public function test_failing_shift_deletion_does_not_stop_the_others(): void
+    {
+        $bad = $this->shift('2020-01-01 08:00', '2020-01-01 16:00');
+        $good = $this->shift('2020-01-02 08:00', '2020-01-02 16:00');
+        WorkShift::deleting(fn (WorkShift $s) => $s->id === $bad->id ? throw new \RuntimeException('boom') : null);
+
+        $this->assertSame(1, app(RetentionService::class)->purgeShifts());
+        $this->assertNotNull(WorkShift::find($bad->id));
+        $this->assertNull(WorkShift::find($good->id));
+    }
+
+    public function test_dashboard_stats_count_expired_shifts_and_command_reports_them(): void
+    {
+        $this->assertNull(app(RetentionService::class)->getRetentionStats());
+        $this->shift('2020-01-10 08:00', '2020-01-10 16:00');
+
+        $stats = app(RetentionService::class)->getRetentionStats();
+        $this->assertSame(0, $stats->count);
+        $this->assertSame(1, $stats->shiftCount);
+
+        Setting::set('retention_auto_delete', true);
+        $this->artisan('jobs:retention-delete')->expectsOutputToContain('1 Schichten ohne Einsatz gelöscht')->assertExitCode(0);
+    }
 }

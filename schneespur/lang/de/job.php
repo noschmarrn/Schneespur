@@ -156,7 +156,8 @@ return [
     'duration_hours' => ':hours Stunde|:hours Stunden',
     'duration_minutes' => ':minutes Min.',
 
-    'retention_hint' => ':count Einsätze überschreiten die Aufbewahrungsfrist.',
+    'retention_hint_jobs' => '{1} :count Einsatz überschreitet die Aufbewahrungsfrist.|[2,*] :count Einsätze überschreiten die Aufbewahrungsfrist.',
+    'retention_hint_shifts' => '{1} :count Schicht ohne Einsatz überschreitet die Aufbewahrungsfrist.|[2,*] :count Schichten ohne Einsatz überschreiten die Aufbewahrungsfrist.',
     'retention_hint_oldest' => 'Ältester: :date.',
     'retention_hint_action' => 'Aufbewahrungseinstellungen prüfen',
     'corrected_proof_hint' => 'Das Wetter wurde nach der Nachweis-Mail aktualisiert. Der Kunde hat noch den alten Stand.',

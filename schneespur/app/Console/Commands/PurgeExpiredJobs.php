@@ -51,8 +51,9 @@ class PurgeExpiredJobs extends Command
         }
 
         $deleted = $retentionService->purge($limit);
+        $shiftsDeleted = $retentionService->lastShiftsDeleted;
 
-        $this->info("{$deleted} Einsätze gelöscht und in Monatsstatistik aggregiert.");
+        $this->info("{$deleted} Einsätze gelöscht und in Monatsstatistik aggregiert, {$shiftsDeleted} Schichten ohne Einsatz gelöscht.");
 
         if ($deleted < $jobs->count()) {
             $failed = $jobs->count() - $deleted;
