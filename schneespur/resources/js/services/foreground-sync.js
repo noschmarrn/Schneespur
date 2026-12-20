@@ -36,12 +36,16 @@ export class ForegroundSync {
     async flush() {
         if (this.syncing || !navigator.onLine) return;
         this.syncing = true;
-
-        const pending = await this.queue.getPending();
-        if (pending.length === 0) {
+        try {
+            await this._flush();
+        } finally {
             this.syncing = false;
-            return;
         }
+    }
+
+    async _flush() {
+        const pending = await this.queue.getPending();
+        if (pending.length === 0) return;
 
         window.dispatchEvent(new CustomEvent('sync:start', { detail: { count: pending.length } }));
 
@@ -50,7 +54,6 @@ export class ForegroundSync {
             csrfToken = await this._refreshCsrfToken();
         } catch {
             window.dispatchEvent(new CustomEvent('sync:error', { detail: { reason: 'csrf_refresh_failed' } }));
-            this.syncing = false;
             return;
         }
 
@@ -81,20 +84,32 @@ export class ForegroundSync {
                     await this.queue.markSynced(entry.id);
                     syncedCount++;
                 }
-            } catch {
+            } catch (error) {
                 failedCount++;
-                const retryCount = (entry.retryCount || 0) + 1;
+                // Keep it, do not delete it. A dropped entry is an action
+                // the driver performed and nobody has any record of.
+                if (error?.response?.status === 422) {
+                    // Der Server lehnt den Eintrag endgültig ab; die späteren
+                    // sind davon unabhängig.
+                    await this.queue.markFailed(entry.id, 'rejected');
+                    window.dispatchEvent(new CustomEvent('sync:error', {
+                        detail: { entryId: entry.id, reason: 'rejected', url: entry.url },
+                    }));
+                    continue;
+                }
 
+                const retryCount = (entry.retryCount || 0) + 1;
                 if (retryCount >= MAX_RETRIES) {
-                    // Keep it, do not delete it. A dropped entry is an action
-                    // the driver performed and nobody has any record of.
                     await this.queue.markFailed(entry.id, 'max_retries');
                     window.dispatchEvent(new CustomEvent('sync:error', {
                         detail: { entryId: entry.id, reason: 'max_retries', url: entry.url },
                     }));
-                } else {
-                    await this._updateRetryCount(entry.id, retryCount);
+                    continue;
                 }
+                await this._updateRetryCount(entry.id, retryCount);
+                // Vorübergehend: spätere Einträge bauen auf diesem auf, also
+                // beim nächsten Lauf hier weitermachen.
+                break;
             }
         }
 
@@ -107,8 +122,6 @@ export class ForegroundSync {
                 failedStored: await this.queue.failedCount(),
             },
         }));
-
-        this.syncing = false;
     }
 
     // Holt das Token frisch aus einer HTML-Seite: Ist die Sitzung abgelaufen,

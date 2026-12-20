@@ -89,7 +89,8 @@ export class SyncQueue {
     async getPending() {
         if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
         const all = (await this.db.getAllFromIndex(STORE_NAME, 'by_synced', SYNC_PENDING)).filter(ownedByCurrent);
-        return all.sort((a, b) => a.timestamp - b.timestamp);
+        // Einfügereihenfolge (autoIncrement-ID), nicht Uhrzeit: eine nachgehende Geräteuhr darf nichts umsortieren.
+        return all.sort((a, b) => a.id - b.id);
     }
 
     async markSynced(id) {
@@ -132,7 +133,8 @@ export class SyncQueue {
     async getFailed() {
         if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
         const all = (await this.db.getAllFromIndex(STORE_NAME, 'by_synced', SYNC_FAILED)).filter(ownedByCurrent);
-        return all.sort((a, b) => a.timestamp - b.timestamp);
+        // Einfügereihenfolge (autoIncrement-ID), nicht Uhrzeit: eine nachgehende Geräteuhr darf nichts umsortieren.
+        return all.sort((a, b) => a.id - b.id);
     }
 
     async failedCount() {

@@ -296,3 +296,114 @@ test('a csrf refresh that is redirected (session gone) clears the cached driver 
     assert.deepEqual(deleted, ['driver-pages-cache']);
     delete globalThis.caches;
 });
+
+// 1.4.0: ein vorübergehender Fehler hält die Warteschlange an, sonst liefen
+// spätere Einträge (z. B. Einsatzende) vor dem früheren (Einsatzstart) ein.
+function httpError(status) {
+    return Object.assign(new Error('http ' + status), { response: { status } });
+}
+
+async function queueThree(fs) {
+    await fs.queue.init();
+    for (const url of ['/a', '/b', '/c']) {
+        await fs.queue.addRequest({ url, method: 'POST', data: {} });
+    }
+}
+
+for (const [name, failure] of [
+    ['no response', () => new Error('network down')],
+    ['419', () => httpError(419)],
+    ['503', () => httpError(503)],
+    ['another 4xx', () => httpError(404)],
+]) {
+    test(`temporary failure (${name}) stops the flush, later entries are not sent`, async () => {
+        const fs = new ForegroundSync();
+        await queueThree(fs);
+        const sent = [];
+        globalThis.window.axios = axiosStub((config) => { sent.push(config.url); return Promise.reject(failure()); });
+        await fs.flush();
+
+        assert.deepEqual(sent, ['/a']);
+        const pending = await fs.queue.getPending();
+        assert.deepEqual(pending.map((e) => e.url), ['/a', '/b', '/c']);
+        assert.equal(pending[0].retryCount, 1);
+        assert.equal(fs.syncing, false);
+    });
+}
+
+test('third failed attempt marks the entry failed and continues with the next one', async () => {
+    const fs = new ForegroundSync();
+    await queueThree(fs);
+    const sent = [];
+    globalThis.window.axios = axiosStub((config) => {
+        sent.push(config.url);
+        return config.url === '/a' ? Promise.reject(httpError(503)) : Promise.resolve({ status: 200 });
+    });
+    await fs.flush();
+    await fs.flush();
+    assert.deepEqual(sent, ['/a', '/a']);
+    await fs.flush();
+
+    assert.deepEqual(sent, ['/a', '/a', '/a', '/b', '/c']);
+    const failed = await fs.queue.getFailed();
+    assert.deepEqual(failed.map((e) => [e.url, e.failedReason]), [['/a', 'max_retries']]);
+    assert.equal(await fs.queue.getCount(), 0);
+});
+
+test('422 marks the entry rejected at once and continues with the next one', async () => {
+    const fs = new ForegroundSync();
+    await queueThree(fs);
+    const sent = [];
+    globalThis.window.axios = axiosStub((config) => {
+        sent.push(config.url);
+        return config.url === '/a' ? Promise.reject(httpError(422)) : Promise.resolve({ status: 200 });
+    });
+    const errors = [];
+    globalThis.window.dispatchEvent = (event) => { if (event.type === 'sync:error') errors.push(event.detail); };
+    await fs.flush();
+
+    assert.deepEqual(sent, ['/a', '/b', '/c']);
+    const failed = await fs.queue.getFailed();
+    assert.deepEqual(failed.map((e) => [e.url, e.failedReason]), [['/a', 'rejected']]);
+    assert.equal(errors[0].reason, 'rejected');
+});
+
+test('all entries succeed: sent in the order they were queued, original time kept on resend', async () => {
+    const fs = new ForegroundSync();
+    await queueThree(fs);
+    const [first] = await fs.queue.getPending();
+    const sent = [];
+    let failOnce = true;
+    globalThis.window.axios = axiosStub((config) => {
+        sent.push(config);
+        if (failOnce) { failOnce = false; return Promise.reject(new Error('timeout')); }
+        return Promise.resolve({ status: 200 });
+    });
+    await fs.flush();
+    await fs.flush();
+
+    assert.deepEqual(sent.map((c) => c.url), ['/a', '/a', '/b', '/c']);
+    assert.equal(sent[1].data.client_occurred_at, first.timestamp);
+});
+
+test('getPending returns insertion order even if the clock went backwards', async () => {
+    const q = new SyncQueue();
+    await q.init();
+    const realNow = Date.now;
+    Date.now = () => 2000;
+    await q.addRequest({ url: '/first', method: 'POST', data: {} });
+    Date.now = () => 1000;
+    await q.addRequest({ url: '/second', method: 'POST', data: {} });
+    Date.now = realNow;
+
+    assert.deepEqual((await q.getPending()).map((e) => e.url), ['/first', '/second']);
+});
+
+test('syncing is released when IndexedDB throws', async () => {
+    const fs = new ForegroundSync();
+    await queueThree(fs);
+    globalThis.window.axios = axiosStub(() => Promise.resolve({ status: 200 }));
+    fs.queue.removeSynced = async () => { throw new Error('idb'); };
+    await assert.rejects(fs.flush());
+    assert.equal(fs.syncing, false);
+});
