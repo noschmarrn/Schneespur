@@ -43,6 +43,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => UserRole::class,
             'sees_all_objects' => 'boolean',
+            'password_set_by_admin' => 'boolean',
             'dsgvo_informed_at' => 'datetime',
             'confirmed_version' => 'integer',
             'anonymized_at' => 'datetime',

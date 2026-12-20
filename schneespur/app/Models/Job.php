@@ -31,6 +31,7 @@ class Job extends Model
         'is_manual',
         'travel_to_minutes',
         'travel_from_minutes',
+        'client_ref',
     ];
 
     protected function casts(): array

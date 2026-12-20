@@ -230,6 +230,7 @@ class JobLifecycleService
             'user_id' => $driver->id,
             'started_at' => $startedAt,
             'ended_at' => $endedAt,
+            'is_manual' => true,
         ]);
 
         WorkShiftStarted::dispatch($shift, $driver);
