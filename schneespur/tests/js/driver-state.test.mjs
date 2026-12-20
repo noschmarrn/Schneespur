@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deriveState, isRepeat, newClientRef, reminderDue } from '../../resources/js/services/driver-state.js';
+import {
+    deriveState, formFields, isRepeat, learnClock, mayReload, newClientRef, pageIsStale, reminderDue, submitRoute,
+} from '../../resources/js/services/driver-state.js';
 
 const T0 = Date.parse('2026-12-20T06:00:00Z');
 const MIN = 60_000;
@@ -147,4 +149,67 @@ test('newClientRef works without randomUUID (plain http)', () => {
     assert.match(a, /^[0-9a-f]{32}$/);
     assert.notEqual(a, newClientRef(only));
     assert.ok(newClientRef().length <= 64);
+});
+
+const HOUR = 60 * MIN;
+// Seite um T0 gerendert und geladen; die Geräteuhr geht zwei Stunden falsch.
+const DEVICE = T0 - 2 * HOUR;
+const age = (over) => pageIsStale({
+    answeredAt: T0 + MIN, previousAt: 0, renderedAt: T0, loadedAt: DEVICE, now: DEVICE + MIN, sessionMs: 2 * HOUR, ...over,
+});
+
+test('a page that was open all along is not stale, not even after a sleep', () => {
+    assert.equal(age(), false);
+    assert.equal(age({ answeredAt: T0 + HOUR, previousAt: T0 + MIN, now: DEVICE + HOUR }), false);
+});
+
+test('a page from the cache is stale', () => {
+    // Vor 50 Minuten gerendert, gerade erst geladen.
+    assert.equal(age({ answeredAt: T0 + 50 * MIN, now: DEVICE + 1000 }), true);
+});
+
+test('after a gap longer than the session the token is gone', () => {
+    assert.equal(age({ answeredAt: T0 + 3 * HOUR, previousAt: T0 + MIN, now: DEVICE + 3 * HOUR }), true);
+    // Regelmäßig abgefragt bleibt die Sitzung am Leben.
+    assert.equal(age({ answeredAt: T0 + 3 * HOUR, previousAt: T0 + 3 * HOUR - MIN, now: DEVICE + 3 * HOUR }), false);
+});
+
+test('an unusable date makes nothing stale', () => {
+    assert.equal(age({ answeredAt: NaN }), false);
+});
+
+test('submitRoute: pending entries first, a stale page needs a fresh token', () => {
+    assert.equal(submitRoute({ online: true, stale: false, pending: 0 }), 'native');
+    assert.equal(submitRoute({ online: true, stale: true, pending: 0 }), 'refresh');
+    assert.equal(submitRoute({ online: true, stale: false, pending: 1 }), 'queue');
+    assert.equal(submitRoute({ online: false, stale: true, pending: 0 }), 'queue');
+});
+
+test('mayReload: only a stale page nobody is working on', () => {
+    const free = { online: true, stale: true, pending: 0, busy: false, touched: false };
+    assert.equal(mayReload(free), true);
+    for (const blocked of [{ online: false }, { stale: false }, { pending: 1 }, { busy: true }, { touched: true }]) {
+        assert.equal(mayReload({ ...free, ...blocked }), false, JSON.stringify(blocked));
+    }
+});
+
+test('learnClock takes the offset only from a live answer', () => {
+    const none = { answeredAt: 0, offset: 0 };
+    const live = learnClock(none, T0, DEVICE, true);
+    assert.deepEqual(live, { answeredAt: T0, offset: 2 * HOUR });
+    // Dieselbe Antwort eine Stunde später: sie kam aus dem Speicher.
+    assert.equal(learnClock(live, T0, DEVICE + HOUR, true), live);
+    assert.equal(learnClock(live, T0 + MIN, DEVICE + HOUR, false), live);
+    assert.equal(learnClock(live, NaN, DEVICE, true), live);
+});
+
+test('queue entries are shown in server time', () => {
+    const view = deriveState(server(), [entry('/driver/break/start', 10)], 3 * MIN);
+    assert.equal(view.break.started_at, at(13));
+});
+
+test('formFields keeps repeated fields and otherwise the last value, like PHP', () => {
+    assert.deepEqual(formFields([['a', '1'], ['tags[]', 'x'], ['tags[]', 'y'], ['one[]', 'z'], ['box', '0'], ['box', '1'], ['l[0][t][]', 'q'], ['l[0][n]', '5']]), {
+        a: '1', tags: ['x', 'y'], one: ['z'], box: '1', 'l[0][t]': ['q'], 'l[0][n]': '5',
+    });
 });

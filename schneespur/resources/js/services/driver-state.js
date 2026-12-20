@@ -28,8 +28,8 @@ function namesJob(data, job) {
     return true;
 }
 
-function apply(view, action, entry, server) {
-    const at = new Date(entry.timestamp).toISOString();
+function apply(view, action, entry, server, clockOffset) {
+    const at = new Date(entry.timestamp + clockOffset).toISOString();
     const data = entry.data ?? {};
     const { state, shift, job } = view;
 
@@ -76,13 +76,14 @@ export function isRepeat(current, path) {
 
 /**
  * Der Server darf weiter sein als ein Eintrag (gesendet, Antwort verloren):
- * Wiederholungen ändern nichts.
+ * Wiederholungen ändern nichts. `clockOffset` rechnet die Gerätezeit der
+ * Einträge in Serverzeit um.
  */
-export function deriveState(server, entries) {
+export function deriveState(server, entries, clockOffset = 0) {
     let view = viewOf(server?.shift, server?.break, server?.job);
     for (const entry of entries) {
         const action = actionOf(entry.url);
-        if (action && !isRepeat(view, entry.url)) view = apply(view, action, entry, server);
+        if (action && !isRepeat(view, entry.url)) view = apply(view, action, entry, server, clockOffset);
     }
     return view;
 }
@@ -101,4 +102,47 @@ export function reminderDue(view, minutes, nowMs) {
 export function newClientRef(cryptoApi = globalThis.crypto) {
     if (cryptoApi.randomUUID) return cryptoApi.randomUUID();
     return Array.from(cryptoApi.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Kann das CSRF-Token der Seite veraltet sein? Entweder kam sie aus dem
+ * Speicher (seit dem Rendern verging mehr Zeit als seit dem Laden) oder das
+ * Gerät schlief länger, als eine Sitzung hält. `now`/`loadedAt` stammen von
+ * Date.now(): performance.now() steht still, während das Handy schläft.
+ */
+export function pageIsStale({ answeredAt, previousAt, renderedAt, loadedAt, now, sessionMs }) {
+    return (answeredAt - renderedAt) - (now - loadedAt) > 60_000
+        || answeredAt - Math.max(previousAt, renderedAt) > sessionMs;
+}
+
+/** native = Formular absenden, refresh = vorher frisches Token holen, queue = Warteschlange. */
+export function submitRoute({ online, stale, pending }) {
+    // Offene Einträge gehen vor, sonst überholte diese Aktion sie.
+    if (!online || pending > 0) return 'queue';
+    return stale ? 'refresh' : 'native';
+}
+
+export function mayReload({ online, stale, pending, busy, touched }) {
+    return online && stale && pending === 0 && !busy && !touched;
+}
+
+/**
+ * Abstand der Geräteuhr zur Serveruhr. Nur eine neue Antwort sagt etwas
+ * darüber; eine gespeicherte trägt die Uhrzeit von damals.
+ */
+export function learnClock(known, answeredAt, now, online) {
+    return online && answeredAt > known.answeredAt ? { answeredAt, offset: answeredAt - now } : known;
+}
+
+/** Formularfelder wie PHP sie liest: name[] sammelt, sonst gilt der letzte Wert. */
+export function formFields(entries) {
+    const data = {};
+    for (const [name, value] of entries) {
+        if (name.endsWith('[]')) {
+            (data[name.slice(0, -2)] ??= []).push(value);
+        } else {
+            data[name] = value;
+        }
+    }
+    return data;
 }

@@ -220,4 +220,6 @@ return [
     'break_job_start_hint' => 'Wenn Sie einen Einsatz starten, endet die Pause.',
     'break_reminder' => 'Keine Pause seit :time. Bitte denken Sie an Ihre Pause.',
     'offline_not_saved' => 'Die Aktion konnte auf diesem Gerät nicht gespeichert werden. Bitte versuchen Sie es noch einmal.',
+    'queue_sending' => 'Aktion wird übertragen …',
+    'dash_photo_pending_hint' => 'Fotos sind möglich, sobald der Einsatzstart übertragen ist.',
 ];

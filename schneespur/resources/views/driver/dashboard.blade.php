@@ -25,7 +25,13 @@
                         <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z" clip-rule="evenodd" />
                     </svg>
                 </div>
-                <p class="ml-3 text-sm font-medium text-amber-300" x-text="offlineFlash"></p>
+                <p class="ml-3 flex-1 text-sm font-medium text-amber-300" x-text="offlineFlash"></p>
+                <button type="button" x-show="flashSticky" @click="closeFlash()" aria-label="{{ __('ui.button_close') }}"
+                        class="-my-2 -mr-2 ml-2 shrink-0 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-amber-300 hover:bg-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+                    </svg>
+                </button>
             </div>
         </div>
 
@@ -220,7 +226,8 @@
                     <div>
                         {{-- Offline warning --}}
                         <p x-show="!photosPossible && photosRemaining > 0"
-                           class="mb-2 text-xs text-amber-400">{{ __('driver.dash_photo_offline_hint') }}</p>
+                           class="mb-2 text-sm text-amber-400"
+                           x-text="isOnline ? @js(__('driver.dash_photo_pending_hint')) : @js(__('driver.dash_photo_offline_hint'))"></p>
 
                         <label
                             class="flex items-center justify-center gap-2 w-full min-h-[56px] px-6 py-4 text-white text-lg font-semibold rounded-xl shadow-lg transition cursor-pointer"
@@ -359,10 +366,13 @@
                 answeredAt: 0,
                 view: { state: 'idle', shift: null, break: null, job: null },
                 pendingCount: 0,
-                // Seite kommt aus dem Speicher oder war offline: ihr CSRF-Token kann
-                // veraltet sein, Aktionen laufen dann über die Warteschlange.
+                // Das CSRF-Token der Seite kann veraltet sein (aus dem Speicher, war
+                // offline): vor dem Absenden ein frisches holen, sonst neu laden.
                 stale: !navigator.onLine,
                 renderedAt: {{ now()->getTimestampMs() }},
+                loadedAt: Date.now(),
+                sessionMs: {{ (int) config('session.lifetime') * 60000 }},
+                clock: { answeredAt: 0, offset: 0 },
                 submitting: false,
                 dirty: false,
                 clientRef: '',
@@ -376,6 +386,7 @@
                 allCustomerObjects: @json($allCustomerObjects),
                 selectedJobType: null,
                 selectedVehicleId: {{ $defaultVehicleId ?? 'null' }},
+                defaultVehicleId: {{ $defaultVehicleId ?? 'null' }},
                 photos: [],
                 photoUploading: false,
                 maxPhotos: {{ \App\Services\PhotoService::MAX_PHOTOS_PER_JOB }},
@@ -393,11 +404,13 @@
                 shiftStartedFormatted: '',
                 jobStartedFormatted: '',
                 offlineFlash: '',
+                flashSticky: false,
                 offlineFlashTimer: null,
                 phoneBattery: null,
                 batteryInterval: null,
                 batteryTemplate: @js(__('driver.phone_battery_low')),
                 offlineQueueLabel: @json(__('driver.offline_queued')),
+                queueSendingLabel: @js(__('driver.queue_sending')),
                 notSavedLabel: @js(__('driver.offline_not_saved')),
                 breakEndedLabel: @js(__('driver.break_ended_by_job')),
 
@@ -406,7 +419,6 @@
 
                 get photoButtonLabel() {
                     if (this.photoUploading) return @json(__('driver.dash_photo_uploading'));
-                    if (!this.photosPossible) return @json(__('driver.dash_photo_offline_hint'));
                     if (this.photosRemaining <= 0) return @json(__('driver.dash_photo_limit_reached'));
                     return @json(__('driver.dash_photo_capture'));
                 },
@@ -433,6 +445,19 @@
 
                 async init() {
                     this.clientRef = window.schneespurDriverState.newClientRef();
+                    try {
+                        this.clock = JSON.parse(localStorage.getItem('schneespur-clock')) ?? this.clock;
+                        // Hinweis, der beim automatischen Neuladen noch offen stand.
+                        const note = sessionStorage.getItem('schneespur-note');
+                        sessionStorage.removeItem('schneespur-note');
+                        if (note) this.showFlash(note, true);
+                    } catch (e) {
+                        // Speicher gesperrt: dann gilt die Geräteuhr.
+                    }
+                    // Nach dem Aufwecken gleich nachsehen, nicht erst bei der nächsten Abfrage.
+                    document.addEventListener('visibilitychange', () => {
+                        if (document.visibilityState === 'visible') this.refreshBattery();
+                    });
                     window.addEventListener('online', () => { this.isOnline = true; this.refresh(); });
                     window.addEventListener('offline', () => { this.isOnline = false; this.stale = true; });
                     window.addEventListener('sync:complete', () => this.refresh());
@@ -456,10 +481,11 @@
                     this.batteryInterval = setInterval(() => this.refreshBattery(), 60000);
                 },
 
-                // Nur der Akkustand, nie `state`: so stört die Abfrage keine offenen Formulare.
+                // Akkustand und Alter der Seite, nie `state`: so stört die Abfrage keine offenen Formulare.
                 async refreshBattery() {
                     try {
                         this.applyBattery(await this.loadActive());
+                        this.reloadIfStale();
                     } catch (e) {
                         this.phoneBattery = null;
                     }
@@ -474,10 +500,20 @@
                     const answeredAt = Date.parse(resp.headers.get('date'));
                     // Ohne Netz kommt die gespeicherte Antwort; sie verdrängt keine neuere.
                     if (!(answeredAt < this.answeredAt)) {
+                        const { pageIsStale, learnClock } = window.schneespurDriverState;
+                        const now = Date.now();
+                        const { renderedAt, loadedAt, sessionMs } = this;
+                        if (pageIsStale({ answeredAt, previousAt: this.answeredAt, renderedAt, loadedAt, now, sessionMs })) {
+                            this.stale = true;
+                        }
+                        this.clock = learnClock(this.clock, answeredAt, now, navigator.onLine);
+                        try {
+                            localStorage.setItem('schneespur-clock', JSON.stringify(this.clock));
+                        } catch (e) {
+                            // Speicher gesperrt: beim nächsten Aufruf neu lernen.
+                        }
                         this.server = data;
                         this.answeredAt = answeredAt;
-                        // Seite viel älter als ihr Aufruf: sie kam aus dem Speicher.
-                        if (answeredAt - this.renderedAt - performance.now() > 60000) this.stale = true;
                     }
                     return data;
                 },
@@ -486,17 +522,21 @@
                 // die 30-Minuten-Grenze des Servers gilt deshalb auch hier.
                 applyBattery(data) {
                     const b = data.phone_battery ?? null;
-                    this.phoneBattery = b && Date.now() - Date.parse(b.at) <= 30 * 60 * 1000 ? b : null;
+                    this.phoneBattery = b && this.serverNow() - Date.parse(b.at) <= 30 * 60 * 1000 ? b : null;
                 },
 
+                // Ein bleibender Hinweis hat einen Schließen-Knopf und übersteht das Neuladen.
                 showFlash(text, sticky = false) {
                     this.offlineFlash = text;
+                    this.flashSticky = sticky;
                     if (this.offlineFlashTimer) clearTimeout(this.offlineFlashTimer);
-                    if (sticky) return;
-                    this.offlineFlashTimer = setTimeout(() => {
-                        this.offlineFlash = '';
-                        this.reloadIfStale();
-                    }, 5000);
+                    if (!sticky) this.offlineFlashTimer = setTimeout(() => this.closeFlash(), 5000);
+                },
+
+                closeFlash() {
+                    this.offlineFlash = '';
+                    this.flashSticky = false;
+                    this.reloadIfStale();
                 },
 
                 // Auch Klicks: Modulfelder fügen Zeilen per Knopf hinzu, und hinter dem
@@ -514,23 +554,22 @@
                         return;
                     }
                     this.submitting = true;
-
-                    // Offene Einträge gehen vor, sonst überholte diese Aktion sie.
-                    if (navigator.onLine && !this.stale && this.pendingCount === 0) {
-                        // Bleibt die Seite doch offen, sind die Knöpfe wieder frei.
-                        setTimeout(() => { this.submitting = false; }, 15000);
-                        return;
-                    }
-
+                    // Erst die Warteschlange fragen, dann absenden; das geht nur nacheinander.
                     event.preventDefault();
                     event.stopPropagation();
 
-                    try {
-                        if (window.schneespurDriverState.isRepeat(this.view, form.action)) return;
+                    const { formFields, isRepeat, submitRoute } = window.schneespurDriverState;
+                    const data = formFields(new FormData(form));
+                    const queue = window.foregroundSync?.queue;
+                    const pending = await this.withTimeout(queue?.getCount(), 3000).catch(() => undefined) ?? this.pendingCount;
 
-                        const data = Object.fromEntries(new FormData(form).entries());
+                    const route = submitRoute({ online: navigator.onLine, stale: this.stale, pending });
+                    if (route !== 'queue' && await this.submitNatively(form, route === 'refresh')) return;
+
+                    try {
+                        if (isRepeat(this.view, form.action)) return;
+
                         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || data._token || '';
-                        const queue = window.foregroundSync.queue;
 
                         await queue.addRequest({
                             url: form.action,
@@ -546,7 +585,7 @@
                         if (wasOnBreak && this.state === 'job_active') {
                             this.showFlash(this.breakEndedLabel, true);
                         } else {
-                            this.showFlash(this.offlineQueueLabel);
+                            this.showFlash(navigator.onLine ? this.queueSendingLabel : this.offlineQueueLabel);
                         }
                     } catch (e) {
                         this.showFlash(this.notSavedLabel, true);
@@ -554,6 +593,30 @@
                         this.submitting = false;
                     }
                     window.foregroundSync?.flush();
+                },
+
+                withTimeout(promise, ms) {
+                    return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+                },
+
+                /** @returns {Promise<boolean>} false = nicht abgeschickt, die Aktion gehört in die Warteschlange */
+                async submitNatively(form, refreshToken) {
+                    if (refreshToken) {
+                        try {
+                            const token = await this.withTimeout(window.foregroundSync._refreshCsrfToken(), 8000);
+                            form.querySelector('input[name=_token]').value = token;
+                        } catch (e) {
+                            return false;
+                        }
+                    }
+                    // Eine Abfrage kann die Ansicht inzwischen gewechselt haben; ein
+                    // entferntes Formular schickt der Browser stillschweigend nicht ab.
+                    if (!form.isConnected) return false;
+                    // Bleibt die Seite doch offen, sind die Knöpfe wieder frei.
+                    setTimeout(() => { this.submitting = false; }, 15000);
+                    // Natives submit() löst kein neues submit-Ereignis aus.
+                    form.submit();
+                    return true;
                 },
 
                 async fetchState() {
@@ -574,7 +637,7 @@
                     }
                     this.pendingCount = entries.filter(entry => entry.synced === 0).length;
 
-                    const view = window.schneespurDriverState.deriveState(this.server, entries);
+                    const view = window.schneespurDriverState.deriveState(this.server, entries, this.clock.offset);
                     // Nur dieser Wechsel verwirft ein Formular; Schicht und Pause teilen sich eines.
                     const withoutJob = state => state === 'shift_active' || state === 'on_break';
                     if (view.state !== this.state && !(withoutJob(view.state) && withoutJob(this.state))) {
@@ -594,6 +657,7 @@
                         // Auswahl und Kennung sind verbraucht, der nächste Einsatz beginnt leer.
                         this.selectCustomer(null, '');
                         this.selectedJobType = null;
+                        this.selectedVehicleId = this.defaultVehicleId;
                         this.clientRef = window.schneespurDriverState.newClientRef();
                         this.startPolling();
                     } else {
@@ -622,15 +686,26 @@
 
                 // Holt Token, Objektliste und Hinweise frisch, aber nie unter den Fingern weg.
                 reloadIfStale() {
-                    if (!this.stale || !navigator.onLine || this.pendingCount > 0) return;
-                    if (this.submitting || this.photoUploading || this.offlineFlash) return;
-                    if (this.dirty || this.selectedCustomerId || this.selectedJobType) return;
+                    const may = window.schneespurDriverState.mayReload({
+                        online: navigator.onLine,
+                        stale: this.stale,
+                        pending: this.pendingCount,
+                        busy: this.submitting || this.photoUploading || (!!this.offlineFlash && !this.flashSticky),
+                        touched: this.dirty || !!this.selectedCustomerId || !!this.selectedJobType
+                            || this.selectedVehicleId !== this.defaultVehicleId,
+                    });
+                    if (!may) return;
+                    try {
+                        if (this.offlineFlash) sessionStorage.setItem('schneespur-note', this.offlineFlash);
+                    } catch (e) {
+                        // Speicher gesperrt: lieber eine frische Seite ohne den Hinweis.
+                    }
                     window.location.reload();
                 },
 
                 startPolling() {
                     this.stopPolling();
-                    this.pollInterval = setInterval(() => this.fetchState(), 30000);
+                    this.pollInterval = setInterval(() => this.refresh(), 30000);
                 },
 
                 stopPolling() {
@@ -652,14 +727,19 @@
                     if (this.view.break) this.breakDuration = this.elapsed(this.view.break.started_at);
 
                     const { reminderDue, workingSince } = window.schneespurDriverState;
-                    this.reminderVisible = reminderDue(this.view, this.server?.break_reminder_minutes, Date.now());
+                    this.reminderVisible = reminderDue(this.view, this.server?.break_reminder_minutes, this.serverNow());
                     if (this.reminderVisible) {
                         this.reminderText = this.reminderTemplate.replace(':time', this.formatTime(workingSince(this.view)));
                     }
                 },
 
+                // Beginn-Zeiten kommen vom Server; eine falsch gehende Geräteuhr verschöbe alle Dauern.
+                serverNow() {
+                    return Date.now() + this.clock.offset;
+                },
+
                 elapsed(isoStr) {
-                    const diff = Math.max(0, Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000));
+                    const diff = Math.max(0, Math.floor((this.serverNow() - new Date(isoStr).getTime()) / 1000));
                     const h = Math.floor(diff / 3600);
                     const m = Math.floor((diff % 3600) / 60);
                     const s = diff % 60;

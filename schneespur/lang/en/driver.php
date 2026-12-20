@@ -220,4 +220,6 @@ return [
     'break_job_start_hint' => 'Starting a job ends your break.',
     'break_reminder' => 'No break since :time. Remember to take one.',
     'offline_not_saved' => 'This action could not be saved on your device. Please try again.',
+    'queue_sending' => 'Sending your action …',
+    'dash_photo_pending_hint' => 'You can add photos as soon as the job start has been sent.',
 ];

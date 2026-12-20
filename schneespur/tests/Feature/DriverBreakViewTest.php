@@ -102,4 +102,26 @@ class DriverBreakViewTest extends TestCase
 
         $this->assertStringContainsString('x-data="{ show: navigator.onLine }"', $html);
     }
+
+    /** So schickt foreground-sync.js einen Eintrag: JSON, Token nur im Header. */
+    public function test_a_queued_entry_with_a_list_field_passes_validation(): void
+    {
+        $seen = null;
+        app(LifecycleFieldRegistry::class)->registerField(LifecyclePoint::ShiftStart, 'probe', [
+            'rules' => ['probe_tags' => ['required', 'array'], 'probe_tags.*' => ['string']],
+            'persist' => function ($entity, $data) use (&$seen) { $seen = $data; },
+        ]);
+
+        $this->actingAs($this->driver->fresh())->json('POST', route('driver.shift.start'), [
+            'probe_tags' => ['x', 'y'],
+            'client_occurred_at' => now()->getTimestampMs(),
+        ])->assertRedirect();
+
+        $this->assertSame(['x', 'y'], $seen['probe_tags'] ?? null);
+    }
+
+    public function test_the_client_message_can_be_closed(): void
+    {
+        $this->assertStringContainsString('@click="closeFlash()"', $this->page());
+    }
 }
