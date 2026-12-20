@@ -212,4 +212,12 @@ return [
     'phone_battery_low' => 'Phone battery (OwnTracks) :level % – please charge',
     'break_ended_by_job' => 'Job started. Your break ended when the job began. If it was shorter, your office can correct it.',
     'error_job_not_found' => 'The job to be ended was not found. Any job in progress stays open.',
+    'break_active' => 'On break',
+    'break_start' => 'Take a break',
+    'break_start_now' => 'Start break',
+    'break_resume' => 'Back to work',
+    'break_since' => 'On break since',
+    'break_job_start_hint' => 'Starting a job ends your break.',
+    'break_reminder' => 'No break since :time. Remember to take one.',
+    'offline_not_saved' => 'This action could not be saved on your device. Please try again.',
 ];

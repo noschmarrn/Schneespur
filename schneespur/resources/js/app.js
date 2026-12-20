@@ -6,7 +6,8 @@ import { foregroundSync } from './services/foreground-sync.js';
 import { SyncQueue } from './services/sync-queue.js';
 import { generateOwntracksQr } from './qrcode.js';
 import { formatDate, formatTime } from './format.js';
-import { installLogoutCacheClear } from './services/logout-cache.js';
+import { clearCacheOnDriverChange, installLogoutCacheClear, storeDriverPages } from './services/logout-cache.js';
+import * as driverState from './services/driver-state.js';
 
 window.Alpine = Alpine;
 window.L = L;
@@ -21,12 +22,18 @@ window.SyncQueue = SyncQueue;
 window.schneespurFormatTime = formatTime;
 window.schneespurFormatDate = formatDate;
 
+window.schneespurDriverState = driverState;
+
 if (window.location.pathname.startsWith('/driver')) {
     window.foregroundSync = foregroundSync;
     // The connectivity indicator awaits this before touching `queue.db` —
     // without it, a page that loads faster than IndexedDB opens could read
     // the queue before init() has actually finished.
-    window.foregroundSync.ready = foregroundSync.init();
+    // Vorher die Seiten eines anderen Fahrers verwerfen: die Fahreransicht
+    // wartet auf `ready`, bevor sie ihren Zustand lädt.
+    window.foregroundSync.ready = clearCacheOnDriverChange(document, window.localStorage, globalThis.caches)
+        .then(() => foregroundSync.init());
+    window.foregroundSync.ready.catch(() => {}).then(() => storeDriverPages(globalThis.caches));
 }
 
 // Auf jeder Seite, nicht nur unter /driver: ein Admin mit Fahrerrolle meldet

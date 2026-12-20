@@ -12,7 +12,7 @@
     "src": "node_modules/leaflet/dist/images/marker-icon.png"
   },
   "resources/css/app.css": {
-    "file": "assets/app-BdjzfehJ.css",
+    "file": "assets/app-dAyT7PkK.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -21,7 +21,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-D_RF_s-T.js",
+    "file": "assets/app-DsYFrBf6.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true

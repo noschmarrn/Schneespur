@@ -258,6 +258,35 @@
                 </div>
             </div>
 
+            {{-- Pausen (1.4.0) --}}
+            <div class="bg-white shadow-sm rounded-lg p-6 space-y-4">
+                <h3 class="text-lg font-medium text-gray-900">{{ __('settings.breaks_title') }}</h3>
+
+                <div>
+                    <label for="break_reminder_hours" class="block text-sm font-medium text-gray-700">{{ __('settings.break_reminder_hours') }}</label>
+                    <input type="number" name="break_reminder_hours" id="break_reminder_hours"
+                           value="{{ old('break_reminder_hours', $break_reminder_hours) }}"
+                           class="mt-1 block w-32 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                           min="0" max="24" step="0.25" aria-describedby="break_reminder_hours_help">
+                    <p id="break_reminder_hours_help" class="mt-1 text-sm text-gray-500">{{ __('settings.break_reminder_hours_help') }}</p>
+                    @error('break_reminder_hours')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="paid_break_max_minutes" class="block text-sm font-medium text-gray-700">{{ __('settings.paid_break_max_minutes') }}</label>
+                    <input type="number" name="paid_break_max_minutes" id="paid_break_max_minutes"
+                           value="{{ old('paid_break_max_minutes', $paid_break_max_minutes) }}"
+                           class="mt-1 block w-32 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                           min="0" max="120" step="1" aria-describedby="paid_break_max_minutes_help">
+                    <p id="paid_break_max_minutes_help" class="mt-1 text-sm text-gray-500">{{ __('settings.paid_break_max_minutes_help') }}</p>
+                    @error('paid_break_max_minutes')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+
             {{-- Sprache & Format --}}
             <div class="bg-white shadow-sm rounded-lg p-6 space-y-4">
                 <h3 class="text-lg font-medium text-gray-900">{{ __('settings.locale_title') }}</h3>

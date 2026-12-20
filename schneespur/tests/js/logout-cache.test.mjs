@@ -6,6 +6,8 @@ import {
     DRIVER_CACHE,
     isLogoutForm,
     clearDriverCache,
+    clearCacheOnDriverChange,
+    storeDriverPages,
 } from '../../resources/js/services/logout-cache.js';
 
 // Der Name entsteht in der Workbox-Konfiguration; ein Tippfehler auf einer
@@ -86,4 +88,62 @@ test('a double tap submits the logout only once', async () => {
     await first.done;
     await second.done;
     assert.equal(submits, 1);
+});
+
+const pageOf = (id) => ({ querySelector: () => (id === null ? null : { getAttribute: () => id }) });
+function fakeStorage(initial = {}) {
+    const data = { ...initial };
+    return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } };
+}
+function countingCaches() {
+    const calls = [];
+    return { calls, delete: async (name) => { calls.push(name); return true; } };
+}
+
+test('a change of driver clears the page cache, the same driver keeps it', async () => {
+    const storage = fakeStorage({ 'schneespur-last-driver': '1' });
+    const cachesApi = countingCaches();
+
+    await clearCacheOnDriverChange(pageOf('1'), storage, cachesApi);
+    assert.deepEqual(cachesApi.calls, []);
+
+    await clearCacheOnDriverChange(pageOf('2'), storage, cachesApi);
+    assert.deepEqual(cachesApi.calls, ['driver-pages-cache']);
+    assert.equal(storage.data['schneespur-last-driver'], '2');
+
+    await clearCacheOnDriverChange(pageOf('2'), storage, cachesApi);
+    assert.equal(cachesApi.calls.length, 1);
+});
+
+test('pages of an unknown owner are cleared, a page without driver touches nothing', async () => {
+    const cachesApi = countingCaches();
+    await clearCacheOnDriverChange(pageOf(null), fakeStorage(), cachesApi);
+    assert.deepEqual(cachesApi.calls, []);
+    await clearCacheOnDriverChange(pageOf('2'), fakeStorage(), cachesApi);
+    assert.equal(cachesApi.calls.length, 1);
+});
+
+test('a blocked storage neither throws nor keeps foreign pages', async () => {
+    const cachesApi = countingCaches();
+    const blocked = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
+    await assert.doesNotReject(clearCacheOnDriverChange(pageOf('2'), blocked, cachesApi));
+    assert.equal(cachesApi.calls.length, 1);
+});
+
+// Erster Besuch und Fahrerwechsel: die Seite selbst lief nicht durch den
+// Service Worker bzw. wurde gerade verworfen — ohne Nachladen ginge sie offline nicht auf.
+test('missing driver pages are stored, but never a redirect', async () => {
+    const store = new Map([['/driver/job/active', 'old']]);
+    const cachesApi = { open: async () => ({ match: async (u) => store.get(u), put: async (u, r) => { store.set(u, r); } }) };
+
+    await storeDriverPages(cachesApi, async () => ({ status: 0, type: 'opaqueredirect' }));
+    assert.equal(store.has('/driver'), false);
+
+    const ok = { status: 200 };
+    await storeDriverPages(cachesApi, async () => ok);
+    assert.equal(store.get('/driver'), ok);
+    assert.equal(store.get('/driver/job/active'), 'old');
+
+    await assert.doesNotReject(storeDriverPages(cachesApi, async () => { throw new Error('offline'); }));
+    await assert.doesNotReject(storeDriverPages(undefined));
 });

@@ -98,6 +98,7 @@ export class ForegroundSync {
             const { _token, ...data } = entry.data || {};
             let error = null;
             let ok = false;
+            let sentAt;
             try {
                 const response = await window.axios({
                     url: entry.url,
@@ -114,6 +115,7 @@ export class ForegroundSync {
                     },
                 });
                 ok = response.status >= 200 && response.status < 300;
+                sentAt = Date.parse(response.headers?.date);
             } catch (e) {
                 error = e;
             }
@@ -122,7 +124,7 @@ export class ForegroundSync {
                 // Nur das Senden entscheidet über Erfolg. Scheitert das Merken, bleibt der
                 // Eintrag offen; ein erneutes Senden erkennt der Server als Wiederholung.
                 try {
-                    await this.queue.markSynced(entry.id);
+                    await this.queue.markSynced(entry.id, sentAt);
                     syncedCount++;
                 } catch {
                     this._retryIn(RETRY_DELAYS_MS[0]);

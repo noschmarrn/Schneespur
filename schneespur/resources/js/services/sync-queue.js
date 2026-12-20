@@ -93,12 +93,24 @@ export class SyncQueue {
         return all.sort((a, b) => a.id - b.id);
     }
 
-    async markSynced(id) {
+    // Für die Anzeige: offene Einträge und solche, die erst nach dieser
+    // Serverantwort angekommen sind. Die Antwort kann bis zu 24 h alt sein
+    // (Service Worker), etwa wenn das Netz direkt nach dem Senden wegbricht.
+    // Beide Zeiten stammen vom Server, die Geräteuhr spielt keine Rolle.
+    async getUnanswered(answeredAt) {
+        if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
+        const all = await this.db.getAll(STORE_NAME);
+        return all.filter((entry) => ownedByCurrent(entry)
+            && (entry.synced === SYNC_PENDING || (entry.synced === SYNC_DONE && entry.sentAt >= answeredAt)));
+    }
+
+    async markSynced(id, sentAt) {
         if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
         const entry = await this.db.get(STORE_NAME, id);
         if (!entry) return;
         entry.synced = SYNC_DONE;
         entry.syncedAt = Date.now();
+        entry.sentAt = sentAt;
         await this.db.put(STORE_NAME, entry);
     }
 

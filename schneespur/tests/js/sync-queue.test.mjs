@@ -119,3 +119,24 @@ test('v1→v2 upgrade migrates legacy boolean synced values to numbers', async (
     assert.equal(pending[0].url, '/pending');
     assert.equal(await q.getCount(), 1);
 });
+
+// Die zwischengespeicherte Serverantwort kann älter sein als schon gesendete
+// Einträge (Netz bricht direkt nach dem Senden weg). Für die Anzeige zählen
+// sie deshalb mit, bis eine jüngere Antwort da ist.
+test('getUnanswered returns pending entries plus those sent after the server answer', async () => {
+    const q = new SyncQueue();
+    await q.init();
+    const early = await q.addRequest({ url: '/a', method: 'POST', data: {} });
+    const late = await q.addRequest({ url: '/b', method: 'POST', data: {} });
+    const failed = await q.addRequest({ url: '/c', method: 'POST', data: {} });
+    const unknown = await q.addRequest({ url: '/d', method: 'POST', data: {} });
+    const open = await q.addRequest({ url: '/e', method: 'POST', data: {} });
+    await q.markSynced(early, 1000);
+    await q.markSynced(late, 2000);
+    await q.markFailed(failed, 'rejected');
+    await q.markSynced(unknown);
+
+    assert.deepEqual((await q.getUnanswered(2000)).map((e) => e.id), [late, open]);
+    assert.deepEqual((await q.getUnanswered(3000)).map((e) => e.id), [open]);
+    assert.deepEqual((await q.getUnanswered(NaN)).map((e) => e.id), [open]);
+});

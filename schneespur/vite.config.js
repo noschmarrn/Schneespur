@@ -67,7 +67,14 @@ export default defineConfig({
                         },
                     },
                     {
-                        urlPattern: /\/driver\/.*/,
+                        // Wird als Text in sw.js übernommen, darf also auf
+                        // nichts außerhalb zugreifen. /driver selbst nur für
+                        // Seitenaufrufe: foreground-sync.js holt sich mit
+                        // fetch('/driver') ein frisches CSRF-Token, das nie aus
+                        // dem Speicher kommen darf.
+                        urlPattern: ({ request, sameOrigin, url }) => sameOrigin
+                            && (url.pathname.startsWith('/driver/')
+                                || (url.pathname === '/driver' && request.mode === 'navigate')),
                         handler: 'NetworkFirst',
                         options: {
                             cacheName: 'driver-pages-cache',
@@ -75,6 +82,13 @@ export default defineConfig({
                                 maxEntries: 50,
                                 maxAgeSeconds: 60 * 60 * 24,
                             },
+                            // Sonst läge nach Ablauf der Sitzung die Umleitung
+                            // oder die Anmeldeseite unter /driver.
+                            plugins: [{
+                                cacheWillUpdate: async ({ response }) => (
+                                    response.status === 200 && !response.redirected ? response : null
+                                ),
+                            }],
                         },
                     },
                     {

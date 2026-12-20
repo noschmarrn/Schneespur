@@ -68,4 +68,9 @@ return [
     'driver_object_restriction' => 'Drivers see only sites assigned to them',
     'driver_object_restriction_help' => 'When on, a driver only sees the sites assigned to them on the site form. New drivers see nothing at first. Drivers with “sees all sites” and admins still see everything.',
     'driver_object_restriction_confirm' => '{1} :count site has no driver yet. After saving, no driver will see it.|[2,*] :count sites have no driver yet. After saving, no driver will see them.',
+    'breaks_title' => 'Driver breaks',
+    'break_reminder_hours' => 'Remind drivers after this many hours without a break',
+    'break_reminder_hours_help' => 'In steps of 0.25 hours. Leave empty to turn reminders off. The clock starts with the shift and starts over after every break. The reminder shows while the driver has the app open. If rest or meal break requirements apply to your crew, pick a slightly lower value so drivers have time to finish the job they are on.',
+    'paid_break_max_minutes' => 'Count breaks of up to this many minutes as working time',
+    'paid_break_max_minutes_help' => 'Leave empty or enter 0 to deduct every break. Longer breaks are deducted in full. Changes apply to shifts that start afterwards.',
 ];

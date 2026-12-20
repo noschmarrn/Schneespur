@@ -520,3 +520,14 @@ test('a failed csrf refresh schedules a retry after 5 minutes; destroy clears th
     fs.destroy();
     assert.equal(timers[0].cleared, true);
 });
+
+test('a sent entry remembers the server time of its answer', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    const id = await fs.queue.addRequest({ url: '/x', method: 'POST', data: {} });
+    globalThis.window.axios = axiosStub(() => Promise.resolve({ status: 200, headers: { date: 'Sun, 20 Dec 2026 06:00:00 GMT' } }));
+
+    await fs.flush();
+
+    assert.equal((await fs.queue.db.get('pending_requests', id)).sentAt, Date.parse('2026-12-20T06:00:00Z'));
+});

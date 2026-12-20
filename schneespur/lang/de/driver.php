@@ -212,4 +212,12 @@ return [
     'phone_battery_low' => 'Handy-Akku (OwnTracks) :level % – bitte laden',
     'break_ended_by_job' => 'Einsatz gestartet. Ihre Pause wurde zum Einsatzbeginn beendet. War sie kürzer, kann Ihr Betrieb sie kürzen.',
     'error_job_not_found' => 'Der Einsatz, der beendet werden soll, wurde nicht gefunden. Ein laufender Einsatz bleibt offen.',
+    'break_active' => 'Pause',
+    'break_start' => 'Pause',
+    'break_start_now' => 'Pause starten',
+    'break_resume' => 'Weiterarbeiten',
+    'break_since' => 'In Pause seit',
+    'break_job_start_hint' => 'Wenn Sie einen Einsatz starten, endet die Pause.',
+    'break_reminder' => 'Keine Pause seit :time. Bitte denken Sie an Ihre Pause.',
+    'offline_not_saved' => 'Die Aktion konnte auf diesem Gerät nicht gespeichert werden. Bitte versuchen Sie es noch einmal.',
 ];

@@ -172,4 +172,30 @@ class ServiceWorkerScopeTest extends TestCase
             'A static public/manifest.webmanifest shadows the brand-aware route — Apache serves the file first'
         );
     }
+
+    /**
+     * Die Fahreransicht liegt auf /driver ohne Schrägstrich; die frühere Regel
+     * traf nur /driver/… — nach dem Neuöffnen ohne Netz blieb die App leer.
+     *
+     * Nur Seitenaufrufe: ForegroundSync holt sich mit fetch('/driver') ein
+     * frisches CSRF-Token, das nie aus dem Speicher kommen darf.
+     */
+    public function test_the_driver_page_itself_is_cached_for_navigations_only(): void
+    {
+        $sw = $this->serviceWorker();
+
+        $this->assertMatchesRegularExpression('/"\/driver"===?\w+\.pathname|\w+\.pathname===?"\/driver"/', $sw);
+        $this->assertMatchesRegularExpression('/"navigate"===?\w+\.mode|\w+\.mode===?"navigate"/', $sw);
+        $this->assertStringContainsString('startsWith("/driver/")', $sw);
+    }
+
+    /** Eine Umleitung zur Anmeldung darf nie als /driver im Speicher landen. */
+    public function test_only_direct_successful_answers_are_cached(): void
+    {
+        $sw = $this->serviceWorker();
+
+        $this->assertStringContainsString('cacheWillUpdate', $sw);
+        $this->assertMatchesRegularExpression('/200[!=]==?\w+\.status|\w+\.status[!=]==?200/', $sw);
+        $this->assertStringContainsString('.redirected', $sw);
+    }
 }
