@@ -15,7 +15,9 @@ Drivers can record breaks, also without a signal, and get their own area with th
 ### Added
 
 - **Breaks.** Drivers tap *Take a break* and *Back to work*. Starting a job or ending the shift ends the break. Breaks never appear in the customer portal, proofs of service or customer reports.
-- **The whole driver workflow works offline.** Starting and ending shifts, jobs and breaks switches the driver view right away, even after the app was closed and reopened without a signal. The actions are sent in order once the phone is back online. Photos still need a connection. For this the driver page itself, including site notes such as gate codes, is now kept on the device for up to 24 hours; it is cleared on logout and when another driver signs in.
+- **The whole driver workflow works offline.** Starting and ending shifts, jobs and breaks switches the driver view right away, even after the app was closed and reopened without a signal. The actions are sent in order once the phone is back online. For this the driver page itself, including site notes such as gate codes, is now kept on the device for up to 24 hours; it is cleared on logout and when another driver signs in.
+- **Photos without a signal.** Photos taken offline are reduced in size, kept on the device and shown in the job as *waiting*. They are sent once the phone is back online, also if the job has ended by then (up to 24 hours after its end), and never twice. The limit of 5 photos per job includes waiting ones. If a photo cannot be saved or the server refuses it, the driver is told why. Waiting entries belong to the driver who made them; signing out asks first if any are left. The proof of service is still e-mailed when the job ends, so photos that arrive later are missing from its attachment. They appear in the portal and in reports downloaded afterwards.
+- **A “No connection” page** appears when a driver opens a page that is not saved on the device, with a link back to the driver view.
 - **My Area** for drivers: their shifts with breaks and working time, their details, the privacy notice they confirmed, and a form to change their password.
 - **Correcting breaks, with a log.** After the shift, drivers can add a break or make one longer. The office can shorten or delete one, but not add or extend. Every such change is logged on the shift, and both sides see the same log. Changing breaks in the office needs the new permission `workshifts.edit`; admins have it automatically.
 - **Forgot password in the customer portal.** Customers request a link by e-mail and set a new password themselves. The link is valid for 60 minutes and works once; all other portal sessions of the customer end. The page never says whether an address is known.
@@ -55,6 +57,7 @@ Drivers can record breaks, also without a signal, and get their own area with th
 - The privacy notice shows the date its text was last saved instead of today's date, and its headings and lists are formatted.
 - *Alerts* with *All types* lists all alerts instead of asking for a type.
 - After an update the dashboard no longer offers the version that has just been installed.
+- The driver view no longer hangs on *Uploading…* if the phone cannot read an image, and a photo whose upload fails is kept and sent again instead of being lost.
 - Password errors name the field in the chosen language, and the local backup target has a readable name.
 - Icon buttons and search fields have names for screen readers, and two pages fit small phone screens.
 

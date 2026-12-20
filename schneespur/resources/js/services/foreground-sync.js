@@ -5,6 +5,17 @@ const MAX_RETRIES = 3;
 // Wartezeit bis zum nächsten Versuch nach einem Halt (Index = Zahl der Fehlversuche - 1).
 const RETRY_DELAYS_MS = [60_000, 300_000];
 const CSRF_RETRY_DELAY_MS = 300_000;
+// Bei schwachem Netz darf ein hängendes Foto die Warteschlange nicht festhalten.
+const PHOTO_TIMEOUT_MS = 120_000;
+
+function photoForm(photo, fields) {
+    const form = new FormData();
+    for (const [name, value] of Object.entries(fields)) {
+        if (value !== null && value !== undefined) form.append(name, value);
+    }
+    form.append('photo', new Blob([photo.bytes], { type: photo.type }), photo.name);
+    return form;
+}
 
 export class ForegroundSync {
     constructor() {
@@ -93,8 +104,10 @@ export class ForegroundSync {
         let syncedCount = 0;
         let failedCount = 0;
         let stopped = false;
+        let photosDown = false;
 
         for (const entry of pending) {
+            if (entry.photo && photosDown) continue;
             // Das `_token` im Formular stammt aus der alten Sitzung und würde vor dem
             // Header geprüft (VerifyCsrfToken) — also weg damit, auch bei Altbeständen.
             const { _token, ...data } = entry.data || {};
@@ -102,20 +115,21 @@ export class ForegroundSync {
             let ok = false;
             let sentAt;
             try {
+                // Wann der Fahrer wirklich gedrückt hat — der Server prüft
+                // den Wert auf Plausibilität (App\Support\ClientMoment).
+                const fields = { ...data, client_occurred_at: data.client_occurred_at ?? entry.timestamp };
                 const response = await window.axios({
                     url: entry.url,
                     method: entry.method,
-                    // Wann der Fahrer wirklich gedrückt hat — der Server prüft
-                    // den Wert auf Plausibilität (App\Support\ClientMoment).
-                    data: {
-                        ...data,
-                        client_occurred_at: data.client_occurred_at ?? entry.timestamp,
-                    },
+                    data: entry.photo ? photoForm(entry.photo, fields) : fields,
+                    ...(entry.photo && { timeout: PHOTO_TIMEOUT_MS }),
                     headers: {
                         ...entry.headers,
                         'X-CSRF-TOKEN': csrfToken,
                     },
                 });
+                // Einer Umleitung folgt der Browser: 200 allein heißt nicht, daß das Foto ankam.
+                if (entry.photo && !response.data?.id) throw new Error('photo not confirmed');
                 ok = response.status >= 200 && response.status < 300;
                 sentAt = Date.parse(response.headers?.date);
             } catch (e) {
@@ -141,11 +155,13 @@ export class ForegroundSync {
             try {
                 // Keep it, do not delete it. A dropped entry is an action
                 // the driver performed and nobody has any record of.
-                if (error.response?.status === 422) {
+                const status = error.response?.status;
+                if (status === 422 || status === 413) {
                     // Der Server lehnt den Eintrag endgültig ab; die späteren
                     // sind davon unabhängig.
-                    await this.queue.markFailed(entry.id, 'rejected');
-                    this._emitError(entry, 'rejected');
+                    const reason = status === 413 ? 'too_large' : 'rejected';
+                    await this.queue.markFailed(entry.id, reason, error.response.data?.message);
+                    this._emitError(entry, reason);
                     continue;
                 }
 
@@ -156,6 +172,12 @@ export class ForegroundSync {
                     continue;
                 }
                 await this._updateRetryCount(entry.id, retryCount);
+                if (entry.photo) {
+                    // Auf ein Foto baut nichts auf: Aktionen gehen weiter hinaus, weitere Fotos nicht.
+                    this._retryIn(RETRY_DELAYS_MS[retryCount - 1]);
+                    photosDown = stopped = true;
+                    continue;
+                }
                 // Vorübergehend: spätere Einträge bauen auf diesem auf, also
                 // später hier weitermachen.
                 this._retryIn(RETRY_DELAYS_MS[retryCount - 1]);

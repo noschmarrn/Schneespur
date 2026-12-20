@@ -140,3 +140,47 @@ test('getUnanswered returns pending entries plus those sent after the server ans
     assert.deepEqual((await q.getUnanswered(3000)).map((e) => e.id), [open]);
     assert.deepEqual((await q.getUnanswered(NaN)).map((e) => e.id), [open]);
 });
+
+const photo = (text = 'bild') => ({ bytes: new TextEncoder().encode(text).buffer, type: 'image/jpeg', name: 'a.jpg' });
+
+test('a photo survives reopening the queue and leaves the device once it is sent', async () => {
+    const q = await new SyncQueue().init();
+    const id = await q.addRequest({ url: '/driver/job/photo', method: 'POST', data: { photo_ref: 'p1' }, photo: photo() });
+
+    const [reopened] = await (await new SyncQueue().init()).getPending();
+    assert.equal(new TextDecoder().decode(reopened.photo.bytes), 'bild');
+
+    await q.markSynced(id, 1000);
+    const [sent] = await q.getUnanswered(1000);
+    assert.equal(sent.data.photo_ref, 'p1');
+    assert.equal('photo' in sent, false);
+});
+
+test('a photo that cannot be stored throws instead of vanishing', async () => {
+    const q = await new SyncQueue().init();
+    q.db = { add: async () => { throw new DOMException('full', 'QuotaExceededError'); } };
+    await assert.rejects(q.addRequest({ url: '/p', method: 'POST', data: {}, photo: photo() }), { name: 'QuotaExceededError' });
+});
+
+test('discardFailed removes only failed entries of the signed-in driver', async () => {
+    const as = (id) => { globalThis.document = { querySelector: () => ({ getAttribute: () => id }) }; };
+    try {
+        as('1');
+        const q = await new SyncQueue().init();
+        const open = await q.addRequest({ url: '/open', method: 'POST', data: {} });
+        const failed = await q.addRequest({ url: '/failed', method: 'POST', data: {}, photo: photo() });
+        await q.markFailed(failed, 'rejected', 'Zu spät');
+        assert.equal((await q.getFailed())[0].failedMessage, 'Zu spät');
+
+        await q.discardFailed(open);
+        as('2');
+        await q.discardFailed(failed);
+        as('1');
+        assert.deepEqual((await q.db.getAll('pending_requests')).map((e) => e.id), [open, failed]);
+
+        await q.discardFailed(failed);
+        assert.deepEqual((await q.db.getAll('pending_requests')).map((e) => e.id), [open]);
+    } finally {
+        delete globalThis.document;
+    }
+});

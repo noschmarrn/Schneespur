@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
@@ -53,6 +55,12 @@ export default defineConfig({
                         })),
                     }),
                 ],
+                // Seite „Keine Verbindung“: liegt in public/, nicht in public/build, und
+                // trägt keinen Hash im Namen, deshalb die Prüfsumme als Fassung.
+                additionalManifestEntries: [{
+                    url: '/offline.html',
+                    revision: createHash('md5').update(readFileSync(resolve(import.meta.dirname, 'public/offline.html'))).digest('hex'),
+                }],
                 navigateFallback: null,
                 runtimeCaching: [
                     {
@@ -89,6 +97,14 @@ export default defineConfig({
                             plugins: [{
                                 cacheWillUpdate: async ({ response }) => (
                                     response.status === 200 && !response.redirected ? response : null
+                                ),
+                                // Nur ohne Netz UND ohne gespeicherte Seite, und nur für
+                                // Seitenaufrufe: ein fetch() bekäme sonst HTML mit Status 200.
+                                // Umleitungen und Fehlerseiten des Servers kommen hier nie an.
+                                handlerDidError: async ({ request }) => (
+                                    request.mode === 'navigate'
+                                        ? caches.match('/offline.html', { ignoreSearch: true })
+                                        : undefined
                                 ),
                             }],
                         },

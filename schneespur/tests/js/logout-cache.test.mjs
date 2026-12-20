@@ -169,3 +169,34 @@ test('a cached driver page without the current assets is replaced, a current one
     assert.equal(store.get('/driver'), fresh);
     assert.deepEqual(fetched, ['/driver', '/driver']);
 });
+
+for (const [name, counts, answer, submits, asked] of [
+    ['nothing waits: no question', [0, 0], false, 1, 0],
+    ['declined: stays signed in, nothing cleared', [1, 2], false, 0, 1],
+    ['confirmed: signs out', [1, 2], true, 1, 1],
+]) {
+    test(`logout with waiting entries — ${name}`, async () => {
+        const { installLogoutCacheClear } = await import('../../resources/js/services/logout-cache.js');
+        const { doc, fire } = fakeDoc();
+        const cachesApi = countingCaches();
+        installLogoutCacheClear(doc, cachesApi);
+        const questions = [];
+        globalThis.window = {
+            foregroundSync: { queue: { getCount: async () => counts[0], failedCount: async () => counts[1] } },
+            confirm: (text) => { questions.push(text); return answer; },
+        };
+        let sent = 0;
+        const form = { method: 'post', action: 'https://x.test/logout', dataset: { pendingConfirm: 'noch :count' }, submit: () => { sent++; } };
+        try {
+            await fire(form).done;
+        } finally {
+            delete globalThis.window;
+        }
+
+        assert.equal(sent, submits);
+        assert.equal(cachesApi.calls.length, submits);
+        assert.deepEqual(questions, asked ? ['noch 3'] : []);
+        // Nach „Abbrechen“ muß ein zweiter Versuch möglich sein.
+        assert.equal('logoutPending' in form.dataset, submits === 1);
+    });
+}

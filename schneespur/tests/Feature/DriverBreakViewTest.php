@@ -150,4 +150,16 @@ class DriverBreakViewTest extends TestCase
             ->assertJsonPath('server_time', now()->getTimestampMs());
         $this->assertStringContainsString('renderedAt: '.now()->getTimestampMs(), $this->page());
     }
+
+    /** Wartende Fotos überleben das Abmelden, gehen aber erst nach neuer Anmeldung hinaus. */
+    public function test_the_page_explains_offline_photos_and_asks_before_signing_out(): void
+    {
+        foreach (['de' => ['auf diesem Gerät gespeichert', 'Trotzdem abmelden?'], 'en' => ['saved on this device', 'Sign out anyway?']] as $locale => [$hint, $confirm]) {
+            $this->driver->forceFill(['locale' => $locale])->save();
+            $html = $this->page();
+
+            $this->assertStringContainsString(trim(json_encode($hint), '"'), $html);
+            $this->assertMatchesRegularExpression('/action="[^"]*\/logout" data-pending-confirm="[^"]*:count[^"]*'.preg_quote($confirm, '/').'"/', $html);
+        }
+    }
 }

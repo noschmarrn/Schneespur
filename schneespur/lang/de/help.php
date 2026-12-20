@@ -126,7 +126,7 @@ return [
     'jobs_manual_title'   => 'Manuelle Einsätze',
     'jobs_manual_text'    => 'Im Admin-Bereich können Einsätze auch manuell nacherfasst werden — z. B. wenn das GPS-Tracking ausgefallen ist oder ein Einsatz nachträglich dokumentiert werden muss. Manuelle Einsätze werden im Nachweis entsprechend gekennzeichnet.',
     'jobs_photos_title'   => 'Fotos',
-    'jobs_photos_text'    => 'Während oder nach einem Einsatz können Fotos über die Fahrer-App hochgeladen werden. Fotos dienen als zusätzlicher Beleg im Einsatznachweis — z. B. Zustand des Gehwegs vor/nach dem Räumen.',
+    'jobs_photos_text'    => 'Während eines Einsatzes kann der Fahrer bis zu 5 Fotos aufnehmen, zum Beispiel vom Gehweg vor und nach dem Räumen. Sie sind ein zusätzlicher Beleg im Einsatznachweis. Das geht auch ohne Netz: Die Fotos bleiben auf dem Gerät, sind mit „wartet“ gekennzeichnet und werden gesendet, sobald wieder Empfang da ist, auch wenn der Einsatz schon beendet ist. Das ist bis 24 Stunden nach dem Einsatzende möglich. Lehnt der Server ein Foto ab, sieht der Fahrer den Grund. Die Nachweis-Mail geht beim Einsatzende hinaus: Fotos, die erst später ankommen, fehlen in ihrem Anhang. Im Kundenportal und in später heruntergeladenen Nachweisen sind sie enthalten.',
     'jobs_weather_title'  => 'Wetterdaten',
     'jobs_weather_text'   => ':app_name ruft beim Einsatzstart automatisch die Wetterdaten (Temperatur, Niederschlag, Schneehöhe) von Open-Meteo ab. Diese Daten werden im Einsatznachweis gespeichert und belegen die Wetterlage zum Einsatzzeitpunkt.',
     'jobs_gps_title'      => 'GPS-Track',

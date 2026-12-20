@@ -592,3 +592,74 @@ test('a sent entry remembers the server time of its answer', async () => {
 
     assert.equal((await fs.queue.db.get('pending_requests', id)).sentAt, Date.parse('2026-12-20T06:00:00Z'));
 });
+
+const PHOTO = '/driver/job/photo';
+const addPhoto = (queue, ref) => queue.addRequest({
+    url: PHOTO,
+    method: 'POST',
+    data: { client_ref: 'job-1', photo_ref: ref, client_occurred_at: 123 },
+    photo: { bytes: new TextEncoder().encode(ref).buffer, type: 'image/jpeg', name: 'a.jpg' },
+});
+
+test('a queued photo is sent as a file after the job start, with its reference and the time it was taken', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({ url: '/driver/job/start', method: 'POST', data: {} });
+    await addPhoto(fs.queue, 'p1');
+    const sent = [];
+    globalThis.window.axios = axiosStub(async (config) => { sent.push(config); return { status: 201, data: { id: 9 } }; });
+    await fs.flush();
+    await fs.flush();
+
+    assert.deepEqual(sent.map((c) => c.url), ['/driver/job/start', PHOTO]);
+    const form = sent[1].data;
+    assert.deepEqual([form.get('client_ref'), form.get('photo_ref'), form.get('client_occurred_at')], ['job-1', 'p1', '123']);
+    assert.equal(form.get('photo').type, 'image/jpeg');
+    assert.equal(await form.get('photo').text(), 'p1');
+});
+
+test('a failing photo holds back further photos but not the end of the job', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await addPhoto(fs.queue, 'p1');
+    await addPhoto(fs.queue, 'p2');
+    await fs.queue.addRequest({ url: '/driver/job/end', method: 'POST', data: {} });
+    const sent = [];
+    globalThis.window.axios = axiosStub(async (config) => {
+        sent.push(config.url);
+        if (config.url === PHOTO) throw new Error('timeout');
+        return { status: 200 };
+    });
+    await fs.flush();
+
+    assert.deepEqual(sent, [PHOTO, '/driver/job/end']);
+    assert.deepEqual((await fs.queue.getPending()).map((e) => [e.data.photo_ref, e.retryCount, !!e.photo]), [['p1', 1, true], ['p2', undefined, true]]);
+});
+
+test('a followed redirect does not count as a delivered photo', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await addPhoto(fs.queue, 'p1');
+    globalThis.window.axios = axiosStub(async () => ({ status: 200, data: '<html>Anmeldung</html>' }));
+    await fs.flush();
+
+    assert.ok((await fs.queue.getPending())[0].photo);
+});
+
+for (const [status, data, reason, message] of [
+    [422, { message: 'Zu spät' }, 'rejected', 'Zu spät'],
+    [413, '<html>', 'too_large', null],
+]) {
+    test(`a photo refused with ${status} stays on the device with the reason`, async () => {
+        const fs = new ForegroundSync();
+        await fs.queue.init();
+        await addPhoto(fs.queue, 'p1');
+        globalThis.window.axios = axiosStub(() => Promise.reject(Object.assign(new Error(), { response: { status, data } })));
+        await fs.flush();
+
+        const [entry] = await fs.queue.getFailed();
+        assert.equal(entry.failedReason, reason);
+        assert.equal(entry.failedMessage ?? null, message);
+        assert.ok(entry.photo);
+    });
+}

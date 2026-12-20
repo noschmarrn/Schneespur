@@ -134,12 +134,37 @@ class ServiceWorkerScopeTest extends TestCase
         $this->assertNotEmpty($urls[1], 'The precache manifest is empty');
 
         foreach ($urls[1] as $url) {
-            $this->assertStringStartsWith(
-                '/build/',
+            $this->assertMatchesRegularExpression(
+                '#^/(build/|offline\.html$)#',
                 $url,
                 "Precached URL {$url} is not absolute: served from /sw.js it would resolve to /{$url} and 404"
             );
+            $this->assertFileExists(public_path($url), "Precached URL {$url} would 404 and abort the whole precache");
         }
+    }
+
+    /** Seite „Keine Verbindung“: nur für Seitenaufrufe, sonst bekäme ein fetch() HTML mit Status 200. */
+    public function test_an_unsaved_driver_page_shows_the_offline_page_for_navigations_only(): void
+    {
+        $sw = $this->serviceWorker();
+
+        $this->assertStringContainsString(
+            '{url:"/offline.html",revision:"'.md5_file(public_path('offline.html')).'"}',
+            $sw,
+            'public/offline.html changed or is not precached — run `npm run build`'
+        );
+        $this->assertMatchesRegularExpression(
+            '/handlerDidError:async\(\{request:(\w+)\}\)=>"navigate"===\1\.mode\?caches\.match\("\/offline\.html",\{ignoreSearch:!0\}\):void 0/',
+            $sw
+        );
+        // Genau eine Regel hat den Ersatz, die für /driver.
+        $this->assertSame(1, substr_count($sw, 'handlerDidError'));
+
+        $page = (string) file_get_contents(public_path('offline.html'));
+        $this->assertStringContainsString('href="/driver"', $page);
+        $this->assertStringContainsString('Keine Verbindung', $page);
+        $this->assertStringContainsString('No connection', $page);
+        $this->assertDoesNotMatchRegularExpression('/(src|href)="(?!\/driver")/', $page, 'The offline page must not load anything');
     }
 
     /**

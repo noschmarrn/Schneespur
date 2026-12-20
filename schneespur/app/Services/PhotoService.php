@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Job;
 use App\Models\JobPhoto;
 use App\Services\Storage\StorageBackendRegistry;
+use Carbon\CarbonInterface;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -24,7 +26,8 @@ class PhotoService
         private readonly StorageBackendRegistry $storageRegistry,
     ) {}
 
-    public function store(UploadedFile $file, Job $job): JobPhoto
+    /** Gibt es zu $clientRef schon ein Foto am Einsatz, kommt dieses zurück. */
+    public function store(UploadedFile $file, Job $job, ?string $clientRef = null, ?CarbonInterface $takenAt = null): JobPhoto
     {
         $uuid = (string) Str::uuid();
         $ext = strtolower($file->getClientOriginalExtension()) ?: 'jpg';
@@ -66,12 +69,23 @@ class PhotoService
             'backend' => $backend->slug(),
         ]);
 
-        return JobPhoto::create([
-            'job_id' => $job->id,
-            'file_path' => $originalRelPath,
-            'thumbnail_path' => $thumbRelPath,
-            'annotated_path' => $annotatedRelPath,
-        ]);
+        try {
+            return JobPhoto::create([
+                'job_id' => $job->id,
+                'file_path' => $originalRelPath,
+                'thumbnail_path' => $thumbRelPath,
+                'annotated_path' => $annotatedRelPath,
+                'client_ref' => $clientRef,
+                'taken_at' => $takenAt,
+            ]);
+        } catch (UniqueConstraintViolationException $e) {
+            // Dasselbe Foto kam gleichzeitig ein zweites Mal an und war schneller.
+            foreach (array_filter([$originalRelPath, $thumbRelPath, $annotatedRelPath]) as $path) {
+                $backend->delete($path);
+            }
+
+            return $job->jobPhotos()->where('client_ref', $clientRef)->first() ?? throw $e;
+        }
     }
 
     public static function canAddPhoto(Job $job): bool

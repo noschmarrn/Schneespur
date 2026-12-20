@@ -126,7 +126,7 @@ return [
     'jobs_manual_title'   => 'Manual Jobs',
     'jobs_manual_text'    => 'Jobs can also be manually entered in the admin area — for example, when GPS tracking failed or a job needs to be documented retroactively. Manual jobs are marked accordingly in the report.',
     'jobs_photos_title'   => 'Photos',
-    'jobs_photos_text'    => 'During or after a job, photos can be uploaded via the driver app. Photos serve as additional evidence in the job report — e.g. condition of the walkway before/after clearing.',
+    'jobs_photos_text'    => 'During a job, drivers can take up to 5 photos, for example of the walkway before and after clearing. They are additional evidence in the proof of service. This also works without a signal: the photos stay on the device, are marked “waiting” and are sent once the phone is back online, even if the job has already ended. This is possible for up to 24 hours after the end of the job. If the server refuses a photo, the driver sees the reason. The proof of service is e-mailed when the job ends, so photos that arrive later are missing from its attachment. They are included in the customer portal and in proofs downloaded afterwards.',
     'jobs_weather_title'  => 'Weather Data',
     'jobs_weather_text'   => ':app_name automatically fetches weather data (temperature, precipitation, snow depth) from Open-Meteo when a job starts. This data is saved in the job report and documents the weather conditions at the time of the job.',
     'jobs_gps_title'      => 'GPS Track',
