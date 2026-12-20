@@ -81,7 +81,8 @@ class Job extends Model
 
     public function weatherSnapshots(): HasMany
     {
-        return $this->hasMany(WeatherSnapshot::class);
+        // Absteigend: „start“ vor „end“.
+        return $this->hasMany(WeatherSnapshot::class)->orderByDesc('moment');
     }
 
     public function jobPhotos(): HasMany

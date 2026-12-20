@@ -108,4 +108,12 @@ class BackupTargetIntegrationTest extends TestCase
         $this->assertInstanceOf(FakeS3BackupTarget::class, $resolved);
         $this->assertSame('s3', $registry->activeSlug());
     }
+
+    public function test_local_target_has_a_readable_name_in_both_languages(): void
+    {
+        foreach (['de' => 'Lokaler Speicher', 'en' => 'Local storage'] as $locale => $label) {
+            app()->setLocale($locale);
+            $this->assertSame($label, $this->app->make(BackupTargetRegistry::class)->resolve('local')->label());
+        }
+    }
 }

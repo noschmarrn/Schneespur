@@ -52,8 +52,6 @@ return [
     'empty_heading'        => 'No Alerts',
     'empty_body'           => 'There are currently no open alerts.',
     'empty_filtered'       => 'No alerts found for the selected filters.',
-    'select_type_heading'  => 'Select a Type',
-    'select_type_body'     => 'Please select an alert type from the filters or click one of the summaries above.',
 
     // Dashboard cards
     'card_all_clear'       => 'All Clear',

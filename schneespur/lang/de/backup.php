@@ -6,4 +6,5 @@ return [
     'settings_target' => 'Backup-Ziel',
     'settings_target_help' => 'Bestimmt, wohin Datenbank-Backups gespeichert werden.',
     'settings_saved' => 'Backup-Einstellungen gespeichert.',
+    'target_local' => 'Lokaler Speicher',
 ];

@@ -8,9 +8,12 @@ use App\Events\GpsPointReceived;
 use App\Models\Customer;
 use App\Models\CustomerObject;
 use App\Models\GpsPoint;
+use App\Models\Job;
 use App\Models\User;
+use App\Models\WorkShift;
 use App\Services\JobLifecycleService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -120,7 +123,7 @@ class GpsPointReceivedTest extends TestCase
         $service->startShift($driver);
         $job = $service->startJob($driver, $object, JobType::Raumen->value);
 
-        $response = $this->postLocation('driver-ot', 'secret');
+        $response = $this->postLocation('driver-ot', 'secret', ['tst' => time()]);
 
         $response->assertOk();
 
@@ -142,5 +145,120 @@ class GpsPointReceivedTest extends TestCase
 
         $response->assertOk();
         Event::assertNotDispatched(GpsPointReceived::class);
+    }
+
+    private function job(User $driver, string $started, ?string $ended, bool $manual = false): Job
+    {
+        $object = CustomerObject::create([
+            'customer_id' => Customer::create(['name' => 'Kunde '.$started])->id,
+            'name' => 'Objekt '.$started,
+        ]);
+        $shift = WorkShift::create(['user_id' => $driver->id, 'started_at' => $started, 'ended_at' => $ended, 'is_manual' => $manual]);
+
+        return Job::create([
+            'work_shift_id' => $shift->id,
+            'customer_id' => $object->customer_id,
+            'customer_object_id' => $object->id,
+            'user_id' => $driver->id,
+            'type' => JobType::Raumen->value,
+            'started_at' => $started,
+            'ended_at' => $ended,
+            'is_manual' => $manual,
+        ]);
+    }
+
+    private function ping(string $at): void
+    {
+        $this->postLocation('driver-ot', 'secret', ['tst' => Carbon::parse($at, 'UTC')->timestamp])->assertOk();
+    }
+
+    public function test_late_ping_is_stored_with_the_finished_job_it_was_recorded_in(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-20 10:00:00', 'UTC'));
+        Event::fake([GpsPointReceived::class]);
+        $job = $this->job($this->createDriverWithOwntracks(), '2026-12-20 08:00:00', '2026-12-20 08:30:00');
+
+        foreach (['07:59:59', '08:00:00', '08:30:00', '08:30:01'] as $at) {
+            $this->ping("2026-12-20 {$at}");
+        }
+
+        $this->assertSame(
+            [Carbon::parse('2026-12-20 08:00:00', 'UTC')->timestamp, Carbon::parse('2026-12-20 08:30:00', 'UTC')->timestamp],
+            $job->gpsPoints()->orderBy('timestamp')->pluck('timestamp')->all(),
+        );
+        $this->assertSame(2, GpsPoint::count());
+        // Vertrag für Module: activeJob ist der laufende Einsatz, nicht der des Punktes.
+        Event::assertDispatched(GpsPointReceived::class, 4);
+        Event::assertNotDispatched(GpsPointReceived::class, fn ($e) => $e->activeJob !== null);
+    }
+
+    public function test_late_ping_does_not_land_at_the_next_customer(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-20 10:00:00', 'UTC'));
+        Event::fake([GpsPointReceived::class]);
+        $driver = $this->createDriverWithOwntracks();
+        $first = $this->job($driver, '2026-12-20 08:00:00', '2026-12-20 08:30:00');
+        $running = $this->job($driver, '2026-12-20 08:30:30', null);
+
+        $this->ping('2026-12-20 08:29:50'); // in der Toleranz vor dem laufenden, aber im ersten Einsatz
+        $this->ping('2026-12-20 08:30:10'); // Uhrabweichung kurz vor dem laufenden
+        $this->ping('2026-12-20 09:00:00');
+
+        $this->assertSame(1, $first->gpsPoints()->count());
+        $this->assertSame(2, $running->gpsPoints()->count());
+        Event::assertDispatched(GpsPointReceived::class, fn ($e) => $e->activeJob?->id === $running->id);
+        Event::assertNotDispatched(GpsPointReceived::class, fn ($e) => $e->activeJob?->id !== $running->id);
+    }
+
+    public function test_ping_from_before_the_running_job_is_not_stored(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-20 10:00:00', 'UTC'));
+        $driver = $this->createDriverWithOwntracks();
+        $this->job($driver, '2026-12-20 09:00:00', null);
+
+        $this->ping('2026-12-20 08:58:59');
+
+        $this->assertSame(0, GpsPoint::count());
+    }
+
+    public function test_ping_is_not_stored_with_a_job_added_afterwards_or_of_another_driver(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-20 10:00:00', 'UTC'));
+        $driver = $this->createDriverWithOwntracks();
+        $this->job($driver, '2026-12-20 08:00:00', '2026-12-20 08:30:00', manual: true);
+        $other = User::create(['name' => 'Andere', 'email' => 'other@test.local', 'password' => 'x']);
+        $this->job($other, '2026-12-20 08:10:00', '2026-12-20 08:20:00');
+
+        $this->ping('2026-12-20 08:15:00');
+
+        $this->assertSame(0, GpsPoint::count());
+    }
+
+    /** Ohne Netz beendet: die Punkte von danach kamen an, bevor das Ende übertragen war. */
+    public function test_offline_end_removes_points_recorded_after_it(): void
+    {
+        $driver = $this->createDriverWithOwntracks();
+        $now = now()->startOfSecond();
+        $job = $this->job($driver, $now->copy()->subHour()->toDateTimeString(), null);
+        $end = $now->copy()->subMinutes(20);
+        foreach ([$end->copy()->subMinutes(5), $end, $end->copy()->addMinutes(10)] as $at) {
+            GpsPoint::create(['user_id' => $driver->id, 'job_id' => $job->id, 'lat' => 48.5, 'lon' => 13.4, 'timestamp' => $at->getTimestamp()]);
+        }
+
+        app(JobLifecycleService::class)->endJob($driver, at: $end);
+
+        $this->assertSame(2, $job->gpsPoints()->count());
+        $this->assertSame($end->getTimestamp(), (int) $job->gpsPoints()->max('timestamp'));
+    }
+
+    public function test_redelivered_ping_is_stored_once(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-20 10:00:00', 'UTC'));
+        $this->job($this->createDriverWithOwntracks(), '2026-12-20 09:00:00', null);
+
+        $this->ping('2026-12-20 09:30:00');
+        $this->ping('2026-12-20 09:30:00');
+
+        $this->assertSame(1, GpsPoint::count());
     }
 }

@@ -2,6 +2,8 @@
     <div class="space-y-4">
         <h1 class="text-xl font-bold text-gray-100">{{ __('driver.history_title') }}</h1>
 
+        <a href="{{ route('driver.job.manual.create') }}" class="flex min-h-[48px] items-center justify-center rounded-lg bg-gray-700 px-4 text-sm font-semibold text-gray-100 hover:bg-gray-600 transition">{{ __('job.manual_create_title') }}</a>
+
         @forelse($jobs as $job)
             <a href="{{ route('driver.jobs.show', $job) }}" class="block bg-gray-800 rounded-xl p-4 space-y-2 hover:bg-gray-750 transition">
                 <div class="flex items-center justify-between">

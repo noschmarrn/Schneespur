@@ -40,7 +40,8 @@ class OwnTracksController extends Controller
             }
         }
 
-        $activeJob = app(JobLifecycleService::class)->findActiveJob($request->user());
+        $lifecycle = app(JobLifecycleService::class);
+        $activeJob = $lifecycle->findActiveJob($request->user());
 
         // Notify modules (e.g. geofencing) of every ping, including idle ones
         // where no job is active yet — this is the only point at which a module
@@ -54,16 +55,17 @@ class OwnTracksController extends Controller
             $activeJob,
         );
 
-        if ($activeJob === null) {
+        $job = $lifecycle->findJobAt($request->user(), (int) $validated['tst'], $activeJob);
+
+        if ($job === null) {
             return response()->json([], 200);
         }
 
-        GpsPoint::create([
+        // OwnTracks sendet ohne Bestätigung erneut: derselbe Punkt bleibt eine Zeile.
+        GpsPoint::firstOrCreate(['job_id' => $job->id, 'timestamp' => (int) $validated['tst']], [
             'user_id' => $request->user()->id,
-            'job_id' => $activeJob->id,
             'lat' => $validated['lat'],
             'lon' => $validated['lon'],
-            'timestamp' => $validated['tst'],
             'altitude' => $validated['alt'] ?? null,
             'battery' => $validated['batt'] ?? null,
             'velocity' => $validated['vel'] ?? null,

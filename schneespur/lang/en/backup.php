@@ -6,4 +6,5 @@ return [
     'settings_target' => 'Backup Target',
     'settings_target_help' => 'Determines where database backups are stored.',
     'settings_saved' => 'Backup settings saved.',
+    'target_local' => 'Local storage',
 ];

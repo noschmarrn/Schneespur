@@ -99,7 +99,7 @@
                 <details>
                     <summary class="flex min-h-[48px] cursor-pointer items-center justify-between text-lg font-semibold text-gray-100">{{ __('me.privacy') }}<span aria-hidden="true">&#9662;</span></summary>
                     <p class="text-sm text-gray-400">{{ __('me.privacy_confirmed', ['date' => format_date($confirmation->confirmed_at)]) }}</p>
-                    <div class="mt-3 space-y-3 break-words text-sm text-gray-300 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-blue-400 [&_a]:underline">{!! $privacyHtml !!}</div>
+                    <div class="notice-text mt-3 text-sm text-gray-300 [&_a]:text-blue-400">{!! $privacyHtml !!}</div>
                 </details>
             @else
                 <h2 class="text-lg font-semibold text-gray-100">{{ __('me.privacy') }}</h2>

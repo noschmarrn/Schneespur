@@ -1,7 +1,7 @@
 <x-driver-layout>
     <div class="space-y-6">
         <div class="flex items-center gap-3">
-            <a href="{{ route('driver.jobs.index') }}" class="min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-400 hover:text-gray-200 transition">
+            <a href="{{ route('driver.jobs.index') }}" class="min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-400 hover:text-gray-200 transition" aria-label="{{ __('driver.history_detail_back') }}">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
@@ -97,7 +97,7 @@
             <div class="bg-gray-800 rounded-xl p-4 space-y-3">
                 <p class="text-sm font-semibold text-gray-100">{{ __('driver.history_detail_weather') }}</p>
 
-                @foreach($job->weatherSnapshots->sortBy('moment') as $ws)
+                @foreach($job->weatherSnapshots as $ws)
                     <div class="space-y-1">
                         <p class="text-xs font-medium text-gray-400">
                             {{ $ws->moment === \App\Enums\WeatherMoment::Start ? __('driver.history_detail_weather_start') : __('driver.history_detail_weather_end') }}

@@ -52,8 +52,6 @@ return [
     'empty_heading'        => 'Keine Warnungen',
     'empty_body'           => 'Es gibt aktuell keine offenen Warnungen.',
     'empty_filtered'       => 'Keine Warnungen für die gewählten Filter gefunden.',
-    'select_type_heading'  => 'Typ auswählen',
-    'select_type_body'     => 'Bitte wählen Sie einen Warnungstyp aus den Filtern oder klicken Sie auf eine der Zusammenfassungen oben.',
 
     // Dashboard cards
     'card_all_clear'       => 'Alles in Ordnung',

@@ -2,7 +2,8 @@
 
 return [
     'notice_heading'                    => 'Data Protection Information for Employees',
-    'notice_meta'                       => 'Version :version · Effective from :date',
+    'notice_version'                    => 'Version :version',
+    'notice_meta'                       => 'Version :version · Last changed :date',
     'confirm_legend'                    => 'Confirmation',
     'confirm_checkbox_label'            => 'I have read and understood the data protection information.',
     'confirm_name_label'                => 'First and last name for confirmation',

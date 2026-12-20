@@ -165,4 +165,47 @@ class UpdateChannelTest extends TestCase
 
         (new SchneespurUpdater)->checkForUpdate();
     }
+
+    private function committed(string $version, string $sha256 = ''): array
+    {
+        config(['app.version' => $version]);
+        (new SchneespurUpdater)->commitState(['version' => $version, 'counter' => 25, 'sha256' => $sha256]);
+
+        return (new SchneespurUpdater)->getState()['last_check'];
+    }
+
+    public function test_installed_update_is_no_longer_reported_before_the_next_check(): void
+    {
+        config(['app.version' => '1.4.0']);
+        $this->serve('1.5.0', 25);
+        (new SchneespurUpdater)->checkForUpdate();
+        $this->assertTrue((new SchneespurUpdater)->getState()['last_check']['has_update']);
+
+        $this->assertFalse($this->committed('1.5.0', 'aaa')['has_update']);
+        $this->assertFalse($this->committed('1.5.0')['has_update'], 'per FTP eingespielt');
+    }
+
+    public function test_check_stored_by_an_older_version_is_not_reported_after_the_install(): void
+    {
+        file_put_contents($this->statePath, json_encode([
+            'current_version' => '1.4.0', 'last_counter' => 24, 'installed_sha256' => 'aaa',
+            'last_check'      => ['checked_at' => now()->toIso8601String(), 'has_update' => true, 'latest_version' => '1.4.0'],
+        ]));
+        config(['app.version' => '1.4.0']);
+
+        $this->view('admin.dashboard.widgets.update-check', [
+            'widget' => ['data' => ['updateState' => (new SchneespurUpdater)->getState()]],
+        ])->assertSee(__('update.dashboard_up_to_date'))->assertDontSee(__('update.dashboard_update_available'));
+    }
+
+    public function test_corrected_beta_stays_reported_until_it_is_installed(): void
+    {
+        config(['schneespur_update.channel' => 'beta', 'app.version' => '1.4.0']);
+        $this->installed('old');
+        $this->serve('1.4.0', 25, 'new');
+        (new SchneespurUpdater)->checkForUpdate();
+
+        $this->assertTrue((new SchneespurUpdater)->getState()['last_check']['has_update']);
+        $this->assertFalse($this->committed('1.4.0', 'new')['has_update']);
+    }
 }

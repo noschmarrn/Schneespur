@@ -2,7 +2,8 @@
 
 return [
     'notice_heading'                    => 'Datenschutz-Information für Mitarbeiter',
-    'notice_meta'                       => 'Version :version · Gültig ab :date',
+    'notice_version'                    => 'Version :version',
+    'notice_meta'                       => 'Version :version · Stand :date',
     'confirm_legend'                    => 'Bestätigung',
     'confirm_checkbox_label'            => 'Ich habe die Datenschutz-Information zur Kenntnis genommen und verstanden.',
     'confirm_name_label'                => 'Vorname Nachname zur Bestätigung',

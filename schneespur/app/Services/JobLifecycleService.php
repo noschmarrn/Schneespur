@@ -32,6 +32,9 @@ use Illuminate\Support\Facades\DB;
 
 class JobLifecycleService
 {
+    /** Handyuhren laufen per Mobilfunk/NTP auf Sekunden genau; mehr Vorlauf wäre ein Standort außerhalb des Einsatzes. */
+    private const GPS_CLOCK_TOLERANCE_SECONDS = 60;
+
     /**
      * Fahrzeugpflicht laut Filter (z. B. GPS-Modul). $context: 'start' | 'manual'.
      */
@@ -235,6 +238,13 @@ class JobLifecycleService
             }
 
             $job->save();
+
+            // Ohne Netz beendet: Bis das Ende ankam, galt der Einsatz hier als laufend und bekam
+            // Punkte von danach, womöglich vom nächsten Kunden. Nur bei nachgereichtem Ende,
+            // sonst kostete eine vorgehende Handyuhr die letzten Punkte.
+            if ($job->ended_at->lt(now()->subMinute())) {
+                $job->gpsPoints()->where('timestamp', '>', $job->ended_at->getTimestamp())->delete();
+            }
 
             $this->persistLifecycleFields(LifecyclePoint::JobEnd, $job, $extra, $user);
 
@@ -485,6 +495,34 @@ class JobLifecycleService
     public function findActiveJob(User $user): ?Job
     {
         return $this->activeJobs($user)->first();
+    }
+
+    /**
+     * Der Einsatz, zu dem ein Standort nach seinem eigenen Zeitpunkt gehört —
+     * Handys liefern Punkte aus Funklöchern verspätet nach. Null: lag in keinem
+     * Einsatz und wird nicht gespeichert. Nachträge zählen nicht, während ihnen
+     * war kein Einsatz offen.
+     */
+    public function findJobAt(User $user, int $timestamp, ?Job $activeJob): ?Job
+    {
+        $begin = $activeJob?->started_at->getTimestamp();
+
+        if ($begin !== null && $timestamp >= $begin) {
+            return $activeJob;
+        }
+
+        // Beendete Einsätze enthalten nie einen Zeitpunkt in der Zukunft.
+        $moment = $timestamp > 0 && $timestamp <= now()->getTimestamp() ? Carbon::createFromTimestampUTC($timestamp) : null;
+
+        $finished = $moment === null ? null : Job::where('user_id', $user->id)
+            ->where('is_manual', false)
+            ->where('started_at', '<=', $moment)
+            ->where('ended_at', '>=', $moment)
+            ->latest('started_at')
+            ->first();
+
+        // Geht die Handyuhr etwas nach, liegt der erste Punkt knapp vor dem Beginn.
+        return $finished ?? ($begin !== null && $timestamp >= $begin - self::GPS_CLOCK_TOLERANCE_SECONDS ? $activeJob : null);
     }
 
     public function findActiveShift(User $user): ?WorkShift

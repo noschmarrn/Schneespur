@@ -90,4 +90,28 @@ class DriverManualJobFormStateTest extends TestCase
         $followUp->assertSee('selectedCustomerId: '.$customer->id, false);
         $followUp->assertSee('selectedObjectId: '.$object->id, false);
     }
+
+    public function test_the_object_option_is_selected_and_single_objects_do_not_block_the_form(): void
+    {
+        // Die Optionen entstehen erst nach x-model: ohne :selected steht die Auswahl nach einem Fehler leer.
+        $page = $this->actingAs($this->driver())->get(route('driver.job.manual.create'))->assertOk();
+
+        $page->assertSee(':selected="obj.id === selectedObjectId"', false);
+        $page->assertSee('x-bind:required="objects.length > 1"', false);
+    }
+
+    public function test_my_jobs_links_to_the_form_and_its_fields_are_large_enough_for_thumbs(): void
+    {
+        $driver = $this->driver();
+        $this->actingAs($driver)->get(route('driver.jobs.index'))->assertOk()
+            ->assertSee(route('driver.job.manual.create'), false)->assertSee(__('job.manual_create_title'));
+
+        $html = $this->actingAs($driver)->get(route('driver.job.manual.create'))->getContent();
+        preg_match_all('/<(?:select|input|textarea) id=(?:[^>"]|"[^"]*")*>/', $html, $fields);
+        $this->assertCount(10, $fields[0]);
+        foreach ($fields[0] as $field) {
+            $this->assertStringContainsString('min-h-[48px]', $field);
+            $this->assertStringContainsString('[color-scheme:dark]', $field);
+        }
+    }
 }

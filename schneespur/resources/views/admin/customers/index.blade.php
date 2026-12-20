@@ -9,7 +9,7 @@
 
     {{-- Search --}}
     <form method="GET" action="{{ route('admin.customers.index') }}" class="mt-4">
-        <x-text-input name="search" :value="request('search')" :placeholder="__('ui.search_placeholder')" class="w-full sm:w-64" />
+        <x-text-input name="search" :value="request('search')" :placeholder="__('ui.search_placeholder')" :aria-label="__('ui.search_label')" class="w-full sm:w-64" />
     </form>
 
     <div class="mt-6">
