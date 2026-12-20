@@ -19,21 +19,13 @@ class AlertController extends Controller
         $filters = $request->only(['type', 'date_from', 'date_to', 'status']);
         $counts = $this->alertService->counts();
 
-        $type = $filters['type'] ?? null;
-        $alerts = null;
+        $type = in_array($filters['type'] ?? null, AlertService::TYPES, true) ? $filters['type'] : null;
+        $filters['type'] = $type;
 
-        if ($type && in_array($type, ['missing_gps', 'missing_weather', 'overdue'])) {
-            $query = $this->alertService->forType($type, $filters);
-            $isResolved = ($filters['status'] ?? null) === 'resolved';
-
-            if ($isResolved) {
-                $query->with(['job.customer', 'job.user', 'resolvedBy']);
-            } else {
-                $query->with(['customer', 'user']);
-            }
-
-            $alerts = $query->paginate(15)->withQueryString();
-        }
+        $alerts = $this->alertService->listing($type, $filters)
+            ->with(($filters['status'] ?? null) === 'resolved' ? ['job.customer', 'job.user', 'resolvedBy'] : ['customer', 'user'])
+            ->paginate(15)
+            ->withQueryString();
 
         return view('admin.alerts.index', [
             'alerts' => $alerts,

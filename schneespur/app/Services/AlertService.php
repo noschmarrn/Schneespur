@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class AlertService
 {
+    public const TYPES = ['missing_gps', 'missing_weather', 'overdue'];
+
     public function missingGpsQuery(?Carbon $from = null, ?Carbon $to = null): Builder
     {
         $query = Job::query()
@@ -90,6 +92,24 @@ class AlertService
             'overdue' => $this->overdueQuery(),
             default => Job::query()->whereRaw('1 = 0'),
         };
+    }
+
+    /**
+     * Warnungen für die Liste, ohne Typ alle. Ein Einsatz mit zwei Warnungen
+     * steht zweimal darin; jede Zeile trägt ihren `alert_type`.
+     */
+    public function listing(?string $type, array $filters = []): Builder
+    {
+        if (($filters['status'] ?? null) === 'resolved') {
+            return AlertDismissal::query()
+                ->when($type, fn (Builder $q) => $q->where('alert_type', $type))
+                ->latest('resolved_at')->latest('id');
+        }
+
+        return collect($type ? [$type] : self::TYPES)
+            ->map(fn (string $t) => $this->forType($t, $filters)->select('service_jobs.*')->selectRaw('? as alert_type', [$t]))
+            ->reduce(fn (?Builder $all, Builder $query) => $all?->unionAll($query) ?? $query)
+            ->latest('started_at')->latest('id')->orderBy('alert_type');
     }
 
     public function resolve(int $jobId, string $type, ?string $note, int $userId): AlertDismissal

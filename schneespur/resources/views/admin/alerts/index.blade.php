@@ -56,16 +56,13 @@
 
     {{-- Alert list --}}
     <div class="mt-6">
-        @if (!isset($filters['type']) || !$filters['type'])
-            {{-- No type selected yet --}}
-            <x-empty-state :heading="__('alert.select_type_heading')" :body="__('alert.select_type_body')" />
-        @elseif ($alerts && $alerts->count())
+        @if ($alerts->count())
             @php
                 $isResolved = ($filters['status'] ?? '') === 'resolved';
             @endphp
 
             {{-- Bulk resolve button for open alerts --}}
-            @if (!$isResolved && $alerts->count() > 1)
+            @if ($filters['type'] && !$isResolved && $alerts->count() > 1)
                 <div class="mb-4">
                     <form method="POST" action="{{ route('admin.alerts.bulk-resolve') }}" x-data
                           x-on:submit.prevent="if(confirm('{{ __('alert.bulk_confirm') }}')) $el.submit()">
@@ -112,7 +109,7 @@
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $job->user->name }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm">
                                         @php
-                                            $typeBadgeClass = match($filters['type']) {
+                                            $typeBadgeClass = match($alert->alert_type) {
                                                 'missing_gps' => 'bg-red-100 text-red-800',
                                                 'missing_weather' => 'bg-orange-100 text-orange-800',
                                                 'overdue' => 'bg-yellow-100 text-yellow-800',
@@ -120,7 +117,7 @@
                                             };
                                         @endphp
                                         <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium {{ $typeBadgeClass }}">
-                                            {{ __('alert.type_' . $filters['type']) }}
+                                            {{ __('alert.type_' . $alert->alert_type) }}
                                         </span>
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ format_datetime($job->started_at) }}</td>
@@ -136,7 +133,7 @@
                                             <div x-show="showForm" x-cloak class="text-left">
                                                 <form method="POST" action="{{ route('admin.alerts.resolve', $job) }}">
                                                     @csrf
-                                                    <input type="hidden" name="alert_type" value="{{ $filters['type'] }}">
+                                                    <input type="hidden" name="alert_type" value="{{ $alert->alert_type }}">
                                                     <div class="mb-2">
                                                         <label class="block text-xs font-medium text-gray-700">{{ __('alert.resolve_note_label') }}</label>
                                                         <textarea name="note" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" placeholder="{{ __('alert.resolve_note_placeholder') }}"></textarea>
