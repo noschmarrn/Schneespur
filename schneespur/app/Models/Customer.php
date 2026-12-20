@@ -38,6 +38,21 @@ class Customer extends Authenticatable
         'remember_token',
     ];
 
+    /**
+     * Wer sich mit dieser Adresse am Portal anmeldet. customers.email ist nicht
+     * eindeutig; Anmeldung und „Passwort vergessen“ müssen denselben Kunden meinen:
+     * den ersten mit aktivem Zugang.
+     *
+     * @return array<string, mixed>
+     */
+    public static function portalCredentials(string $email): array
+    {
+        return [
+            'email' => $email,
+            'order' => fn ($query) => $query->orderByDesc('portal_enabled')->orderBy('id'),
+        ];
+    }
+
     /** Anrede in Mails: Ansprechpartner des Objekts, sonst des Kunden, sonst der Kunde – nie der Objektname. */
     public function greetingName(?CustomerObject $object = null): string
     {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,7 @@ class PortalAuthController extends Controller
     public function login(Request $request): RedirectResponse
     {
         $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
         ]);
 
@@ -36,7 +37,7 @@ class PortalAuthController extends Controller
         }
 
         if (! Auth::guard('customer')->attempt(
-            $request->only('email', 'password'),
+            $request->only('password') + Customer::portalCredentials($request->input('email')),
             $request->boolean('remember')
         )) {
             RateLimiter::hit($throttleKey);

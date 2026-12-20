@@ -13,6 +13,19 @@ return [
     'invalid_credentials' => 'Die eingegebenen Zugangsdaten sind nicht korrekt.',
     'account_disabled' => 'Ihr Portalzugang ist deaktiviert. Bitte wenden Sie sich an Ihren Winterdienst-Betreiber.',
 
+    // Password reset
+    'forgot_link' => 'Passwort vergessen?',
+    'forgot_title' => 'Passwort vergessen',
+    'forgot_text' => 'Geben Sie Ihre E-Mail-Adresse ein. Sie erhalten dann einen Link, mit dem Sie ein neues Passwort festlegen.',
+    'forgot_button' => 'Link anfordern',
+    'back_to_login' => 'Zurück zur Anmeldung',
+    'reset_sent' => 'Wenn für diese Adresse ein Portalzugang besteht, erhalten Sie in Kürze eine E-Mail mit einem Link. Kommt keine an, schauen Sie bitte im Spam-Ordner nach oder wenden Sie sich an Ihren Winterdienst.',
+    'reset_title' => 'Neues Passwort festlegen',
+    'reset_button' => 'Passwort speichern',
+    'reset_invalid' => 'Dieser Link ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen an.',
+    'reset_new_link' => 'Neuen Link anfordern',
+    'reset_done' => 'Ihr neues Passwort ist gespeichert. Sie können sich jetzt anmelden.',
+
     // Navigation
     'nav_home' => 'Startseite',
     'logout' => 'Abmelden',
@@ -91,6 +104,7 @@ return [
     'notifications_type_job_completed' => 'Einsatz abgeschlossen',
     'notifications_type_customer_report' => 'Kundenbericht',
     'notifications_type_portal_credentials' => 'Portalzugangsdaten',
+    'notifications_type_password_reset' => 'Link für neues Passwort',
     'notifications_status_sent' => 'Gesendet',
     'notifications_status_failed' => 'Fehlgeschlagen',
 

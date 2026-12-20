@@ -4,6 +4,8 @@
         <p class="mt-1 text-sm text-gray-500">{{ __('portal.login_subtitle') }}</p>
     </div>
 
+    <x-auth-session-status class="mb-4" role="status" :status="session('status')" />
+
     <form method="POST" action="{{ route('portal.login') }}">
         @csrf
 
@@ -39,4 +41,8 @@
             </x-primary-button>
         </div>
     </form>
+
+    <p class="mt-4 text-center text-sm">
+        <a class="text-gray-600 underline hover:text-gray-900" href="{{ route('portal.password.request') }}">{{ __('portal.forgot_link') }}</a>
+    </p>
 </x-guest-layout>

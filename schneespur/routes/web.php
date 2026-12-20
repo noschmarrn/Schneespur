@@ -58,6 +58,7 @@ use App\Http\Controllers\Portal\PortalAuthController;
 use App\Http\Controllers\Portal\PortalDashboardController;
 use App\Http\Controllers\Portal\PortalJobController;
 use App\Http\Controllers\Portal\PortalNotificationController;
+use App\Http\Controllers\Portal\PortalPasswordController;
 use App\Http\Controllers\Portal\PortalPdfController;
 use App\Http\Controllers\Portal\PortalProfileController;
 use App\Http\Controllers\ProfileController;
@@ -388,7 +389,13 @@ Route::prefix('portal')->name('portal.')->group(function () {
     Route::middleware('guest:customer')->group(function () {
         Route::get('/login', [PortalAuthController::class, 'showLogin'])->name('login');
         Route::post('/login', [PortalAuthController::class, 'login']);
+        Route::get('/forgot-password', [PortalPasswordController::class, 'request'])->name('password.request');
+        Route::post('/forgot-password', [PortalPasswordController::class, 'email'])->name('password.email');
     });
+
+    // Ohne guest: der Link aus der Mail muß auch in einem noch angemeldeten Browser aufgehen.
+    Route::get('/reset-password/{token}', [PortalPasswordController::class, 'reset'])->name('password.reset');
+    Route::post('/reset-password', [PortalPasswordController::class, 'store'])->name('password.store');
 
     Route::middleware(['auth:customer', 'portal'])->group(function () {
         Route::get('/', PortalDashboardController::class)->name('home');
