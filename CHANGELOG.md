@@ -44,7 +44,7 @@ Drivers can record breaks, also without a signal, and get their own area with th
 
 ### Fixed
 
-- **Security: links in e-mails now use the address from `APP_URL`.** The link for resetting a staff password was built from the host name of the request, so a forged request could send a link that led to a foreign site. If `APP_URL` in `.env` is missing or still `http://localhost`, the host name of the request is used as before. Check `APP_URL` after moving to another domain.
+- **Security: links in e-mails no longer follow a foreign host name.** The link for resetting a staff password was built from the host name of the request, so a forged request could send a link that led to a foreign site. If host name or port differ from `APP_URL` in `.env`, links now use `APP_URL`. If it is missing or still `http://localhost`, the request is used as before. Check `APP_URL` after moving to another domain, and include the port if your installation uses an unusual one.
 - **The driver data export was incomplete.** The files for jobs, shifts and locations contained only their header rows. They now contain the data, plus breaks, break changes and, in the export of a single driver, the photos.
 - **On servers with older MySQL/MariaDB defaults, ending a job or shift could overwrite its start time.** This affects databases with `explicit_defaults_for_timestamp` switched off, the default in MySQL 5.7 and in MariaDB before 10.10. The update corrects the tables. Wrong times that are already stored are not corrected.
 - If the driver is signed out or has to confirm a new privacy notice while actions are waiting to be sent, the driver pages now say so and link to the sign-in. The waiting actions are kept and sent afterwards.

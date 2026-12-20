@@ -241,12 +241,7 @@ class JobLifecycleService
 
             $job->save();
 
-            // Ohne Netz beendet: Bis das Ende ankam, galt der Einsatz hier als laufend und bekam
-            // Punkte von danach, womöglich vom nächsten Kunden. Nur bei nachgereichtem Ende,
-            // sonst kostete eine vorgehende Handyuhr die letzten Punkte.
-            if ($job->ended_at->lt(now()->subMinute())) {
-                app(PendingGpsPoints::class)->takeBackAfterEnd($job);
-            }
+            app(PendingGpsPoints::class)->takeBackAfterEnd($job);
 
             // Meist schon beim Start geschehen; hier kommt an, was gleichzeitig mit ihm eintraf.
             app(PendingGpsPoints::class)->moveToJob($job);
@@ -597,6 +592,10 @@ class JobLifecycleService
      */
     private function lockShift(User $user, ?CarbonInterface $at = null): ?WorkShift
     {
+        // Überall erst der Fahrer, dann die Schicht: sonst sperrt ein Nachtrag gegenläufig, denn neue Einsätze
+        // und GPS-Punkte sperren über ihren Fremdschlüssel den Fahrer mit. Geteilt genügt dafür.
+        User::whereKey($user->id)->sharedLock()->first();
+
         $shift = $at === null ? null : WorkShift::where('user_id', $user->id)
             ->where('is_manual', false)
             ->where('started_at', '<=', $at)

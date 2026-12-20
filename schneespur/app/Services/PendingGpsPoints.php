@@ -86,17 +86,46 @@ class PendingGpsPoints
         PendingGpsPoint::whereKey($points->pluck('id'))->delete();
     }
 
-    /** Legt Punkte von nach dem Einsatzende zurück: sie können zum nächsten, noch nicht übertragenen Einsatz gehören. */
+    /**
+     * Ohne Netz beendet: Bis das Ende ankam, galt der Einsatz hier als laufend und bekam
+     * Punkte von danach. Sie gehen zurück in den Zwischenspeicher, denn sie können zum
+     * nächsten, noch nicht übertragenen Einsatz gehören. Nur bei nachgereichtem Ende,
+     * sonst kostete eine vorgehende Handyuhr die letzten Punkte.
+     */
     public function takeBackAfterEnd(Job $job): void
     {
+        // Gemessen am Speichern des Endes, nicht an jetzt: der Ping prüft dasselbe etwas später.
+        if ($job->ended_at->gte($job->updated_at->copy()->subMinute())) {
+            return;
+        }
+
         $late = $job->gpsPoints()->where('timestamp', '>', $job->ended_at->getTimestamp());
 
-        (clone $late)->where('timestamp', '>=', $this->oldest())->toBase()->get(self::COLUMNS)
+        // Gesperrt gelesen: löscht genau das, was es auch zurücklegt, selbst in einer äußeren Transaktion.
+        (clone $late)->where('timestamp', '>=', $this->oldest())->lockForUpdate()->toBase()->get(self::COLUMNS)
             ->map(fn ($point) => (array) $point)
             ->chunk(500)
             ->each(fn ($chunk) => PendingGpsPoint::insertOrIgnore($chunk->values()->all()));
 
         $late->delete();
+    }
+
+    /**
+     * Für den Ping, nachdem er einen Punkt in einen laufenden Einsatz geschrieben hat: kam währenddessen dessen
+     * nachgereichtes Ende an, ist endJob mit dem Aufräumen schon fertig. True: der Punkt muß neu zugeordnet werden.
+     * Die Lesesperre wartet auf ein laufendes endJob und liefert auch in einer Transaktion den neuesten Stand.
+     */
+    public function endedBefore(Job $job, int $timestamp): bool
+    {
+        $job = Job::whereKey($job->id)->sharedLock()->first();
+
+        if ($job?->ended_at === null || $timestamp <= $job->ended_at->getTimestamp()) {
+            return false;
+        }
+
+        $this->takeBackAfterEnd($job);
+
+        return true;
     }
 
     /** Erst lesen, dann nach Schlüssel löschen: meist ist nichts da, und es wird kein Bereich gesperrt. */

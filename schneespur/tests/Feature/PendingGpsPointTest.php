@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\UserRole;
 use App\Enums\WeatherMoment;
+use App\Events\GpsPointReceived;
 use App\Jobs\FetchWeather;
 use App\Models\Customer;
 use App\Models\CustomerObject;
@@ -18,8 +19,10 @@ use App\Services\Scheduler\ScheduledTaskRegistry;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\CreatesFormatFixtures;
 use Tests\TestCase;
 
@@ -202,6 +205,61 @@ class PendingGpsPointTest extends TestCase
 
         $this->assertSame(['08:10:00'], $this->times(Job::first()->gpsPoints()->pluck('timestamp')));
         $this->assertSame([], $this->pending());
+    }
+
+    /** Der Ping hat den laufenden Einsatz schon gefunden, dann kommt das nachgereichte Ende (und der Folgeeinsatz) dazwischen. */
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function test_point_stored_while_its_job_is_ended_late_does_not_stay_there(bool $next): void
+    {
+        $life = app(JobLifecycleService::class);
+        $life->startShift($this->driver, at: $this->at('08:00:00'));
+        $first = $life->startJob($this->driver, $this->object, 'raumen', at: $this->at('08:05:00'));
+        Event::listen(GpsPointReceived::class, function () use ($life, $first, $next) {
+            if ($first->fresh()->ended_at === null) {
+                $life->endJob($this->driver, at: $this->at('08:30:00'));
+                $next && $life->startJob($this->driver, $this->object, 'raumen', at: $this->at('08:40:00'));
+            }
+        });
+
+        $this->ping('09:59:50');
+
+        $this->assertSame(0, $first->gpsPoints()->count());
+        $this->assertSame($next ? ['09:59:50'] : [], $this->times(GpsPoint::pluck('timestamp')));
+        $this->assertSame($next ? [] : ['09:59:50'], $this->pending());
+    }
+
+    /** Pünktlich beendet bleibt alles wie gehabt: eine vorgehende Handyuhr kostet nicht die letzten Punkte. */
+    public function test_point_stored_while_its_job_is_ended_on_time_stays(): void
+    {
+        $life = app(JobLifecycleService::class);
+        $life->startShift($this->driver, at: $this->at('08:00:00'));
+        $job = $life->startJob($this->driver, $this->object, 'raumen', at: $this->at('08:05:00'));
+        Event::listen(GpsPointReceived::class, fn () => $life->endJob($this->driver));
+
+        $this->ping('10:00:05');
+
+        $this->assertSame(['10:00:05'], $this->times($job->gpsPoints()->pluck('timestamp')));
+    }
+
+    /** Nachtrag und Pausenkorrektur sperren Nutzer → Schicht; alles andere muß dieselbe Reihenfolge nehmen. */
+    public function test_every_lifecycle_step_reads_the_user_before_the_shift(): void
+    {
+        $life = app(JobLifecycleService::class);
+        $steps = [
+            fn () => $life->startShift($this->driver),
+            fn () => $life->startBreak($this->driver),
+            fn () => $life->endBreak($this->driver),
+            fn () => $life->startJob($this->driver, $this->object, 'raumen'),
+            fn () => $life->endJob($this->driver),
+            fn () => $life->endShift($this->driver),
+        ];
+        foreach ($steps as $i => $step) {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $step();
+            $this->assertStringContainsString('from "users"', DB::getQueryLog()[0]['query'], "Schritt {$i}");
+        }
     }
 
     public function test_weather_at_the_end_uses_points_taken_over(): void

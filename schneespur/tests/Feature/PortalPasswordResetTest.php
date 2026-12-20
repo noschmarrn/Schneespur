@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -254,6 +255,26 @@ class PortalPasswordResetTest extends TestCase
                 }
             }
         }
+    }
+
+    /**
+     * Der Installer schreibt APP_URL ohne Unterordner. Derselbe Host darf ihn aus der Anfrage ergänzen,
+     * ein fremder Host oder fremder Port nie: auf geteilten Servern kann dort jemand anderes lauschen.
+     */
+    #[TestWith(['https://winter.example', 'http://winter.example/sub/', 'http://winter.example/sub/login'])]
+    #[TestWith(['https://Winter.Example', 'http://WINTER.example/sub/', 'http://winter.example/sub/login'])]
+    #[TestWith(['http://winter.example:8080', 'http://winter.example:8080/sub/', 'http://winter.example:8080/sub/login'])]
+    #[TestWith(['https://winter.example', 'http://winter.example:8443/sub/', 'https://winter.example/login'])]
+    #[TestWith(['https://winter.example', 'http://winter.example.evil.example/sub/', 'https://winter.example/login'])]
+    #[TestWith(['https://winter.example', 'http://evil.example/sub/', 'https://winter.example/login'])]
+    public function test_mail_links_keep_the_folder_only_on_the_own_host(string $appUrl, string $requestUrl, string $expected): void
+    {
+        config(['app.url' => $appUrl]);
+        $request = Request::create($requestUrl, server: ['SCRIPT_NAME' => '/sub/index.php', 'SCRIPT_FILENAME' => '/x/sub/index.php']);
+        $this->app->instance('request', $request);
+        url()->setRequest($request);
+
+        $this->assertSame($expected, mail_route('login'));
     }
 
     public function test_changing_the_password_discards_an_open_link(): void

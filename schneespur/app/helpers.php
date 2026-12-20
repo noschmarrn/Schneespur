@@ -60,17 +60,24 @@ function brand_mail_from_name(?string $configured): string
 }
 
 /**
- * Absolute Adresse für Mails aus APP_URL. route() nimmt den Host der Anfrage, und
- * den bestimmt der Absender: ein Rücksetz-Link zeigte sonst auf dessen Seite.
- * Nur ohne gesetzte APP_URL bleibt der Host der Anfrage.
+ * Absolute Adresse für Mails. route() nimmt den Host der Anfrage, und den bestimmt der
+ * Absender: ein Rücksetz-Link zeigte sonst auf dessen Seite. Weicht er von APP_URL ab,
+ * gilt APP_URL. Auf dem eigenen Host bleibt es bei route(), weil APP_URL oft ohne
+ * Unterordner eingetragen ist. Ein abweichender Port zählt als fremder Host: auf einem
+ * geteilten Server kann dort jemand anderes lauschen. Ohne APP_URL bleibt nur die Anfrage.
  */
 function mail_route(string $name, array $parameters = []): string
 {
     $root = (string) config('app.url');
+    // 80 und 443 gelten als gleich: hinter einem Proxy sieht PHP oft http statt https.
+    $port = fn (?int $port) => in_array($port, [80, 443], true) ? null : $port;
 
-    return \App\Support\TrustedHostPolicy::shouldEnforce($root)
-        ? rtrim($root, '/').route($name, $parameters, false)
-        : route($name, $parameters);
+    $own = strtolower((string) parse_url($root, PHP_URL_HOST)) === request()->getHost()
+        && $port(parse_url($root, PHP_URL_PORT)) === $port((int) request()->getPort());
+
+    return $own || ! \App\Support\TrustedHostPolicy::shouldEnforce($root)
+        ? route($name, $parameters)
+        : rtrim($root, '/').route($name, $parameters, false);
 }
 
 /**
