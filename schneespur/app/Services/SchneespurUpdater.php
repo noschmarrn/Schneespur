@@ -921,7 +921,30 @@ class SchneespurUpdater
 
     public function getState(): array
     {
-        return $this->loadState();
+        $state = $this->loadState();
+
+        if ($state['last_check']['has_update'] ?? false) {
+            $state['last_check']['has_update'] = $this->isStillOffered($state);
+        }
+
+        return $state;
+    }
+
+    /** Die letzte Prüfung kann von vor der Installation stammen: das damals Gemeldete ist dann schon eingespielt. */
+    private function isStillOffered(array $state): bool
+    {
+        $latest    = (string) ($state['last_check']['latest_version'] ?? '');
+        $installed = (string) config('app.version', '1.0.0');
+
+        if (version_compare($latest, $installed, '>')) {
+            return true;
+        }
+
+        // Korrigierte Beta gleicher Nummer: nur das ZIP unterscheidet sich.
+        $sha256 = $state['last_check']['sha256'] ?? '';
+
+        return $latest === $installed && $latest === $state['current_version']
+            && $sha256 !== '' && $state['installed_sha256'] !== '' && $sha256 !== $state['installed_sha256'];
     }
 
     public function loadState(): array
@@ -968,6 +991,7 @@ class SchneespurUpdater
             'checked_at'     => now()->toIso8601String(),
             'has_update'     => $hasUpdate,
             'latest_version' => $manifest['version'] ?? null,
+            'sha256'         => $manifest['sha256'] ?? '',
             'changelog'      => $manifest['changelog'] ?? null,
             'name'           => $manifest['name'] ?? null,
             'description'    => $manifest['description'] ?? null,
