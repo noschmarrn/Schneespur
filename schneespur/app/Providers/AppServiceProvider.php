@@ -64,6 +64,7 @@ use App\Services\Scheduler\Tasks\QueueWorkTask;
 use App\Services\Scheduler\Tasks\MigratePublicMediaTask;
 use App\Services\Scheduler\Tasks\RetentionDeleteTask;
 use App\Services\Scheduler\Tasks\PurgeModuleLogsTask;
+use App\Services\Scheduler\Tasks\PurgePendingGpsTask;
 use App\Services\Scheduler\Tasks\UpdateCheckTask;
 use App\Services\Storage\LocalStorageBackend;
 use App\Services\Storage\MediaAccessRegistry;
@@ -149,6 +150,10 @@ class AppServiceProvider extends ServiceProvider
             return $registry;
         });
 
+        // BrandedTranslator fragt bei jedem __() danach. scoped: gilt für eine Anfrage oder einen
+        // Queue-Auftrag; Setting verwirft den Wert bei jeder Änderung.
+        $this->app->scoped('brand.slug', fn () => Setting::get('app_brand'));
+
         $this->app->singleton(ScheduledTaskRegistry::class, function ($app) {
             $registry = new ScheduledTaskRegistry($app);
             $registry->register('retention-delete', RetentionDeleteTask::class);
@@ -156,6 +161,7 @@ class AppServiceProvider extends ServiceProvider
             $registry->register('queue-work', QueueWorkTask::class);
             $registry->register('cron-heartbeat', CronHeartbeatTask::class);
             $registry->register('purge-module-logs', PurgeModuleLogsTask::class);
+            $registry->register('purge-pending-gps', PurgePendingGpsTask::class);
             $registry->register('migrate-public-media', MigratePublicMediaTask::class);
 
             return $registry;

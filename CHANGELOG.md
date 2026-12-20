@@ -36,6 +36,8 @@ Drivers can record breaks, also without a signal, and get their own area with th
 - **Durations look the same everywhere:** `1:30 h`, `25 min` or `< 1 min` on the dashboard, in jobs, reports, the customer portal and PDFs, rounded to the nearest minute like the CSV. Shift tables and the shift export keep hours and minutes (h:mm) and say so in the column heading.
 - **Driver report:** shows shift time, breaks and working time. The sum of job durations, formerly *Total Work Hours* (“Gesamt-Arbeitsstunden”), is now called *Total Time on Jobs* (“Gesamt-Einsatzzeit”). The dashboard, the customer report and the customer portal use the same term.
 - A job cannot be added afterwards for a time in which the driver was on a break.
+- **The supplied privacy notice for drivers** now also covers shift and break times and the buffering of late locations for up to 24 hours. Your own text and notices already confirmed stay as they are, and nobody has to confirm again. If you use your own text, check whether it needs these points.
+- Pages load with far fewer database queries: the brand setting is read once per request instead of once per text.
 - Drivers can no longer edit their name and e-mail address or delete their account themselves; they find their details in My Area.
 - The English interface says *Privacy notice* and *Driver data export* instead of *GDPR …*.
 - **Updater:** it no longer offers a version older than the installed one. Test installations can set `SCHNEESPUR_UPDATE_CHANNEL=beta` in `.env` to receive versions before their release; a corrected beta with the same version number is offered again. Without this setting nothing changes: you only get stable releases.
@@ -51,9 +53,11 @@ Drivers can record breaks, also without a signal, and get their own area with th
 - Shifts of anonymized drivers caused an error in the shift list and on the shift page.
 - Starting a job without a job type now says which field is missing.
 - The button for renaming a job type says *Save* instead of *Save settings*.
-- **GPS points that arrive late are stored with the right job.** A point is assigned by its own time, so points from a dead spot are no longer lost after the job has ended or added to the next customer's job. If a job was ended without a signal, points recorded after its end are removed from it as soon as the end arrives. Points from outside a job are still not kept, and a point delivered twice is stored once. Points of a job that was also *started* without a signal can still be missing if they arrive before the start.
+- **GPS points that arrive late are stored with the right job.** A point is assigned by its own time, so points from a dead spot are no longer lost after the job has ended or added to the next customer's job. If a job was ended without a signal, points recorded after its end are removed from it as soon as the end arrives. A point delivered twice is stored once.
+- **Jobs driven entirely without a signal keep their GPS track.** The phone often sends the points before the server knows the job. Points that arrive more than two minutes late and match no known job, and points recorded after a job end that was reported late, are now buffered for up to 24 hours after they were recorded and added to the job once it arrives. After that they are no longer used and are deleted. Points that arrive on time outside a job are still never stored. The buffer is not shown anywhere; it is only part of the driver data export and is deleted when a driver is anonymized or deleted. Jobs added afterwards get no points.
 - Drivers can reach the form for adding a job afterwards from *My Jobs*. Its fields are large enough for a phone, and the selected object is kept after an input error, also in the office form.
 - E-mails to customers greet the contact person of the object or the customer, otherwise the customer by name, and no longer the object.
+- A location is no longer rejected when the phone reports its battery level as unknown.
 - Weather in reports, the portal and the driver view lists the start of the job before its end.
 - The privacy notice shows the date its text was last saved instead of today's date, and its headings and lists are formatted.
 - *Alerts* with *All types* lists all alerts instead of asking for a type.

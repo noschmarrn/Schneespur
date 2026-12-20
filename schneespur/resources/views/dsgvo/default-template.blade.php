@@ -12,6 +12,7 @@ Im Rahmen Ihrer Tätigkeit im Winterdienst werden folgende Daten erhoben und ver
 
 - **GPS-Standortdaten** während der Einsatzzeiten zur Dokumentation der durchgeführten Räum- und Streueinsätze
 - **Einsatzzeiten** (Beginn und Ende) zur Arbeitszeiterfassung
+- **Schicht- und Pausenzeiten** (Beginn und Ende, bei Pausen auch spätere Änderungen) zur Arbeitszeiterfassung
 - **Fahrzeugzuordnung** zur Nachvollziehbarkeit der eingesetzten Fahrzeuge
 - **Fotos und Notizen** als Beweissicherung der durchgeführten Arbeiten
 
@@ -22,6 +23,8 @@ Die Verarbeitung erfolgt auf Grundlage von **Art. 6 Abs. 1 lit. f DSGVO** (berec
 ## 4. Erfassung der GPS-Daten
 
 Die GPS-Erfassung erfolgt über die App **OwnTracks** auf Ihrem Dienstgerät. Die Standortdaten werden ausschließlich während der aktiven Einsatzzeiten aufgezeichnet und an den Server des Arbeitgebers übermittelt.
+
+Abweichend davon speichert der Server einen Standort bis zu 24 Stunden nach seiner Aufzeichnung zwischen, wenn er mit mehr als zwei Minuten Verspätung eintrifft und zu keinem bekannten Einsatz gehört oder wenn er nach einem verspätet gemeldeten Einsatzende aufgezeichnet wurde. Passt er zu einem nachträglich übertragenen Einsatz, wird er diesem zugeordnet; sonst wird er nach 24 Stunden nicht mehr verwendet und bei der nächsten automatischen Bereinigung gelöscht.
 
 ## 5. Speicherdauer
 

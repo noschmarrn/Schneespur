@@ -113,7 +113,7 @@ class OnDutyWidgetTest extends TestCase
             DB::enableQueryLog();
             $this->dashboard(User::firstWhere('email', 'admin@test.local'));
 
-            // Ohne settings: BrandedTranslator liest app_brand bei jedem __(), auf jeder Seite.
+            // Ohne settings: einige Werte merkt sich die Anwendung nach der ersten Seite.
             return count(array_filter(DB::getQueryLog(), fn ($q) => ! str_contains($q['query'], 'from "settings"')));
         };
         $this->admin();

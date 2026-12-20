@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -163,5 +164,30 @@ class BrandingTest extends TestCase
         $this->app->register(AppServiceProvider::class, true);
 
         $this->assertSame('Wintertrace', config('mail.from.name'));
+    }
+
+    public function test_brand_is_read_once_per_request_and_follows_changes(): void
+    {
+        Setting::set('app_brand', 'schneespur');
+        $this->assertSame('Schneespur', brand());
+        Setting::set('app_brand', 'wintertrace');
+        $this->assertSame('Wintertrace', brand());
+
+        $reads = 0;
+        DB::listen(function ($query) use (&$reads) {
+            $reads += in_array('app_brand', $query->bindings, true) ? 1 : 0;
+        });
+        app()->forgetScopedInstances();
+        $this->actingAs($this->admin())->get(route('admin.dashboard'))->assertOk();
+        $this->assertSame(1, $reads);
+
+        // Ein Queue-Worker lebt weiter, während ein anderer Prozeß die Marke ändert; vor jedem Auftrag verwirft Laravel scoped-Instanzen.
+        DB::table('settings')->where('key', 'app_brand')->update(['value' => 'schneespur']);
+        $this->assertSame('Wintertrace', brand());
+        app()->forgetScopedInstances();
+        $this->assertSame('Schneespur', brand());
+
+        Setting::firstWhere('key', 'app_brand')->delete();
+        $this->assertSame(app()->getLocale() === 'de' ? 'schneespur' : 'wintertrace', brand_slug());
     }
 }

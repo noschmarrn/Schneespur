@@ -130,7 +130,7 @@ return [
     'jobs_weather_title'  => 'Weather Data',
     'jobs_weather_text'   => ':app_name automatically fetches weather data (temperature, precipitation, snow depth) from Open-Meteo when a job starts. This data is saved in the job report and documents the weather conditions at the time of the job.',
     'jobs_gps_title'      => 'GPS Track',
-    'jobs_gps_text'       => 'The GPS track is recorded via the OwnTracks app and displayed on the map view. It shows the route driven and serves as proof that the driver was on site. Accuracy depends on the smartphone\'s GPS settings.',
+    'jobs_gps_text'       => 'The GPS track is recorded via the OwnTracks app and displayed on the map view. It shows the route driven and serves as proof that the driver was on site. Accuracy depends on the smartphone\'s GPS settings. Even after a trip entirely without a signal, the points reach the right job if points and job are transmitted within 24 hours. Jobs added afterwards have no GPS track.',
 
     // Overview / Reports
     'overview_duty_title'    => 'On Duty Now',
@@ -156,13 +156,13 @@ return [
 
     // DSGVO / GDPR
     'dsgvo_briefing_title'      => 'Data Protection Briefing',
-    'dsgvo_briefing_text'       => ':app_name processes personal data (driver GPS positions, customer addresses, photos). As the operator, you are responsible for GDPR-compliant processing. Inform your drivers about GPS recording and obtain their consent.',
+    'dsgvo_briefing_text'       => ':app_name processes personal data (driver GPS positions, customer addresses, photos). As the operator, you are responsible for GDPR-compliant processing. Inform your drivers about GPS recording and obtain their consent. Since version 1.4.0 the supplied text also covers shift and break times and the buffering of late locations for up to 24 hours. If you use your own text, update it yourself if needed.',
     'dsgvo_confirmations_title' => 'Confirmations',
     'dsgvo_confirmations_text'  => ':app_name offers the ability to digitally capture GDPR confirmations from drivers. Drivers confirm the data protection briefing upon first login. The confirmation status is visible in the driver overview.',
     'dsgvo_anonymize_title'     => 'Anonymization',
     'dsgvo_anonymize_text'      => 'The anonymization function replaces personal data with placeholders without deleting linked job data. Use this function when a driver requests deletion of their data but job reports must be retained for legal reasons.',
     'dsgvo_export_title' => 'Driver data export',
-    'dsgvo_export_text' => 'If a driver asks for a copy of their data, download a ZIP file from their edit page. It contains their details, jobs, shifts, breaks and break changes, locations, confirmations and photos. The export for all drivers does not include photos.',
+    'dsgvo_export_text' => 'If a driver asks for a copy of their data, download a ZIP file from their edit page. It contains their details, jobs, shifts, breaks and break changes, locations (including buffered ones), confirmations and photos. The export for all drivers does not include photos.',
     'dsgvo_retention_title'     => 'Retention Periods',
     'dsgvo_retention_text'      => 'Set the retention period under Settings. It covers job data and finished shifts without jobs, including their breaks and change log. Once the period is over, the dashboard points it out, or the data is deleted automatically if you have turned that on. We recommend keeping proof of service for at least 3 years. Before shortening the period, check your own obligations for working-time records and tax, and export your shifts first if needed.',
     'dsgvo_deletion_title'      => 'Data Deletion',

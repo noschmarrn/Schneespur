@@ -62,6 +62,8 @@ class User extends Authenticatable
             }
         });
 
+        static::deleted(fn (User $user) => PendingGpsPoint::where('user_id', $user->id)->delete());
+
         static::saved(function (User $user) {
             if (! $user->wasChanged('role') || $user->role === null) {
                 return;

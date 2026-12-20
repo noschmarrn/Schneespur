@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\GpsPoint;
 use App\Models\JobPhoto;
+use App\Models\PendingGpsPoint;
 use App\Models\ShiftBreak;
 use App\Models\ShiftBreakChange;
 use App\Models\User;
@@ -20,7 +21,10 @@ class DriverExportService
     /** @var list<string> */
     private array $tempFiles = [];
 
-    public function __construct(private readonly StorageBackendRegistry $storage) {}
+    public function __construct(
+        private readonly StorageBackendRegistry $storage,
+        private readonly PendingGpsPoints $pendingGps,
+    ) {}
 
     public function exportSingle(User $driver): string
     {
@@ -129,6 +133,16 @@ class DriverExportService
             $this->gpsPoints($driver),
             fn ($point) => [
                 $point->id,
+                sprintf('%.7F', $point->lat),
+                sprintf('%.7F', $point->lon),
+                gmdate('c', $point->timestamp),
+            ]);
+
+        // Verspätete Standorte ohne bekannten Einsatz, siehe PendingGpsPoints.
+        $this->pendingGps->purge();
+        $this->addCsv($zip, $prefix.'pending_locations.csv', ['lat', 'lon', 'timestamp'],
+            PendingGpsPoint::where('user_id', $driver->id)->orderBy('timestamp')->toBase()->get(['lat', 'lon', 'timestamp']),
+            fn ($point) => [
                 sprintf('%.7F', $point->lat),
                 sprintf('%.7F', $point->lon),
                 gmdate('c', $point->timestamp),

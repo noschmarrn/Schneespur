@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\DB;
 class JobLifecycleService
 {
     /** Handyuhren laufen per Mobilfunk/NTP auf Sekunden genau; mehr Vorlauf wäre ein Standort außerhalb des Einsatzes. */
-    private const GPS_CLOCK_TOLERANCE_SECONDS = 60;
+    public const GPS_CLOCK_TOLERANCE_SECONDS = 60;
 
     /**
      * Fahrzeugpflicht laut Filter (z. B. GPS-Modul). $context: 'start' | 'manual'.
@@ -169,6 +169,8 @@ class JobLifecycleService
                 $this->persistLifecycleFields(LifecyclePoint::JobStart, $job, $extra, $user);
 
                 // Erst jetzt: ein Modul (tour) schreibt die echte Startzeit im Lifecycle-Feld.
+                app(PendingGpsPoints::class)->moveToJob($job);
+
                 return [$job, $this->closeOpenBreak($shift, $job->started_at)];
             });
         } catch (UniqueConstraintViolationException $e) {
@@ -243,8 +245,11 @@ class JobLifecycleService
             // Punkte von danach, womöglich vom nächsten Kunden. Nur bei nachgereichtem Ende,
             // sonst kostete eine vorgehende Handyuhr die letzten Punkte.
             if ($job->ended_at->lt(now()->subMinute())) {
-                $job->gpsPoints()->where('timestamp', '>', $job->ended_at->getTimestamp())->delete();
+                app(PendingGpsPoints::class)->takeBackAfterEnd($job);
             }
+
+            // Meist schon beim Start geschehen; hier kommt an, was gleichzeitig mit ihm eintraf.
+            app(PendingGpsPoints::class)->moveToJob($job);
 
             $this->persistLifecycleFields(LifecyclePoint::JobEnd, $job, $extra, $user);
 

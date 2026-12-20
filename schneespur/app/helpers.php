@@ -5,7 +5,7 @@ use App\Models\Setting;
 function brand_slug(): string
 {
     try {
-        $slug = Setting::get('app_brand');
+        $slug = app('brand.slug');
         if ($slug !== null) {
             return $slug;
         }

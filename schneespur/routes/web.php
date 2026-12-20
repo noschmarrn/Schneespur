@@ -325,6 +325,8 @@ Route::middleware(['auth', 'dsgvo', 'driver'])->prefix('driver')->name('driver.'
         $shiftActive = \App\Models\WorkShift::where('user_id', $user->id)
             ->whereNull('ended_at')
             ->exists();
+        // Nicht jeder Betrieb hat Cron.
+        app(\App\Services\PendingGpsPoints::class)->purge();
         // Nur sichtbare Kunden und Objekte — die Seite bettet die Hinweise
         // (Torcodes) aller gelisteten Objekte ein.
         $visibility = app(\App\Services\ObjectVisibility::class);
