@@ -364,6 +364,9 @@
                 // also die Antwort plus die Einträge der Warteschlange (driver-state.js).
                 server: null,
                 answeredAt: 0,
+                // Dieselbe Antwort nach der Uhr der Anwendung, wie renderedAt; der
+                // Date-Header des Webservers kann davon abweichen.
+                serverTime: 0,
                 view: { state: 'idle', shift: null, break: null, job: null },
                 pendingCount: 0,
                 // Das CSRF-Token der Seite kann veraltet sein (aus dem Speicher, war
@@ -374,6 +377,9 @@
                 sessionMs: {{ (int) config('session.lifetime') * 60000 }},
                 clock: { answeredAt: 0, offset: 0 },
                 submitting: false,
+                // Von dieser Seite ging schon ein Formular hinaus: Neuladen bräche es ab.
+                submitted: false,
+                checkingServer: false,
                 dirty: false,
                 clientRef: '',
                 activeJob: {},
@@ -448,9 +454,9 @@
                     try {
                         this.clock = JSON.parse(localStorage.getItem('schneespur-clock')) ?? this.clock;
                         // Hinweis, der beim automatischen Neuladen noch offen stand.
-                        const note = sessionStorage.getItem('schneespur-note');
+                        const note = JSON.parse(sessionStorage.getItem('schneespur-note'));
                         sessionStorage.removeItem('schneespur-note');
-                        if (note) this.showFlash(note, true);
+                        if (note && note.driver === this.driverId()) this.showFlash(note.text, true);
                     } catch (e) {
                         // Speicher gesperrt: dann gilt die Geräteuhr.
                     }
@@ -465,6 +471,7 @@
                     window.addEventListener('pageshow', (event) => {
                         if (!event.persisted) return;
                         this.submitting = false;
+                        this.submitted = false;
                         this.stale = true;
                         this.clientRef = window.schneespurDriverState.newClientRef();
                         this.refresh();
@@ -503,10 +510,14 @@
                         const { pageIsStale, learnClock } = window.schneespurDriverState;
                         const now = Date.now();
                         const { renderedAt, loadedAt, sessionMs } = this;
-                        if (pageIsStale({ answeredAt, previousAt: this.answeredAt, renderedAt, loadedAt, now, sessionMs })) {
+                        // Auch eine gespeicherte Antwort zählt: sie verrät eine gespeicherte Seite,
+                        // und deren Aktionen sollen im Funkloch in die Warteschlange. Neu geladen
+                        // wird erst, wenn der Server wirklich antwortet.
+                        if (pageIsStale({ answeredAt: data.server_time, previousAt: this.serverTime, renderedAt, loadedAt, now, sessionMs })) {
                             this.stale = true;
                         }
-                        this.clock = learnClock(this.clock, answeredAt, now, navigator.onLine);
+                        this.clock = learnClock(this.clock, data.server_time, now, navigator.onLine);
+                        this.serverTime = data.server_time ?? this.serverTime;
                         try {
                             localStorage.setItem('schneespur-clock', JSON.stringify(this.clock));
                         } catch (e) {
@@ -558,41 +569,49 @@
                     event.preventDefault();
                     event.stopPropagation();
 
+                    let sent = false;
+                    try {
+                        sent = await this.sendOrQueue(form);
+                    } catch (e) {
+                        this.showFlash(this.notSavedLabel, true);
+                    } finally {
+                        // Was auch schiefgeht, die Knöpfe bleiben nicht gesperrt.
+                        if (!sent) this.submitting = false;
+                    }
+                    if (!sent) window.foregroundSync?.flush();
+                },
+
+                /** @returns {Promise<boolean>} true = der Browser schickt das Formular ab */
+                async sendOrQueue(form) {
                     const { formFields, isRepeat, submitRoute } = window.schneespurDriverState;
                     const data = formFields(new FormData(form));
                     const queue = window.foregroundSync?.queue;
                     const pending = await this.withTimeout(queue?.getCount(), 3000).catch(() => undefined) ?? this.pendingCount;
 
                     const route = submitRoute({ online: navigator.onLine, stale: this.stale, pending });
-                    if (route !== 'queue' && await this.submitNatively(form, route === 'refresh')) return;
+                    if (route !== 'queue' && await this.submitNatively(form, route === 'refresh')) return true;
 
-                    try {
-                        if (isRepeat(this.view, form.action)) return;
+                    if (isRepeat(this.view, form.action)) return false;
 
-                        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || data._token || '';
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || data._token || '';
 
-                        await queue.addRequest({
-                            url: form.action,
-                            method: 'POST',
-                            data: data,
-                            headers: { 'X-CSRF-TOKEN': csrfToken },
-                        });
+                    await queue.addRequest({
+                        url: form.action,
+                        method: 'POST',
+                        data: data,
+                        headers: { 'X-CSRF-TOKEN': csrfToken },
+                    });
 
-                        const wasOnBreak = this.state === 'on_break';
-                        await this.applyState();
-                        window.dispatchEvent(new CustomEvent('sync:start', { detail: { count: this.pendingCount } }));
+                    const wasOnBreak = this.state === 'on_break';
+                    await this.applyState();
+                    window.dispatchEvent(new CustomEvent('sync:start', { detail: { count: this.pendingCount } }));
 
-                        if (wasOnBreak && this.state === 'job_active') {
-                            this.showFlash(this.breakEndedLabel, true);
-                        } else {
-                            this.showFlash(navigator.onLine ? this.queueSendingLabel : this.offlineQueueLabel);
-                        }
-                    } catch (e) {
-                        this.showFlash(this.notSavedLabel, true);
-                    } finally {
-                        this.submitting = false;
+                    if (wasOnBreak && this.state === 'job_active') {
+                        this.showFlash(this.breakEndedLabel, true);
+                    } else {
+                        this.showFlash(navigator.onLine ? this.queueSendingLabel : this.offlineQueueLabel);
                     }
-                    window.foregroundSync?.flush();
+                    return false;
                 },
 
                 withTimeout(promise, ms) {
@@ -614,8 +633,10 @@
                     if (!form.isConnected) return false;
                     // Bleibt die Seite doch offen, sind die Knöpfe wieder frei.
                     setTimeout(() => { this.submitting = false; }, 15000);
-                    // Natives submit() löst kein neues submit-Ereignis aus.
-                    form.submit();
+                    // Natives submit() löst kein neues submit-Ereignis aus. Über den
+                    // Prototyp, weil ein Feld namens „submit“ die Methode verdeckt.
+                    HTMLFormElement.prototype.submit.call(form);
+                    this.submitted = true;
                     return true;
                 },
 
@@ -684,21 +705,59 @@
                     this.reloadIfStale();
                 },
 
-                // Holt Token, Objektliste und Hinweise frisch, aber nie unter den Fingern weg.
-                reloadIfStale() {
-                    const may = window.schneespurDriverState.mayReload({
+                driverId() {
+                    return document.querySelector('meta[name="driver-id"]')?.content ?? null;
+                },
+
+                mayReloadNow() {
+                    let lastReloadAt = null;
+                    try {
+                        lastReloadAt = Number(sessionStorage.getItem('schneespur-reloaded-at'));
+                    } catch (e) {
+                        // Speicher gesperrt: bleibt null.
+                    }
+                    return window.schneespurDriverState.mayReload({
                         online: navigator.onLine,
                         stale: this.stale,
                         pending: this.pendingCount,
-                        busy: this.submitting || this.photoUploading || (!!this.offlineFlash && !this.flashSticky),
+                        busy: this.submitting || this.submitted || this.photoUploading || (!!this.offlineFlash && !this.flashSticky),
                         touched: this.dirty || !!this.selectedCustomerId || !!this.selectedJobType
                             || this.selectedVehicleId !== this.defaultVehicleId,
+                        lastReloadAt,
+                        now: Date.now(),
                     });
-                    if (!may) return;
+                },
+
+                // `navigator.onLine` heißt nur „WLAN verbunden“. Dieser Abruf geht am Service
+                // Worker vorbei. Auch eine Umleitung zählt: Sitzung weg, also zur Anmeldung.
+                async serverAnswers() {
                     try {
-                        if (this.offlineFlash) sessionStorage.setItem('schneespur-note', this.offlineFlash);
+                        const response = await this.withTimeout(fetch('/driver', {
+                            headers: { Accept: 'text/html' },
+                            credentials: 'same-origin',
+                            redirect: 'manual',
+                        }), 8000);
+                        return response.ok || response.type === 'opaqueredirect';
                     } catch (e) {
-                        // Speicher gesperrt: lieber eine frische Seite ohne den Hinweis.
+                        return false;
+                    }
+                },
+
+                // Holt Token, Objektliste und Hinweise frisch, aber nie unter den Fingern weg.
+                async reloadIfStale() {
+                    if (this.checkingServer || !this.mayReloadNow()) return;
+                    this.checkingServer = true;
+                    const live = await this.serverAnswers();
+                    this.checkingServer = false;
+                    // Inzwischen kann der Fahrer etwas angefangen haben.
+                    if (!live || !this.mayReloadNow()) return;
+                    try {
+                        sessionStorage.setItem('schneespur-reloaded-at', Date.now());
+                        if (this.offlineFlash) {
+                            sessionStorage.setItem('schneespur-note', JSON.stringify({ driver: this.driverId(), text: this.offlineFlash }));
+                        }
+                    } catch (e) {
+                        return;
                     }
                     window.location.reload();
                 },

@@ -186,7 +186,7 @@ test('submitRoute: pending entries first, a stale page needs a fresh token', () 
 });
 
 test('mayReload: only a stale page nobody is working on', () => {
-    const free = { online: true, stale: true, pending: 0, busy: false, touched: false };
+    const free = { online: true, stale: true, pending: 0, busy: false, touched: false, lastReloadAt: 0, now: T0 };
     assert.equal(mayReload(free), true);
     for (const blocked of [{ online: false }, { stale: false }, { pending: 1 }, { busy: true }, { touched: true }]) {
         assert.equal(mayReload({ ...free, ...blocked }), false, JSON.stringify(blocked));
@@ -212,4 +212,26 @@ test('formFields keeps repeated fields and otherwise the last value, like PHP', 
     assert.deepEqual(formFields([['a', '1'], ['tags[]', 'x'], ['tags[]', 'y'], ['one[]', 'z'], ['box', '0'], ['box', '1'], ['l[0][t][]', 'q'], ['l[0][n]', '5']]), {
         a: '1', tags: ['x', 'y'], one: ['z'], box: '1', 'l[0][t]': ['q'], 'l[0][n]': '5',
     });
+});
+
+test('mayReload: no second automatic reload within five minutes', () => {
+    const free = { online: true, stale: true, pending: 0, busy: false, touched: false };
+    assert.equal(mayReload({ ...free, lastReloadAt: T0, now: T0 + 4 * MIN }), false);
+    assert.equal(mayReload({ ...free, lastReloadAt: T0, now: T0 + 5 * MIN }), true);
+    // Geräteuhr zurückgestellt: nicht auf Stunden sperren.
+    assert.equal(mayReload({ ...free, lastReloadAt: T0, now: T0 - HOUR }), true);
+    // Speicher gesperrt: ohne Gedächtnis lieber gar nicht.
+    assert.equal(mayReload({ ...free, lastReloadAt: null, now: T0 }), false);
+});
+
+test('formFields: x and x[] in one form, the later one wins like in PHP', () => {
+    assert.deepEqual(formFields([['x', '1'], ['x[]', '2'], ['x[]', '3']]), { x: ['2', '3'] });
+    assert.deepEqual(formFields([['x[]', '2'], ['x', '1']]), { x: '1' });
+});
+
+// Antworten ohne server_time (vor 1.4.0 gespeichert) sagen nichts über Alter und Uhr.
+test('a missing server time neither makes stale nor moves the clock', () => {
+    const known = { answeredAt: T0, offset: 5 };
+    assert.equal(age({ answeredAt: undefined }), false);
+    assert.equal(learnClock(known, undefined, DEVICE, true), known);
 });

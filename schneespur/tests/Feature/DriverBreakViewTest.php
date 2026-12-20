@@ -124,4 +124,14 @@ class DriverBreakViewTest extends TestCase
     {
         $this->assertStringContainsString('@click="closeFlash()"', $this->page());
     }
+
+    /** Gleiche Uhr wie renderedAt der Seite: der Date-Header des Webservers kann abweichen. */
+    public function test_the_active_answer_carries_the_application_time(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+
+        $this->actingAs($this->driver->fresh())->getJson(route('driver.job.active'))
+            ->assertJsonPath('server_time', now()->getTimestampMs());
+        $this->assertStringContainsString('renderedAt: '.now()->getTimestampMs(), $this->page());
+    }
 }

@@ -122,8 +122,17 @@ export function submitRoute({ online, stale, pending }) {
     return stale ? 'refresh' : 'native';
 }
 
-export function mayReload({ online, stale, pending, busy, touched }) {
-    return online && stale && pending === 0 && !busy && !touched;
+const RELOAD_PAUSE_MS = 5 * 60_000;
+
+/**
+ * Höchstens ein automatisches Neuladen in fünf Minuten: kommt doch wieder die
+ * gespeicherte Seite, drehte sie sich sonst im Kreis. `lastReloadAt` ist null,
+ * wenn der Browser sich nichts merken kann.
+ */
+export function mayReload({ online, stale, pending, busy, touched, lastReloadAt, now }) {
+    if (lastReloadAt === null) return false;
+    const since = now - lastReloadAt;
+    return online && stale && pending === 0 && !busy && !touched && (since < 0 || since >= RELOAD_PAUSE_MS);
 }
 
 /**
@@ -139,7 +148,9 @@ export function formFields(entries) {
     const data = {};
     for (const [name, value] of entries) {
         if (name.endsWith('[]')) {
-            (data[name.slice(0, -2)] ??= []).push(value);
+            const key = name.slice(0, -2);
+            if (!Array.isArray(data[key])) data[key] = [];
+            data[key].push(value);
         } else {
             data[name] = value;
         }

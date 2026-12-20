@@ -130,6 +130,7 @@ class DriverJobController extends Controller
         $batteryFresh = is_array($battery) && $battery['at'] >= now()->subMinutes(30)->timestamp;
 
         return response()->json([
+            'server_time' => now()->getTimestampMs(),
             'phone_battery' => $batteryFresh ? [
                 'level' => $battery['level'],
                 'at' => Carbon::createFromTimestamp($battery['at'])->toIso8601String(),
