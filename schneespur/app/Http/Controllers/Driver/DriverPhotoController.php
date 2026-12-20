@@ -37,6 +37,8 @@ class DriverPhotoController extends Controller
             return response()->json(['message' => __($named ? 'driver.photo_job_not_found' : 'job.no_active_job')], 422);
         }
 
+        // Vor der Suche nach der Kennung zählen: Kommt das Foto dazwischen an, entscheidet store() unter der Sperre.
+        $hasRoom = PhotoService::canAddPhoto($job);
         $photoRef = $validated['photo_ref'] ?? null;
         // Schon angekommen, nur die Antwort ging verloren: vor allen Grenzen prüfen.
         if ($photoRef !== null && $known = $job->jobPhotos()->where('client_ref', $photoRef)->first()) {
@@ -47,7 +49,7 @@ class DriverPhotoController extends Controller
             return response()->json(['message' => __('driver.photo_too_late')], 422);
         }
 
-        if (! PhotoService::canAddPhoto($job)) {
+        if (! $hasRoom) {
             return $this->limitReached();
         }
 

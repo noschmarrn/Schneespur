@@ -66,10 +66,12 @@ class DsgvoNoticeVersionTest extends TestCase
         $driver->forceFill(['dsgvo_informed_at' => now(), 'confirmed_version' => 1])->save();
         $this->actingAs($driver)->get('/driver')->assertOk();
 
-        foreach (['de' => ['Schicht- und Pausenzeiten', 'bis zu 24 Stunden'], 'en' => ['Shift and break times', 'up to 24 hours']] as $locale => $texts) {
+        foreach (['de' => ['Schicht- und Pausenzeiten', 'bis zu 24 Stunden', 'auch außerhalb der Einsatzzeiten'], 'en' => ['Shift and break times', 'up to 24 hours', 'outside operational hours']] as $locale => $texts) {
             app()->setLocale($locale);
             $this->assertStringContainsStringIgnoringCase($texts[0], $notice = view(DsgvoOnboardingController::resolveDefaultTemplateView())->render());
             $this->assertStringContainsString($texts[1], $notice);
+            // OwnTracks sendet auch außerhalb von Einsätzen, erst der Server verwirft diese Punkte.
+            $this->assertStringContainsString($texts[2], $notice);
         }
 
         Setting::set('dsgvo_template_markdown', '# Eigener Text');

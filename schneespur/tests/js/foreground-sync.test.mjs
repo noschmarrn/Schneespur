@@ -318,6 +318,29 @@ test('a network failure during the csrf refresh does not ask to sign in', async 
     assert.equal(reason, 'csrf_refresh_failed');
 });
 
+// Sonst bliebe `syncing` stehen und das getippte Einsatzende ginge nie hinaus.
+test('a hanging csrf refresh is given up after 15 seconds and the queue runs again later', async (t) => {
+    const limit = new AbortController();
+    const timeout = t.mock.method(AbortSignal, 'timeout', () => limit.signal);
+    let signal;
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({ url: '/driver/job/end', method: 'POST', data: {} });
+    globalThis.fetch = (url, init) => new Promise((resolve, reject) => {
+        signal = init.signal;
+        limit.signal.addEventListener('abort', () => reject(limit.signal.reason));
+        limit.abort();
+    });
+    await fs.flush();
+
+    // Erst hier prüfen: Fehler innerhalb von fetch fängt flush() ab.
+    assert.deepEqual(timeout.mock.calls.map((call) => call.arguments), [[15_000]]);
+    assert.equal(signal, limit.signal);
+    assert.equal(fs.syncing, false);
+    assert.equal((await fs.queue.getPending()).length, 1);
+    fs.destroy();
+});
+
 // Anmelden räumt die Seiten weg, nicht die Warteschlange. Die Anmeldeseite hat keine driver-id.
 test('signing in again clears the page cache but keeps the queue of the same driver', async () => {
     asDriver(7);

@@ -22,7 +22,7 @@ Die Verarbeitung erfolgt auf Grundlage von **Art. 6 Abs. 1 lit. f DSGVO** (berec
 
 ## 4. Erfassung der GPS-Daten
 
-Die GPS-Erfassung erfolgt über die App **OwnTracks** auf Ihrem Dienstgerät. Die Standortdaten werden ausschließlich während der aktiven Einsatzzeiten aufgezeichnet und an den Server des Arbeitgebers übermittelt.
+Die GPS-Erfassung erfolgt über die App **OwnTracks** auf Ihrem Dienstgerät. Die App kann Standortdaten auch außerhalb der Einsatzzeiten an den Server des Arbeitgebers übermitteln; gespeichert werden dort nur Standorte aus den aktiven Einsatzzeiten.
 
 Abweichend davon speichert der Server einen Standort bis zu 24 Stunden nach seiner Aufzeichnung zwischen, wenn er mit mehr als zwei Minuten Verspätung eintrifft und zu keinem bekannten Einsatz gehört oder wenn er nach einem verspätet gemeldeten Einsatzende aufgezeichnet wurde. Passt er zu einem nachträglich übertragenen Einsatz, wird er diesem zugeordnet; sonst wird er nach 24 Stunden nicht mehr verwendet und bei der nächsten automatischen Bereinigung gelöscht.
 

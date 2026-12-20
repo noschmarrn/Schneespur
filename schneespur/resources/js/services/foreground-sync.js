@@ -5,6 +5,7 @@ const MAX_RETRIES = 3;
 // Wartezeit bis zum nächsten Versuch nach einem Halt (Index = Zahl der Fehlversuche - 1).
 const RETRY_DELAYS_MS = [60_000, 300_000];
 const CSRF_RETRY_DELAY_MS = 300_000;
+const CSRF_TIMEOUT_MS = 15_000;
 // Bei schwachem Netz darf ein hängendes Foto die Warteschlange nicht festhalten.
 const PHOTO_TIMEOUT_MS = 120_000;
 // So lange dürfen Fotos eine Aktion aufhalten, die hinter ihnen wartet.
@@ -250,6 +251,8 @@ export class ForegroundSync {
             headers: { Accept: 'text/html' },
             credentials: 'same-origin',
             redirect: 'manual',
+            // Ältere Geräte kennen timeout() nicht und warten wie bisher.
+            signal: AbortSignal.timeout?.(CSRF_TIMEOUT_MS),
         });
         if (!response.ok) {
             // Umgeleitet = Sitzung weg oder Datenschutzhinweise neu zu bestätigen:

@@ -13,6 +13,7 @@ use App\Services\PhotoAnnotationService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -127,6 +128,26 @@ class QueuedPhotoTest extends TestCase
         $this->send(['job_id' => $job->id, 'photo_ref' => 'p1'])->assertSuccessful()->assertJson(['id' => JobPhoto::sole()->id]);
 
         $this->assertNoPhotoFiles();
+    }
+
+    public function test_a_repeat_of_the_fifth_photo_is_not_refused_when_the_first_try_lands_between_the_checks(): void
+    {
+        $job = $this->job($this->driver);
+        foreach (range(1, 4) as $i) {
+            JobPhoto::create(['job_id' => $job->id, 'client_ref' => "p$i", 'file_path' => "photos/$i.jpg", 'thumbnail_path' => "photos/thumbs/$i.jpg"]);
+        }
+        $landed = false;
+        DB::listen(function ($query) use ($job, &$landed) {
+            if (! $landed && str_starts_with($query->sql, 'select') && str_contains($query->sql, 'job_photos') && in_array('p5', $query->bindings, true)) {
+                $landed = true;
+                JobPhoto::create(['job_id' => $job->id, 'client_ref' => 'p5', 'file_path' => 'photos/5.jpg', 'thumbnail_path' => 'photos/thumbs/5.jpg']);
+            }
+        });
+
+        $this->send(['job_id' => $job->id, 'photo_ref' => 'p5'])->assertSuccessful();
+
+        $this->assertTrue($landed);
+        $this->assertSame(5, JobPhoto::count());
     }
 
     public function test_simultaneous_uploads_cannot_exceed_the_limit(): void
