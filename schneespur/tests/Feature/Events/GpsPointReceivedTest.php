@@ -234,6 +234,23 @@ class GpsPointReceivedTest extends TestCase
         $this->assertSame(0, GpsPoint::count());
     }
 
+    /** Ohne Netz beendet: die Punkte von danach kamen an, bevor das Ende übertragen war. */
+    public function test_offline_end_removes_points_recorded_after_it(): void
+    {
+        $driver = $this->createDriverWithOwntracks();
+        $now = now()->startOfSecond();
+        $job = $this->job($driver, $now->copy()->subHour()->toDateTimeString(), null);
+        $end = $now->copy()->subMinutes(20);
+        foreach ([$end->copy()->subMinutes(5), $end, $end->copy()->addMinutes(10)] as $at) {
+            GpsPoint::create(['user_id' => $driver->id, 'job_id' => $job->id, 'lat' => 48.5, 'lon' => 13.4, 'timestamp' => $at->getTimestamp()]);
+        }
+
+        app(JobLifecycleService::class)->endJob($driver, at: $end);
+
+        $this->assertSame(2, $job->gpsPoints()->count());
+        $this->assertSame($end->getTimestamp(), (int) $job->gpsPoints()->max('timestamp'));
+    }
+
     public function test_redelivered_ping_is_stored_once(): void
     {
         $this->travelTo(Carbon::parse('2026-12-20 10:00:00', 'UTC'));

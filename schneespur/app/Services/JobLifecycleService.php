@@ -239,6 +239,13 @@ class JobLifecycleService
 
             $job->save();
 
+            // Ohne Netz beendet: Bis das Ende ankam, galt der Einsatz hier als laufend und bekam
+            // Punkte von danach, womöglich vom nächsten Kunden. Nur bei nachgereichtem Ende,
+            // sonst kostete eine vorgehende Handyuhr die letzten Punkte.
+            if ($job->ended_at->lt(now()->subMinute())) {
+                $job->gpsPoints()->where('timestamp', '>', $job->ended_at->getTimestamp())->delete();
+            }
+
             $this->persistLifecycleFields(LifecyclePoint::JobEnd, $job, $extra, $user);
 
             $this->freezePrice($job);
