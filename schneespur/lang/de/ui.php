@@ -13,6 +13,8 @@ return [
     'button_print'          => 'Belehrung drucken',
     'required_sr'           => '(Pflichtfeld)',
     'search_placeholder'    => 'Suchen…',
+    'search_label'          => 'Suchen',
+    'menu'                  => 'Menü',
     'pagination_label'      => ':from–:to von :total',
     'error_summary_heading' => 'Bitte korrigieren Sie die markierten Felder.',
     'error_403'             => 'Sie haben keine Berechtigung, diesen Bereich zu öffnen.',

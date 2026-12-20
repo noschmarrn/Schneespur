@@ -13,6 +13,8 @@ return [
     'button_print'          => 'Print Briefing',
     'required_sr'           => '(required)',
     'search_placeholder'    => 'Search…',
+    'search_label'          => 'Search',
+    'menu'                  => 'Menu',
     'pagination_label'      => ':from–:to of :total',
     'error_summary_heading' => 'Please correct the highlighted fields.',
     'error_403'             => 'You do not have permission to access this area.',

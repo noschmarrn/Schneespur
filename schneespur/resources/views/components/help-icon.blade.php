@@ -1,6 +1,7 @@
 @props(['topic', 'tooltip' => null])
 
 <a href="{{ route('admin.help.show', $topic) }}"
+   aria-label="{{ $tooltip ?? __('help.page_title') }}"
    @if($tooltip) title="{{ $tooltip }}" @endif
    {{ $attributes->merge(['class' => 'inline-flex items-center text-gray-400 hover:text-blue-500 transition-colors']) }}>
     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
