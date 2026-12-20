@@ -952,9 +952,8 @@
                             this.showFlash(this.photoLabels.unreadable, true);
                             return;
                         }
-                        if (!navigator.onLine || !jobId || !await this.sendPhoto(photo, fields)) {
-                            await this.queuePhoto(photo, fields);
-                        }
+                        const result = navigator.onLine && jobId ? await this.sendPhoto(photo, fields) : {};
+                        if (!result.sent) await this.queuePhoto(photo, fields, result.failed);
                     } finally {
                         this.photoUploading = false;
                         event.target.value = '';
@@ -962,7 +961,7 @@
                     window.foregroundSync?.flush();
                 },
 
-                /** @returns {Promise<boolean>} false = nicht angekommen, das Foto gehört in die Warteschlange */
+                /** @returns {Promise<{sent?: boolean, failed?: object}>} failed = vom Server abgelehnt; leer = nicht angekommen */
                 async sendPhoto(photo, fields) {
                     try {
                         if (this.stale) await this.withTimeout(window.foregroundSync._refreshCsrfToken(), 8000);
@@ -981,13 +980,12 @@
 
                         if (resp.status === 422 || resp.status === 413) {
                             const { message } = await resp.json().catch(() => ({}));
-                            this.showFlash(message || this.photoLabels.too_large, true);
-                            return true;
+                            return { failed: { reason: resp.status === 413 ? 'too_large' : 'rejected', message } };
                         }
-                        if (!resp.ok) return false;
+                        if (!resp.ok) return {};
 
                         const data = await resp.json();
-                        if (!data.id) return false;
+                        if (!data.id) return {};
                         const job = this.server?.job;
                         if (job?.id === fields.job_id && !job.photos.some(p => p.id === data.id)) {
                             job.photos.push({
@@ -1000,31 +998,33 @@
                             job.photos_remaining = data.photos_remaining;
                         }
                         await this.applyState();
-                        return true;
+                        return { sent: true };
                     } catch (e) {
                         // Netz weg, Sitzung weg, Umleitung. Kam das Foto doch an, erkennt der Server es an photo_ref.
-                        return false;
+                        return {};
                     }
                 },
 
-                async queuePhoto(photo, fields) {
+                /** Mit `failed` wartet das Foto nicht, sondern steht mit Grund unter „Nicht übertragene Fotos“. */
+                async queuePhoto(photo, fields, failed) {
                     try {
                         await window.foregroundSync.queue.addRequest({
                             url: '{{ route("driver.job.photo.store") }}',
                             method: 'POST',
                             data: fields,
                             photo: { bytes: await photo.arrayBuffer(), type: photo.type, name: photo.name },
+                            failed,
                         });
                     } catch (e) {
                         // Speicher voll oder gesperrt: das Foto ist weg, das muß der Fahrer sofort sehen.
-                        this.showFlash(this.photoLabels.not_saved, true);
+                        this.showFlash([failed?.message, this.photoLabels.not_saved].filter(Boolean).join(' '), true);
                         return;
                     }
                     // Bitte an den Browser, Wartendes bei Platzmangel nicht wegzuräumen.
                     navigator.storage?.persist?.().catch(() => {});
                     window.dispatchEvent(new CustomEvent('queue:changed'));
                     await this.applyState();
-                    this.showFlash(this.photoLabels.queued);
+                    if (!failed) this.showFlash(this.photoLabels.queued);
                 },
 
                 destroy() {

@@ -184,3 +184,15 @@ test('discardFailed removes only failed entries of the signed-in driver', async 
         delete globalThis.document;
     }
 });
+
+test('a photo refused on direct upload is stored as failed and never becomes pending', async () => {
+    const q = await new SyncQueue().init();
+    await q.addRequest({ url: '/p', method: 'POST', data: {}, photo: photo(), failed: { reason: 'rejected', message: 'Grenze' } });
+
+    assert.equal(await q.getCount(), 0);
+    const [entry] = await q.getFailed();
+    assert.deepEqual([entry.failedReason, entry.failedMessage, !!entry.photo], ['rejected', 'Grenze', true]);
+
+    await q.retryFailed();
+    assert.equal(await q.getCount(), 1);
+});

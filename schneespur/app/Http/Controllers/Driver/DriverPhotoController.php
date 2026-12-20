@@ -48,9 +48,7 @@ class DriverPhotoController extends Controller
         }
 
         if (! PhotoService::canAddPhoto($job)) {
-            return response()->json([
-                'message' => __('job.photo_limit_reached', ['max' => PhotoService::MAX_PHOTOS_PER_JOB]),
-            ], 422);
+            return $this->limitReached();
         }
 
         $takenAt = ClientMoment::resolve($validated['client_occurred_at'] ?? null, $job->started_at, acceptOlderThanMaxAge: true);
@@ -61,11 +59,22 @@ class DriverPhotoController extends Controller
             $job->ended_at ? $takenAt->min($job->ended_at) : $takenAt,
         );
 
+        if ($photo === null) {
+            return $this->limitReached();
+        }
+
         if (! empty($validated['caption'])) {
             $photo->update(['caption' => $validated['caption']]);
         }
 
         return $this->stored($photo, $job, 201);
+    }
+
+    private function limitReached(): JsonResponse
+    {
+        return response()->json([
+            'message' => __('job.photo_limit_reached', ['max' => PhotoService::MAX_PHOTOS_PER_JOB]),
+        ], 422);
     }
 
     private function stored(JobPhoto $photo, Job $job, int $status): JsonResponse

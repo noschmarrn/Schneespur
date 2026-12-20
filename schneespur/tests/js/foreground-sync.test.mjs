@@ -663,3 +663,97 @@ for (const [status, data, reason, message] of [
         assert.ok(entry.photo);
     });
 }
+
+const END = '/driver/job/end';
+const addEnd = (queue) => queue.addRequest({ url: END, method: 'POST', data: {} });
+const hang = (config) => new Promise((_, reject) => config.signal.addEventListener('abort', () => reject(new Error('canceled'))));
+
+test('an action queued while a photo fails is sent at once; the photo keeps its one retry timer', async (t) => {
+    const timers = captureTimers(t);
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await addPhoto(fs.queue, 'p1');
+    await addPhoto(fs.queue, 'p2');
+    const sent = [];
+    globalThis.window.axios = axiosStub(async (config) => {
+        sent.push(config.url);
+        if (config.url !== PHOTO) return { status: 200 };
+        // Antippen, während die Anfrage läuft; sie scheitert, bevor der Abbruch greift.
+        await addEnd(fs.queue);
+        fs.flush();
+        throw Object.assign(new Error('timeout of 120000ms exceeded'), { code: 'ECONNABORTED' });
+    });
+    await fs.flush();
+
+    assert.deepEqual(sent, [PHOTO, END]);
+    assert.deepEqual((await fs.queue.getPending()).map((e) => [e.data.photo_ref, e.retryCount]), [['p1', 1], ['p2', undefined]]);
+    assert.deepEqual(timers.filter((x) => !x.cleared).map((x) => x.ms), [60_000]);
+    fs.destroy();
+});
+
+test('an action queued while a photo hangs interrupts it, goes first, and costs the photo no attempt', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await addPhoto(fs.queue, 'p1');
+    await addPhoto(fs.queue, 'p2');
+    const sent = [];
+    const retries = [];
+    globalThis.window.axios = axiosStub(async (config) => {
+        sent.push(config.url === PHOTO ? config.data.get('photo_ref') : config.url);
+        if (sent.length === 1) {
+            setTimeout(async () => { await addEnd(fs.queue); await fs.flush(); }, 0);
+            return hang(config);
+        }
+        retries.push(...(await fs.queue.getPending()).map((e) => e.retryCount));
+        return { status: 201, data: { id: 1 } };
+    });
+    await fs.flush();
+
+    assert.deepEqual(sent, ['p1', END, 'p1', 'p2']);
+    assert.ok(retries.every((n) => n === undefined));
+    assert.equal(await fs.queue.getCount(), 0);
+});
+
+test('an ordinary flush request does not interrupt a photo', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await addPhoto(fs.queue, 'p1');
+    await addEnd(fs.queue);
+    const sent = [];
+    globalThis.window.axios = axiosStub(async (config) => {
+        sent.push(config.url);
+        await fs.flush(); // z. B. visibilitychange
+        assert.notEqual(config.signal?.aborted, true);
+        return { status: 201, data: { id: 1 } };
+    });
+    await fs.flush();
+
+    // Fotos bleiben vor dem Ende, damit sie in den Nachweis kommen.
+    assert.deepEqual(sent, [PHOTO, END]);
+});
+
+test('an action already waiting behind a hanging photo goes first after 30 seconds', async (t) => {
+    const realSet = globalThis.setTimeout;
+    t.after(() => { globalThis.setTimeout = realSet; });
+    const budgets = [];
+    globalThis.setTimeout = (fn, ms, ...rest) => {
+        if (ms !== 30_000) return realSet(fn, ms, ...rest);
+        budgets.push(fn);
+        return 0;
+    };
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await addPhoto(fs.queue, 'p1');
+    await addEnd(fs.queue);
+    const sent = [];
+    globalThis.window.axios = axiosStub(async (config) => {
+        sent.push(config.url);
+        if (sent.length > 1) return { status: 201, data: { id: 1 } };
+        realSet(() => budgets[0](), 0);
+        return hang(config);
+    });
+    await fs.flush();
+
+    assert.deepEqual(sent, [PHOTO, END, PHOTO]);
+    assert.equal(budgets.length, 1);
+});

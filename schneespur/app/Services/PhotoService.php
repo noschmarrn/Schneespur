@@ -6,8 +6,8 @@ use App\Models\Job;
 use App\Models\JobPhoto;
 use App\Services\Storage\StorageBackendRegistry;
 use Carbon\CarbonInterface;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Intervention\Image\Laravel\Facades\Image;
@@ -26,8 +26,8 @@ class PhotoService
         private readonly StorageBackendRegistry $storageRegistry,
     ) {}
 
-    /** Gibt es zu $clientRef schon ein Foto am Einsatz, kommt dieses zurück. */
-    public function store(UploadedFile $file, Job $job, ?string $clientRef = null, ?CarbonInterface $takenAt = null): JobPhoto
+    /** Gibt es zu $clientRef schon ein Foto am Einsatz, kommt dieses zurück; null = Fotogrenze erreicht. */
+    public function store(UploadedFile $file, Job $job, ?string $clientRef = null, ?CarbonInterface $takenAt = null): ?JobPhoto
     {
         $uuid = (string) Str::uuid();
         $ext = strtolower($file->getClientOriginalExtension()) ?: 'jpg';
@@ -61,31 +61,43 @@ class PhotoService
             $annotatedRelPath = null;
         }
 
-        Log::info('Photo stored', [
-            'job_id' => $job->id,
-            'file' => $originalRelPath,
-            'thumb' => $thumbRelPath,
-            'annotated' => $annotatedRelPath,
-            'backend' => $backend->slug(),
-        ]);
-
+        $photo = null;
         try {
-            return JobPhoto::create([
-                'job_id' => $job->id,
-                'file_path' => $originalRelPath,
-                'thumbnail_path' => $thumbRelPath,
-                'annotated_path' => $annotatedRelPath,
-                'client_ref' => $clientRef,
-                'taken_at' => $takenAt,
-            ]);
-        } catch (UniqueConstraintViolationException $e) {
-            // Dasselbe Foto kam gleichzeitig ein zweites Mal an und war schneller.
-            foreach (array_filter([$originalRelPath, $thumbRelPath, $annotatedRelPath]) as $path) {
-                $backend->delete($path);
-            }
+            // Während der Verarbeitung kann dasselbe oder ein weiteres Foto angekommen sein: unter der
+            // Sperre des Einsatzes noch einmal prüfen. Gesperrt erst hier, nicht während der Bildarbeit.
+            $photo = DB::transaction(function () use ($job, $clientRef, $takenAt, $originalRelPath, $thumbRelPath, $annotatedRelPath) {
+                Job::whereKey($job->id)->lockForUpdate()->firstOrFail();
 
-            return $job->jobPhotos()->where('client_ref', $clientRef)->first() ?? throw $e;
+                $known = $clientRef === null ? null : $job->jobPhotos()->where('client_ref', $clientRef)->first();
+
+                return $known ?? (self::canAddPhoto($job) ? JobPhoto::create([
+                    'job_id' => $job->id,
+                    'file_path' => $originalRelPath,
+                    'thumbnail_path' => $thumbRelPath,
+                    'annotated_path' => $annotatedRelPath,
+                    'client_ref' => $clientRef,
+                    'taken_at' => $takenAt,
+                ]) : null);
+            });
+        } finally {
+            if (! $photo?->wasRecentlyCreated) {
+                foreach (array_filter([$originalRelPath, $thumbRelPath, $annotatedRelPath]) as $path) {
+                    $backend->delete($path);
+                }
+            }
         }
+
+        if ($photo?->wasRecentlyCreated) {
+            Log::info('Photo stored', [
+                'job_id' => $job->id,
+                'file' => $originalRelPath,
+                'thumb' => $thumbRelPath,
+                'annotated' => $annotatedRelPath,
+                'backend' => $backend->slug(),
+            ]);
+        }
+
+        return $photo;
     }
 
     public static function canAddPhoto(Job $job): bool

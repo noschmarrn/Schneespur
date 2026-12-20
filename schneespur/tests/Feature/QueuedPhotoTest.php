@@ -9,6 +9,7 @@ use App\Models\Job;
 use App\Models\JobPhoto;
 use App\Models\User;
 use App\Models\WorkShift;
+use App\Services\PhotoAnnotationService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -102,25 +103,46 @@ class QueuedPhotoTest extends TestCase
         $this->assertSame(5, JobPhoto::count());
     }
 
+    /** Führt $meanwhile aus, während eine Anfrage noch ihr Bild verarbeitet, also nach deren erster Prüfung. */
+    private function whileProcessing(\Closure $meanwhile): void
+    {
+        $this->mock(PhotoAnnotationService::class)->shouldReceive('annotate')->andReturnUsing(function () use ($meanwhile) {
+            $meanwhile();
+
+            return 'bild';
+        });
+    }
+
+    private function assertNoPhotoFiles(): void
+    {
+        $this->assertSame([], Storage::disk('local')->allFiles('photos'));
+        $this->assertSame([], Storage::disk('public')->allFiles('photos'));
+    }
+
     public function test_a_simultaneous_repeat_leaves_one_photo_and_no_orphaned_files(): void
     {
         $job = $this->job($this->driver);
-        // Die zweite Anfrage legt ihre Zeile an, während diese noch das Bild verarbeitet.
-        JobPhoto::creating(function (JobPhoto $photo) use ($job) {
-            if ($photo->file_path !== 'photos/winner.jpg') {
-                JobPhoto::create(['job_id' => $job->id, 'client_ref' => 'p1', 'file_path' => 'photos/winner.jpg', 'thumbnail_path' => 'photos/thumbs/winner.jpg']);
-            }
-        });
+        $this->whileProcessing(fn () => JobPhoto::create(['job_id' => $job->id, 'client_ref' => 'p1', 'file_path' => 'photos/winner.jpg', 'thumbnail_path' => 'photos/thumbs/winner.jpg']));
 
-        try {
-            $this->send(['job_id' => $job->id, 'photo_ref' => 'p1'])->assertSuccessful();
-        } finally {
-            JobPhoto::flushEventListeners();
+        $this->send(['job_id' => $job->id, 'photo_ref' => 'p1'])->assertSuccessful()->assertJson(['id' => JobPhoto::sole()->id]);
+
+        $this->assertNoPhotoFiles();
+    }
+
+    public function test_simultaneous_uploads_cannot_exceed_the_limit(): void
+    {
+        $job = $this->job($this->driver);
+        $add = fn () => JobPhoto::create(['job_id' => $job->id, 'file_path' => 'photos/x.jpg', 'thumbnail_path' => 'photos/thumbs/x.jpg']);
+        foreach (range(1, 4) as $i) {
+            $add();
         }
+        $this->whileProcessing($add);
 
-        $this->assertSame(['photos/winner.jpg'], JobPhoto::pluck('file_path')->all());
-        $this->assertSame([], Storage::disk('local')->allFiles('photos'));
-        $this->assertSame([], Storage::disk('public')->allFiles('photos'));
+        $this->send(['job_id' => $job->id, 'photo_ref' => 'p1'])->assertStatus(422)
+            ->assertJson(['message' => __('job.photo_limit_reached', ['max' => 5])]);
+
+        $this->assertSame(5, JobPhoto::count());
+        $this->assertNoPhotoFiles();
     }
 
     public function test_jobs_of_others_unknown_jobs_and_jobs_ended_over_24_hours_ago_are_refused_with_a_message(): void

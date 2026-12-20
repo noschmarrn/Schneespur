@@ -77,7 +77,8 @@ export class SyncQueue {
     // Es braucht keinen eigenen Speicher und damit keine neue Datenbankversion.
     // shortcut: jedes Lesen der Warteschlange lädt die Fotos mit (je unter 1 MB); ab
     // vielen Dutzend wartenden Fotos gehören sie in einen eigenen Speicher.
-    async addRequest({ url, method, data, headers, photo }) {
+    // `failed`: vom Server schon abgelehnt, nur aufheben, bis der Fahrer entscheidet.
+    async addRequest({ url, method, data, headers, photo, failed }) {
         if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
         return this.db.add(STORE_NAME, {
             url,
@@ -87,7 +88,8 @@ export class SyncQueue {
             ...(photo && { photo }),
             userId: currentOwner(),
             timestamp: Date.now(),
-            synced: SYNC_PENDING,
+            synced: failed ? SYNC_FAILED : SYNC_PENDING,
+            ...(failed && { failedAt: Date.now(), failedReason: failed.reason, failedMessage: failed.message }),
         });
     }
 
