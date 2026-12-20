@@ -1,7 +1,7 @@
 @php
     $season = $widget['data']['season'];
     $seasonJobCount = $widget['data']['seasonJobCount'];
-    $seasonTotalMinutes = $widget['data']['seasonTotalMinutes'];
+    $seasonTotalSeconds = $widget['data']['seasonTotalSeconds'];
     $jobsPerMonth = $widget['data']['jobsPerMonth'];
 @endphp
 <div class="mt-8">
@@ -26,7 +26,7 @@
                 </div>
                 <div>
                     <div class="text-sm font-medium text-gray-500">{{ __('dashboard.total_hours') }}</div>
-                    <div class="mt-1 text-2xl font-semibold text-gray-900">{{ intdiv($seasonTotalMinutes, 60) }}h {{ $seasonTotalMinutes % 60 }}m</div>
+                    <div class="mt-1 text-2xl font-semibold text-gray-900">{{ format_duration($seasonTotalSeconds) }}</div>
                 </div>
             </div>
 

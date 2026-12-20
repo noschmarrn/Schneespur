@@ -196,7 +196,13 @@ function format_address_lines(mixed $source): array
     return app(\App\Services\Format\Formatter::class)->addressLines($source);
 }
 
-/** Dauer als Stunden:Minuten, auf die nächste Minute gerundet, z. B. 8:05. */
+/** Dauer zum Lesen: „1:30 h“, „25 min“ oder „< 1 min“. */
+function format_duration(float $seconds): string
+{
+    return app(\App\Services\Format\Formatter::class)->duration($seconds);
+}
+
+/** Dauer in Schichttabellen als Stunden:Minuten, auf die nächste Minute gerundet, z. B. 8:05. */
 function format_hours(int $seconds): string
 {
     $minutes = (int) round($seconds / 60);

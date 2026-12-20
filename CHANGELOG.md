@@ -28,6 +28,7 @@ Drivers can record breaks, also without a signal, and get their own area with th
 
 - **The retention period now also covers shifts.** If automatic deletion is switched on, finished shifts older than the period that have no jobs are deleted together with their breaks and change log. Until now they were kept forever. Export them first if you need them longer.
 - **Deleting the last job of a shift no longer deletes the shift**, because it is a record of working time. Only the shift created for a job added afterwards goes with its job.
+- **Durations look the same everywhere:** `1:30 h`, `25 min` or `< 1 min` on the dashboard, in jobs, reports, the customer portal and PDFs, rounded to the nearest minute like the CSV. Shift tables and the shift export keep hours and minutes (h:mm) and say so in the column heading.
 - **Driver report:** shows shift time, breaks and working time. The sum of job durations, formerly *Total Work Hours* (“Gesamt-Arbeitsstunden”), is now called *Total Time on Jobs* (“Gesamt-Einsatzzeit”).
 - A job cannot be added afterwards for a time in which the driver was on a break.
 - Drivers can no longer edit their name and e-mail address or delete their account themselves; they find their details in My Area.

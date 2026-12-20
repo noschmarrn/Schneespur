@@ -166,17 +166,6 @@ class Job extends Model
             return '';
         }
 
-        $diff = $this->started_at->diff($this->ended_at);
-        $hours = $diff->h + ($diff->days * 24);
-
-        if ($hours > 0 && $diff->i > 0) {
-            return __('job.duration_hours_minutes', ['hours' => $hours, 'minutes' => $diff->i]);
-        }
-
-        if ($hours > 0) {
-            return trans_choice('job.duration_hours', $hours, ['hours' => $hours]);
-        }
-
-        return __('job.duration_minutes', ['minutes' => $diff->i ?: 1]);
+        return format_duration($this->started_at->diffInSeconds($this->ended_at, true));
     }
 }

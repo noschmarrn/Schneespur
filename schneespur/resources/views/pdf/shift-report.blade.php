@@ -86,7 +86,7 @@
                     <th style="width: 8%;">{{ __('export.csv_col_start') }}</th>
                     <th style="width: 9%;">{{ __('export.csv_col_end') }}</th>
                     <th style="width: 34%;">{{ __('me.breaks') }}</th>
-                    <th style="width: 10%;" class="num">{{ __('me.work_time') }}</th>
+                    <th style="width: 10%;" class="num">{{ __('me.work_time') }} (h:mm)</th>
                     <th style="width: 15%;">{{ __('export.shift_col_note') }}</th>
                 </tr>
             </thead>

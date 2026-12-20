@@ -50,7 +50,7 @@ class CustomerReportController extends Controller
                 $totalMinutes = $jobs->sum(fn ($job) => $job->started_at->diffInMinutes($job->ended_at ?? $job->started_at));
                 $driverCount = $jobs->pluck('user_id')->unique()->count();
                 $jobTypeBreakdown = $jobs->groupBy(fn ($j) => $j->type->value)->map->count();
-                $avgDurationMinutes = $totalJobs > 0 ? intdiv($totalMinutes, $totalJobs) : 0;
+                $avgDurationMinutes = $totalJobs > 0 ? $totalMinutes / $totalJobs : 0;
 
                 $days = max(1, $from->diffInDays($to));
                 if ($days >= 7) {

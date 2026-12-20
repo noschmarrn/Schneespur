@@ -282,7 +282,7 @@ class AdminShiftBreakTest extends TestCase
         $this->shift('2026-12-23 06:00:00', null);
 
         $response = $this->report()
-            ->assertSee('12:00')->assertSee('0:45')->assertSee('11:15')->assertSee('6:00')
+            ->assertSee('12:00')->assertSee('45 min')->assertSee('11:15')->assertSee('6:00')
             ->assertSee(__('overview.driver_report_no_jobs'));
         // Enthaltener Nachtrag und laufende Schicht zählen nicht als Schicht.
         $this->assertSame(['shifts' => 2, 'shift_seconds' => 43200, 'break_seconds' => 2700, 'deducted_seconds' => 2700, 'work_seconds' => 40500],

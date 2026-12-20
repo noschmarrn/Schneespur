@@ -10,9 +10,9 @@
         <div class="bg-white overflow-hidden shadow-sm rounded-lg" x-data="{
             sortBy: 'jobs',
             sortDir: 'desc',
-            drivers: {{ Js::from($driverRanking->map(fn ($d) => ['name' => $d->driver->displayName(), 'jobs' => $d->season_jobs, 'minutes' => $d->total_minutes])) }},
+            drivers: {{ Js::from($driverRanking->map(fn ($d) => ['name' => $d->driver->displayName(), 'jobs' => $d->season_jobs, 'seconds' => $d->total_seconds, 'duration' => format_duration($d->total_seconds)])) }},
             get sorted() {
-                const key = this.sortBy === 'jobs' ? 'jobs' : 'minutes';
+                const key = this.sortBy === 'jobs' ? 'jobs' : 'seconds';
                 const dir = this.sortDir === 'asc' ? 1 : -1;
                 return [...this.drivers].sort((a, b) => (a[key] - b[key]) * dir);
             },
@@ -23,9 +23,6 @@
                     this.sortBy = col;
                     this.sortDir = 'desc';
                 }
-            },
-            formatHours(minutes) {
-                return Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm';
             }
         }">
             <div class="overflow-x-auto">
@@ -48,7 +45,7 @@
                             <tr>
                                 <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-900" x-text="d.name"></td>
                                 <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-700 text-right" x-text="d.jobs"></td>
-                                <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-700 text-right" x-text="formatHours(d.minutes)"></td>
+                                <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-700 text-right" x-text="d.duration"></td>
                             </tr>
                         </template>
                     </tbody>

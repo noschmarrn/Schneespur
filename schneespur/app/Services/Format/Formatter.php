@@ -289,6 +289,23 @@ class Formatter
             ->format($pattern);
     }
 
+    /**
+     * Dauer für Menschen: „1:30 h“, unter einer Stunde „25 min“. Gerundet auf die
+     * nächste Minute wie CSV und Abrechnung. Schichttabellen nehmen format_hours().
+     */
+    public function duration(float $seconds): string
+    {
+        $seconds = (int) round($seconds); // Summen aus Minuten-Brüchen
+
+        if ($seconds < 60) {
+            return '< 1 min';
+        }
+
+        $minutes = (int) round($seconds / 60);
+
+        return $minutes < 60 ? "{$minutes} min" : sprintf('%d:%02d h', intdiv($minutes, 60), $minutes % 60);
+    }
+
     public function number(?float $value, int $decimals = 1): string
     {
         if ($value === null) {

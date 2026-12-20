@@ -33,12 +33,7 @@
                                 <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-700">{{ $job->type?->label() ?? '—' }}</td>
                                 <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-700">{{ $job->user?->displayName() ?? '—' }}</td>
                                 <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-700 text-right">
-                                    @if ($job->ended_at)
-                                        @php $mins = $job->started_at->diffInMinutes($job->ended_at); @endphp
-                                        {{ intdiv($mins, 60) }}h {{ $mins % 60 }}m
-                                    @else
-                                        —
-                                    @endif
+                                    {{ $job->durationFormatted() ?: '—' }}
                                 </td>
                             </tr>
                         @endforeach

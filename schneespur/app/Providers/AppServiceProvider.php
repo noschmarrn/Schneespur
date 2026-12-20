@@ -844,20 +844,20 @@ class AppServiceProvider extends ServiceProvider
                     ->pluck('job_count', 'month');
 
                 $durationExpr = $isSqlite
-                    ? "SUM((JULIANDAY(COALESCE(ended_at, started_at)) - JULIANDAY(started_at)) * 1440)"
-                    : "SUM(TIMESTAMPDIFF(MINUTE, started_at, COALESCE(ended_at, started_at)))";
+                    ? "ROUND(SUM((JULIANDAY(COALESCE(ended_at, started_at)) - JULIANDAY(started_at)) * 86400))"
+                    : "SUM(TIMESTAMPDIFF(SECOND, started_at, COALESCE(ended_at, started_at)))";
 
-                $seasonTotalMinutes = (int) Job::selectRaw("{$durationExpr} as total_minutes")
+                $seasonTotalSeconds = (int) Job::selectRaw("{$durationExpr} as total_seconds")
                     ->where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))
                     ->whereNotNull('ended_at')
-                    ->value('total_minutes');
+                    ->value('total_seconds');
 
                 $seasonJobCount = Job::where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))->count();
 
                 return [
                     'season' => $season,
                     'jobsPerMonth' => $jobsPerMonth,
-                    'seasonTotalMinutes' => $seasonTotalMinutes,
+                    'seasonTotalSeconds' => $seasonTotalSeconds,
                     'seasonJobCount' => $seasonJobCount,
                 ];
             },
@@ -872,25 +872,25 @@ class AppServiceProvider extends ServiceProvider
                 $season = app(SeasonService::class)->currentOrLastSeason();
                 $isSqlite = DB::getDriverName() === 'sqlite';
                 $durationExpr = $isSqlite
-                    ? "SUM((JULIANDAY(COALESCE(ended_at, started_at)) - JULIANDAY(started_at)) * 1440)"
-                    : "SUM(TIMESTAMPDIFF(MINUTE, started_at, COALESCE(ended_at, started_at)))";
+                    ? "ROUND(SUM((JULIANDAY(COALESCE(ended_at, started_at)) - JULIANDAY(started_at)) * 86400))"
+                    : "SUM(TIMESTAMPDIFF(SECOND, started_at, COALESCE(ended_at, started_at)))";
 
                 $drivers = User::withAnonymized()
                     ->drivers()
                     ->withCount(['serviceJobs as season_jobs' => fn ($q) => $q->where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))])
                     ->get();
 
-                $driverMinutes = Job::selectRaw("user_id, {$durationExpr} as total_minutes")
+                $driverSeconds = Job::selectRaw("user_id, {$durationExpr} as total_seconds")
                     ->where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))
                     ->whereNotNull('ended_at')
                     ->groupBy('user_id')
-                    ->pluck('total_minutes', 'user_id');
+                    ->pluck('total_seconds', 'user_id');
 
-                $driverRanking = $drivers->map(function ($driver) use ($driverMinutes) {
+                $driverRanking = $drivers->map(function ($driver) use ($driverSeconds) {
                     return (object) [
                         'driver' => $driver,
                         'season_jobs' => $driver->season_jobs,
-                        'total_minutes' => (int) ($driverMinutes[$driver->id] ?? 0),
+                        'total_seconds' => (int) ($driverSeconds[$driver->id] ?? 0),
                     ];
                 })->sortByDesc('season_jobs')->values();
 

@@ -95,7 +95,7 @@ class OverviewController extends Controller
         $isSqlite = DB::getDriverName() === 'sqlite';
 
         $monthTotal = $dailyCounts->sum('job_count');
-        $totalMinutes = (int) $dailyCounts->sum('total_minutes');
+        $totalMinutes = $dailyCounts->sum('total_minutes');
 
         $activeDriverCount = Job::where('started_at', '>=', $monthStart)
             ->where('started_at', '<', $monthEnd)
