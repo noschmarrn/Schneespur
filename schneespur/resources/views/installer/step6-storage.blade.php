@@ -9,7 +9,7 @@
         <form method="POST" action="{{ route('install.storage.run') }}">
             @csrf
             <div class="flex justify-between">
-                <a href="{{ route('install.config') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 transition ease-in-out duration-150">
+                <a href="{{ route('install.config') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-sm text-gray-700 shadow-sm hover:bg-gray-50 transition ease-in-out duration-150">
                     &larr; {{ __('install.btn_back') }}
                 </a>
                 <x-primary-button>
@@ -58,10 +58,10 @@
         @endif
 
         <div class="flex justify-between">
-            <a href="{{ route('install.config') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 transition ease-in-out duration-150">
+            <a href="{{ route('install.config') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-sm text-gray-700 shadow-sm hover:bg-gray-50 transition ease-in-out duration-150">
                 &larr; {{ __('install.btn_back') }}
             </a>
-            <a href="{{ route('install.admin') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700 focus:bg-gray-700 active:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">
+            <a href="{{ route('install.admin') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-sm text-white hover:bg-gray-700 focus:bg-gray-700 active:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">
                 {{ __('install.btn_continue') }} &rarr;
             </a>
         </div>

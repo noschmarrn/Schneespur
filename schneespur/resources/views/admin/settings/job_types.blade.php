@@ -49,7 +49,7 @@
             <label for="new_name" class="block text-sm font-medium text-gray-700">{{ __('job.types_add') }}</label>
             <input type="text" name="name" id="new_name" maxlength="100" required value="{{ old('name') }}"
                    class="block w-full rounded-md border-gray-300 shadow-sm sm:text-sm">
-            <button class="px-4 py-2 bg-indigo-600 rounded-md font-semibold text-xs text-white uppercase tracking-widest">{{ __('job.types_add') }}</button>
+            <button class="px-4 py-2 bg-gray-800 rounded-md font-semibold text-sm text-white hover:bg-gray-700 focus:bg-gray-700 active:bg-gray-900">{{ __('job.types_add') }}</button>
         </form>
     </div>
 </x-admin-layout>

@@ -2,7 +2,7 @@
     <x-slot name="header">{{ __('customer.page_list') }} <x-help-icon topic="customers" /></x-slot>
 
     <div class="flex items-center justify-end">
-        <a href="{{ route('admin.customers.create') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700 focus:bg-gray-700 active:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">
+        <a href="{{ route('admin.customers.create') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-sm text-white hover:bg-gray-700 focus:bg-gray-700 active:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">
             {{ __('customer.btn_create') }}
         </a>
     </div>
@@ -16,7 +16,7 @@
         @if ($customers->count())
             <div class="bg-white overflow-hidden shadow-sm rounded-lg">
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
+                    <table data-cards class="min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50">
                             <tr>
                                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('customer.col_name') }}</th>
@@ -60,7 +60,7 @@
                                         <a href="{{ route('admin.customers.objects.index', $customer) }}" class="text-gray-600 hover:text-gray-900 mr-3" title="{{ __('customer_object.btn_objects') }}">
                                             <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5M3.75 3v18m16.5-18v18M5.25 3h13.5M5.25 21h13.5M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15" /></svg>
                                         </a>
-                                        <a href="{{ route('admin.customers.edit', $customer) }}" class="text-indigo-600 hover:text-indigo-900">{{ __('ui.button_edit') }}</a>
+                                        <a data-row-link href="{{ route('admin.customers.edit', $customer) }}" class="text-indigo-600 hover:text-indigo-900">{{ __('ui.button_edit') }}</a>
 
                                         <button x-data x-on:click="$dispatch('open-modal', 'delete-customer-{{ $customer->id }}')" type="button" class="ml-3 text-red-600 hover:text-red-900">
                                             {{ __('ui.button_delete') }}
@@ -93,7 +93,7 @@
         @else
             <x-empty-state :heading="__('customer.empty_heading')" :body="__('customer.empty_body')">
                 <x-slot name="action">
-                    <a href="{{ route('admin.customers.create') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700 focus:bg-gray-700 active:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">
+                    <a href="{{ route('admin.customers.create') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-sm text-white hover:bg-gray-700 focus:bg-gray-700 active:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">
                         {{ __('customer.empty_cta') }}
                     </a>
                 </x-slot>

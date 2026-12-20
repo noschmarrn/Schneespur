@@ -43,7 +43,7 @@
     <div class="flex items-center gap-4 mb-4">
         <form method="POST" action="{{ route('install.cron.test') }}">
             @csrf
-            <button type="submit" class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 transition">
+            <button type="submit" class="inline-flex items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-sm text-white hover:bg-gray-700 focus:bg-gray-700 active:bg-gray-900 transition">
                 {{ __('install.cron_test_btn') }}
             </button>
         </form>
@@ -52,7 +52,7 @@
     <p class="text-xs text-gray-500 mb-6">{{ __('install.cron_fallback_note', ['app_name' => brand()]) }}</p>
 
     <div class="flex justify-between">
-        <a href="{{ route('install.mail') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 transition">
+        <a href="{{ route('install.mail') }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-sm text-gray-700 shadow-sm hover:bg-gray-50 transition">
             &larr; {{ __('install.btn_back') }}
         </a>
         <form method="POST" action="{{ route('install.cron.skip') }}">

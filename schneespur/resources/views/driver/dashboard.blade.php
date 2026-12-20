@@ -87,12 +87,17 @@
             <div class="flex flex-col items-center justify-center min-h-[60vh] px-4">
                 <div class="text-center mb-8">
                     <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gray-800 mb-4">
-                        <svg class="w-10 h-10 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-10 h-10 text-amber-300" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="4" stroke-width="2"/>
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707"/>
                         </svg>
                     </div>
-                    <h2 class="text-xl font-semibold text-gray-300">{{ __('driver.dash_no_shift') }}</h2>
-                    <p class="mt-1 text-sm text-gray-500">{{ __('driver.dash_no_shift_hint') }}</p>
+                    <h2 class="text-2xl font-semibold text-gray-100" x-text="greeting"></h2>
+                    @if ($weather ?? null)
+                        <p class="mt-1 text-base text-gray-300" x-show="pageIsFresh">{{ $weather }}</p>
+                    @endif
+                    <p class="mt-3 text-base text-green-300" x-show="dayClosing" x-text="dayClosing"></p>
+                    <p class="mt-3 text-sm text-gray-400">{{ __('driver.dash_no_shift') }}. {{ __('driver.dash_no_shift_hint') }}</p>
                 </div>
 
                 <form method="POST" action="{{ route('driver.shift.start') }}">
@@ -160,6 +165,7 @@
 
                 @include('driver.partials.job-start')
 
+                <div class="space-y-6 lg:grid lg:grid-cols-2 lg:gap-6 lg:space-y-0">
                 {{-- Start break --}}
                 <form method="POST" action="{{ route('driver.break.start') }}" x-show="state === 'shift_active'">
                     @csrf
@@ -184,12 +190,13 @@
                         {{ __('driver.dash_shift_end') }}
                     </button>
                 </form>
+                </div>
             </div>
         </template>
 
         {{-- ========== JOB ACTIVE STATE: Job in progress ========== --}}
         <template x-if="state === 'job_active'">
-            <div class="space-y-6">
+            <div class="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
                 {{-- Active job info --}}
                 <div class="bg-gray-800 rounded-xl p-5 space-y-4">
                     <div class="flex items-center gap-3">
@@ -283,7 +290,7 @@
                 @include('driver.partials.object-hints', ['source' => 'activeHints', 'open' => true])
 
                 {{-- End job form --}}
-                <form method="POST" action="{{ route('driver.job.end') }}" class="space-y-4">
+                <form id="job-end-form" method="POST" action="{{ route('driver.job.end') }}" class="space-y-4">
                     @csrf
                     {{-- Die ID, sobald der Server den Einsatz kennt, sonst die Kennung aus dem Start. --}}
                     <input type="hidden" name="job_id" :value="activeJob.id ?? ''">
@@ -335,15 +342,18 @@
                     </div>
 
                     @lifecycleFields('job.end')
+                </form>
 
+                <div class="sticky bottom-[var(--driver-bottom,0px)] z-20 -mx-4 bg-gray-900/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:col-span-2">
                     <button
                         type="submit"
+                        form="job-end-form"
                         :disabled="submitting"
                         class="w-full min-h-[56px] px-6 py-4 bg-red-600 hover:bg-red-500 active:bg-red-700 text-white text-lg font-semibold rounded-xl shadow-lg transition focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 focus:ring-offset-gray-900"
                     >
                         {{ __('driver.dash_job_end') }}
                     </button>
-                </form>
+                </div>
             </div>
         </template>
 
@@ -408,6 +418,9 @@
                 selectedObjectId: null,
                 customerObjects: [],
                 allCustomerObjects: @json($allCustomerObjects),
+                closing: @js($dayClosing ?? null),
+                minute: Math.floor(Date.now() / 60000), // läuft in updateTimers() mit, damit eine offene Seite nicht altert
+                greetings: @js(collect(['morning', 'day', 'evening'])->mapWithKeys(fn ($t) => [$t => __('driver.greeting_'.$t, ['name' => str(Auth::user()->name)->before(' ')])])),
                 selectedJobType: null,
                 selectedVehicleId: {{ $defaultVehicleId ?? 'null' }},
                 defaultVehicleId: {{ $defaultVehicleId ?? 'null' }},
@@ -481,7 +494,31 @@
                     }
                 },
 
+                // Gibt es nur einen Kunden, muß niemand ihn antippen.
+                get onlyCustomer() {
+                    const [first, ...rest] = this.allCustomerObjects;
+                    return first && rest.every(o => o.customer_id === first.customer_id) ? first : null;
+                },
+
+                resetSelection() {
+                    this.selectCustomer(this.onlyCustomer?.customer_id ?? null, this.onlyCustomer?.customer_name ?? '');
+                },
+
+                // Geht die Seite aus dem Speicher auf, sind Wetter und Tagesabschluss womöglich von gestern.
+                get pageIsFresh() { return this.minute * 60000 - this.renderedAt < 60 * 60 * 1000; },
+
+                get greeting() {
+                    const hour = new Date(this.minute * 60000).getHours();
+                    return hour >= 4 && hour < 11 ? this.greetings.morning : hour >= 11 && hour < 18 ? this.greetings.day : this.greetings.evening;
+                },
+
+                get dayClosing() {
+                    const day = this.closing;
+                    return day && !this.pendingCount && new Date(day.ended_at).toDateString() === new Date(this.minute * 60000).toDateString() ? day.text : '';
+                },
+
                 async init() {
+                    this.resetSelection();
                     this.clientRef = window.schneespurDriverState.newClientRef();
                     try {
                         this.clock = JSON.parse(localStorage.getItem('schneespur-clock')) ?? this.clock;
@@ -596,6 +633,12 @@
                         event.preventDefault();
                         return;
                     }
+                    // Der Knopf liegt immer am Daumen: kurz nach dem Beginn war es eher ein Versehen.
+                    if (form.id === 'job-end-form' && this.serverNow() - new Date(this.view.job?.started_at).getTime() < 60000
+                        && !window.confirm(@js(__('driver.job_end_early_confirm')))) {
+                        event.preventDefault();
+                        return;
+                    }
                     this.submitting = true;
                     // Erst die Warteschlange fragen, dann absenden; das geht nur nacheinander.
                     event.preventDefault();
@@ -707,10 +750,12 @@
                     this.view = view;
                     this.showPhotos(entries, failed);
                     this.state = view.state;
+                    // Der Tagesabschluss vom Laden der Seite kennt die jetzt laufende Schicht nicht.
+                    if (view.state !== 'idle') this.closing = null;
 
                     if (view.state === 'job_active') {
                         // Auswahl und Kennung sind verbraucht, der nächste Einsatz beginnt leer.
-                        this.selectCustomer(null, '');
+                        this.resetSelection();
                         this.selectedJobType = null;
                         this.selectedVehicleId = this.defaultVehicleId;
                         this.clientRef = window.schneespurDriverState.newClientRef();
@@ -793,7 +838,8 @@
                         stale: this.stale,
                         pending: this.pendingCount,
                         busy: this.submitting || this.submitted || this.photoUploading || (!!this.offlineFlash && !this.flashSticky),
-                        touched: this.dirty || !!this.selectedCustomerId || !!this.selectedJobType
+                        touched: this.dirty || this.selectedCustomerId !== (this.onlyCustomer?.customer_id ?? null)
+                            || (this.customerObjects.length > 1 && !!this.selectedObjectId) || !!this.selectedJobType
                             || this.selectedVehicleId !== this.defaultVehicleId,
                         lastReloadAt,
                         now: Date.now(),
@@ -852,6 +898,7 @@
                 },
 
                 updateTimers() {
+                    this.minute = Math.floor(Date.now() / 60000);
                     const { shift, job } = this.view;
                     if (shift) this.shiftDuration = this.elapsed(shift.started_at);
                     if (job) this.jobDuration = this.elapsed(job.started_at);

@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'page_title' => 'Cronjobs',
+    'page_title' => 'Automatische Aufgaben',
     'col_name' => 'Task',
     'col_schedule' => 'Zeitplan',
     'col_source' => 'Quelle',
@@ -18,6 +18,6 @@ return [
     'enabled' => 'Aktiv',
     'disabled' => 'Deaktiviert',
     'error_label' => 'Fehler',
-    'empty_heading' => 'Keine Cronjobs',
+    'empty_heading' => 'Keine automatischen Aufgaben',
     'empty_body' => 'Es sind keine geplanten Tasks registriert.',
 ];

@@ -29,6 +29,7 @@ return [
     'date_preset_yesterday' => 'Gestern',
     'date_preset_last_week' => 'Letzte Woche',
     'date_preset_last_month'=> 'Letzter Monat',
+    'filter_toggle'         => 'Filter',
     'date_preset_season'    => 'Aktuelle Saison',
 
     'branding_title'        => 'Firmenlogo',

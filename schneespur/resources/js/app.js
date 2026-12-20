@@ -9,6 +9,7 @@ import { formatDate, formatTime } from './format.js';
 import { breakPreview } from './break-preview.js';
 import { clearCacheOnDriverChange, installLogoutCacheClear, storeDriverPages } from './services/logout-cache.js';
 import * as driverState from './services/driver-state.js';
+import { installTables } from './tables.js';
 
 window.Alpine = Alpine;
 window.L = L;
@@ -42,5 +43,6 @@ if (window.location.pathname.startsWith('/driver')) {
 // sich womöglich im Admin-Bereich ab, der Fahrer-Cache liegt aber trotzdem
 // auf dem Gerät.
 installLogoutCacheClear();
+installTables();
 
 Alpine.start();

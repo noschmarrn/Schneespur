@@ -34,7 +34,7 @@
                 </div>
 
                 <div class="pt-2">
-                    <button x-data x-on:click="$dispatch('open-modal', 'rotate-credentials-{{ $driver->id }}')" type="button" class="inline-flex items-center px-4 py-2 bg-amber-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-amber-500 focus:bg-amber-500 active:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 transition ease-in-out duration-150">
+                    <button x-data x-on:click="$dispatch('open-modal', 'rotate-credentials-{{ $driver->id }}')" type="button" class="inline-flex items-center px-4 py-2 bg-amber-600 border border-transparent rounded-md font-semibold text-sm text-white hover:bg-amber-500 focus:bg-amber-500 active:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 transition ease-in-out duration-150">
                         {{ __('driver.btn_rotate_password') }}
                     </button>
                 </div>
@@ -72,7 +72,7 @@
         <h2 class="text-lg font-semibold text-gray-900">{{ __('driver.export_section_heading') }}</h2>
         <p class="mt-2 text-sm text-gray-600">{{ __('driver.export_section_body') }}</p>
         <div class="mt-4">
-            <a href="{{ route('admin.drivers.export', $driver) }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">
+            <a href="{{ route('admin.drivers.export', $driver) }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-sm text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">
                 {{ __('driver.btn_export') }}
             </a>
         </div>
@@ -84,7 +84,7 @@
         <p class="mt-2 text-sm text-gray-600">{{ __('driver.modal_anonymize_body2') }}</p>
 
         <div class="mt-4">
-            <button x-data x-on:click="$dispatch('open-modal', 'anonymize-driver-{{ $driver->id }}')" type="button" class="inline-flex items-center px-4 py-2 bg-red-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-red-500 active:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition ease-in-out duration-150">
+            <button x-data x-on:click="$dispatch('open-modal', 'anonymize-driver-{{ $driver->id }}')" type="button" class="inline-flex items-center px-4 py-2 bg-red-600 border border-transparent rounded-md font-semibold text-sm text-white hover:bg-red-500 active:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition ease-in-out duration-150">
                 {{ __('driver.btn_anonymize') }}
             </button>
         </div>

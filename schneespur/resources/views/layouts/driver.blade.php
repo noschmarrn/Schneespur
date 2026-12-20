@@ -21,8 +21,6 @@
         @extensionSlot('driver.head.after')
         @moduleAssets
 
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
 
         @include('partials.format-settings')
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -34,7 +32,7 @@
                 <div class="px-4 safe-top">
                     {{-- Schmal: oben Name und Knöpfe, darunter Schicht, Verbindung und Links. Ab sm eine Zeile. --}}
                     <div class="flex flex-wrap items-center gap-x-3 py-1 sm:h-14 sm:flex-nowrap sm:py-0">
-                        <a href="{{ route('dashboard') }}" class="mr-auto text-lg font-bold tracking-wide text-white hover:text-gray-200 transition sm:mr-0">{{ brand() }}</a>
+                        <a href="{{ route('dashboard') }}" class="mr-auto min-w-0 flex-1 truncate text-lg font-bold text-white hover:text-gray-200 transition sm:mr-0 sm:flex-none sm:max-w-xs">{{ \App\Models\Setting::get('company_name') ?: brand() }}</a>
                         <div class="order-last flex w-full flex-wrap items-center gap-x-2 pb-1 sm:order-none sm:w-auto sm:flex-1 sm:flex-nowrap sm:pb-0">
                             @php
                                 // Gleiche Farben wie updateHeaderBadge() in driver/dashboard.blade.php.
@@ -147,8 +145,15 @@
                     </div>
                 </div>
             @endisset
-            @extensionSlot('driver.bottom-nav.after')
+            <div id="driver-bottom-nav">@extensionSlot('driver.bottom-nav.after')</div>
         </div>
+        <script>
+            // Hängt ein Modul unten eine feste Leiste an, rückt der Hauptknopf der Fahreransicht darüber.
+            (() => {
+                const bar = document.querySelector('#driver-bottom-nav > .fixed');
+                if (bar) new ResizeObserver(() => document.documentElement.style.setProperty('--driver-bottom', bar.offsetHeight + 'px')).observe(bar);
+            })();
+        </script>
         <script>
             // Für die Seite „Keine Verbindung“ (public/offline.html), die keinen Server fragen kann.
             try { localStorage.setItem('schneespur-lang', document.documentElement.lang); } catch { /* gesperrt: Browsersprache */ }

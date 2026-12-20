@@ -30,3 +30,66 @@
         a { text-decoration: underline; }
     }
 }
+
+/* Tailwind setzt Rahmenbreite und Innenabstand von Feldern auf 0. Die Klasse border-gray-300
+   tragen alle hellen Felder, auch in Modulen; die Fahreransicht bringt ihre Maße selbst mit. */
+@layer components {
+    input.border-gray-300:not([type="checkbox"], [type="radio"], [type="file"]),
+    select.border-gray-300,
+    textarea.border-gray-300 {
+        min-height: 2.75rem;
+        padding: 0.5rem 0.75rem;
+        border-width: 1px;
+        background-color: #fff;
+    }
+
+    input.border-gray-300:is([type="checkbox"], [type="radio"]) {
+        width: 1.125rem;
+        height: 1.125rem;
+    }
+
+    /* Zeile mit Ziel: resources/js/tables.js */
+    tr:has(a[data-row-link]) { cursor: pointer; }
+    tr:has(a[data-row-link]):hover { background-color: var(--color-gray-50); }
+}
+
+/* Ohne Seitenleiste ist kein Platz für viele Spalten: jede Zeile wird eine Karte.
+   Außerhalb der Ebenen, damit es die Abstandsklassen der Zellen schlägt. */
+@media screen and (width < 64rem) {
+    table[data-cards], table[data-cards] > tbody, table[data-cards] > tbody > tr { display: block; }
+    table[data-cards] > thead, table[data-cards] > tbody > tr > td[data-empty] { display: none; }
+    table[data-cards] > tbody > tr { padding: 0.75rem 1rem; }
+    table[data-cards] > tbody > tr > td {
+        display: flow-root;
+        padding: 0.1875rem 0;
+        text-align: right;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    table[data-cards] > tbody > tr > td::before {
+        content: attr(data-label);
+        float: left;
+        margin-right: 1rem;
+        color: var(--color-gray-500);
+        font-weight: 400;
+    }
+    table[data-cards] > tbody > tr > td:first-child { font-size: 1rem; font-weight: 600; text-align: left; }
+    table[data-cards] > tbody > tr > td:first-child::before,
+    table[data-cards] > tbody > tr > td:last-child:has(a, button)::before { display: none; }
+    table[data-cards] > tbody > tr > td:last-child:has(a, button) { text-align: left; }
+    table[data-cards] > tbody > tr > td:last-child > :is(a, button) {
+        display: inline-flex;
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        align-items: center;
+        margin: 0 0.75rem 0 0;
+    }
+}
+
+/* Am Rechner etwas enger, damit die letzte Spalte neben der Seitenleiste nicht abgeschnitten wird. */
+@media (width >= 64rem) {
+    table[data-cards] > * > tr > :is(th, td) { padding-inline: 1rem; }
+}
+@media (64rem <= width < 80rem) {
+    table[data-cards] > * > tr > :is(th, td) { padding-inline: 0.625rem; white-space: normal; }
+}
