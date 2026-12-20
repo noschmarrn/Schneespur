@@ -56,10 +56,10 @@ return [
     'retention_title'            => 'Data Retention',
     'retention_description'      => 'Configure retention period and automatic deletion.',
     'retention_years'            => 'Retention Period (years)',
-    'retention_years_help'       => 'Service records are kept for at least this duration.',
+    'retention_years_help'       => 'Service records and finished shifts with their breaks are kept for at least this duration. Before shortening it, check your own obligations for working-time records and tax, and export first if needed.',
     'retention_years_minimum_warning' => 'The legal minimum retention period is :min years.',
     'retention_auto_delete'      => 'Automatic Deletion',
-    'retention_auto_delete_help' => 'When enabled, service records are automatically deleted after the retention period expires.',
+    'retention_auto_delete_help' => 'When enabled, service records and finished shifts without jobs, including their breaks, are automatically deleted after the retention period expires.',
     'retention_legal_notice'     => 'Note: Traffic safety obligation records are subject to statutory retention periods. Ensure the chosen period meets legal requirements.',
 
     // Buttons
