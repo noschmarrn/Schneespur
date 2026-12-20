@@ -4,8 +4,13 @@
 export function labelCells(root) {
     for (const table of root.querySelectorAll('table[data-cards]:not([data-labelled])')) {
         const labels = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+        // Als Karte (display: block) verliert die Tabelle sonst ihre Bedeutung für Screenreader.
+        table.setAttribute('role', 'table');
+        for (const body of table.querySelectorAll('tbody')) body.setAttribute('role', 'rowgroup');
         for (const row of table.querySelectorAll('tbody tr')) {
+            row.setAttribute('role', 'row');
             [...row.children].forEach((cell, i) => {
+                cell.setAttribute('role', 'cell');
                 cell.setAttribute('data-label', labels[i] ?? '');
                 if (!cell.textContent.trim()) cell.setAttribute('data-empty', '');
             });

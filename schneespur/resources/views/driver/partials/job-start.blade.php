@@ -128,7 +128,7 @@
 </form>
 
 {{-- Außerhalb des Formulars: so bleibt der Knopf beim Blättern immer am unteren Rand sichtbar. --}}
-<div class="sticky bottom-0 z-20 -mx-4 bg-gray-900/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+<div class="sticky bottom-[var(--driver-bottom,0px)] z-20 -mx-4 bg-gray-900/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
     <button
         type="submit"
         form="job-start-form"

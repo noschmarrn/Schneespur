@@ -4,14 +4,16 @@ import { labelCells, rowLink } from '../../resources/js/tables.js';
 
 test('labelCells writes each column heading to its cells, once per table', () => {
     const cells = [{ textContent: '20.12.' }, { textContent: ' ' }, { textContent: 'x' }].map((cell) => Object.assign(cell, { setAttribute(name, value) { this[name] = value; } }));
+    const roles = [];
     const table = {
-        querySelectorAll: (selector) => selector === 'thead th' ? [{ textContent: ' Datum ' }, { textContent: 'Fahrer' }] : [{ children: cells }],
+        querySelectorAll: (selector) => selector === 'thead th' ? [{ textContent: ' Datum ' }, { textContent: 'Fahrer' }] : [{ children: cells, setAttribute(name, value) { roles.push(value); } }],
         setAttribute(name) { this.done = name; },
     };
     labelCells({ querySelectorAll: (selector) => { assert.match(selector, /:not\(\[data-labelled\]\)/); return [table]; } });
 
     assert.deepEqual(cells.map((cell) => cell['data-label']), ['Datum', 'Fahrer', '']);
     assert.deepEqual(cells.map((cell) => 'data-empty' in cell), [false, true, false]);
+    assert.deepEqual(roles, ['rowgroup', 'row']);
     assert.equal(table.done, 'data-labelled');
 });
 

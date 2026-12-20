@@ -97,6 +97,10 @@ class DriverHomeTest extends TestCase
 
         $this->shift('2026-12-19 20:00:00', '2026-12-20 02:00:00', [[$object, '2026-12-19 21:00:00']]);
         $this->assertSame('1 Einsatz, 6:00 h Arbeitszeit. Gute Heimfahrt!', $home->dayClosing($this->driver)['text']);
+
+        // Eine zweite Schicht am selben Tag lässt die Nachtschicht nicht verschwinden.
+        $this->shift('2026-12-20 04:00:00', '2026-12-20 07:00:00', [[$object, '2026-12-20 05:00:00']]);
+        $this->assertSame('2 Einsätze, 9:00 h Arbeitszeit. Gute Heimfahrt!', $home->dayClosing($this->driver)['text']);
     }
 
     public function test_the_driver_view_shows_stored_weather_but_never_asks_for_it(): void
@@ -126,9 +130,9 @@ class DriverHomeTest extends TestCase
 
     public function test_delete_dialogs_show_plain_text(): void
     {
-        $this->customer('Anger & <b>Sohn</b>');
+        $this->customer('Anger <3 Sohn');
         $this->actingAs($this->user('Chefin', UserRole::Admin))->get(route('admin.customers.index'))
-            ->assertSee('Kunde Anger &amp; Sohn wirklich löschen?', false)->assertDontSee('&lt;strong&gt;', false);
+            ->assertSee('Kunde Anger &lt;3 Sohn wirklich löschen?', false)->assertDontSee('&lt;strong&gt;', false);
     }
 
     public function test_no_page_loads_a_font_from_another_server(): void

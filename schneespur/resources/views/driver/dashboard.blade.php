@@ -344,7 +344,7 @@
                     @lifecycleFields('job.end')
                 </form>
 
-                <div class="sticky bottom-0 z-20 -mx-4 bg-gray-900/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:col-span-2">
+                <div class="sticky bottom-[var(--driver-bottom,0px)] z-20 -mx-4 bg-gray-900/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:col-span-2">
                     <button
                         type="submit"
                         form="job-end-form"
@@ -419,6 +419,7 @@
                 customerObjects: [],
                 allCustomerObjects: @json($allCustomerObjects),
                 closing: @js($dayClosing ?? null),
+                minute: Math.floor(Date.now() / 60000), // läuft in updateTimers() mit, damit eine offene Seite nicht altert
                 greetings: @js(collect(['morning', 'day', 'evening'])->mapWithKeys(fn ($t) => [$t => __('driver.greeting_'.$t, ['name' => str(Auth::user()->name)->before(' ')])])),
                 selectedJobType: null,
                 selectedVehicleId: {{ $defaultVehicleId ?? 'null' }},
@@ -504,16 +505,16 @@
                 },
 
                 // Geht die Seite aus dem Speicher auf, sind Wetter und Tagesabschluss womöglich von gestern.
-                get pageIsFresh() { return Date.now() - this.renderedAt < 60 * 60 * 1000; },
+                get pageIsFresh() { return this.minute * 60000 - this.renderedAt < 60 * 60 * 1000; },
 
                 get greeting() {
-                    const hour = new Date().getHours();
+                    const hour = new Date(this.minute * 60000).getHours();
                     return hour >= 4 && hour < 11 ? this.greetings.morning : hour >= 11 && hour < 18 ? this.greetings.day : this.greetings.evening;
                 },
 
                 get dayClosing() {
                     const day = this.closing;
-                    return day && !this.pendingCount && new Date(day.ended_at).toDateString() === new Date().toDateString() ? day.text : '';
+                    return day && !this.pendingCount && new Date(day.ended_at).toDateString() === new Date(this.minute * 60000).toDateString() ? day.text : '';
                 },
 
                 async init() {
@@ -749,6 +750,8 @@
                     this.view = view;
                     this.showPhotos(entries, failed);
                     this.state = view.state;
+                    // Der Tagesabschluss vom Laden der Seite kennt die jetzt laufende Schicht nicht.
+                    if (view.state !== 'idle') this.closing = null;
 
                     if (view.state === 'job_active') {
                         // Auswahl und Kennung sind verbraucht, der nächste Einsatz beginnt leer.
@@ -895,6 +898,7 @@
                 },
 
                 updateTimers() {
+                    this.minute = Math.floor(Date.now() / 60000);
                     const { shift, job } = this.view;
                     if (shift) this.shiftDuration = this.elapsed(shift.started_at);
                     if (job) this.jobDuration = this.elapsed(job.started_at);

@@ -55,7 +55,7 @@
 
 /* Ohne Seitenleiste ist kein Platz für viele Spalten: jede Zeile wird eine Karte.
    Außerhalb der Ebenen, damit es die Abstandsklassen der Zellen schlägt. */
-@media (width < 64rem) {
+@media screen and (width < 64rem) {
     table[data-cards], table[data-cards] > tbody, table[data-cards] > tbody > tr { display: block; }
     table[data-cards] > thead, table[data-cards] > tbody > tr > td[data-empty] { display: none; }
     table[data-cards] > tbody > tr { padding: 0.75rem 1rem; }

@@ -145,8 +145,15 @@
                     </div>
                 </div>
             @endisset
-            @extensionSlot('driver.bottom-nav.after')
+            <div id="driver-bottom-nav">@extensionSlot('driver.bottom-nav.after')</div>
         </div>
+        <script>
+            // Hängt ein Modul unten eine feste Leiste an, rückt der Hauptknopf der Fahreransicht darüber.
+            (() => {
+                const bar = document.querySelector('#driver-bottom-nav > .fixed');
+                if (bar) new ResizeObserver(() => document.documentElement.style.setProperty('--driver-bottom', bar.offsetHeight + 'px')).observe(bar);
+            })();
+        </script>
         <script>
             // Für die Seite „Keine Verbindung“ (public/offline.html), die keinen Server fragen kann.
             try { localStorage.setItem('schneespur-lang', document.documentElement.lang); } catch { /* gesperrt: Browsersprache */ }
