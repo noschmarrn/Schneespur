@@ -95,6 +95,8 @@ return [
     'col_reason'                         => 'Reason',
     'export_section_heading'             => 'Data Export (GDPR Art. 15/20)',
     'export_section_body'                => 'Download all stored data for this driver as a ZIP file.',
+    'export_note_no_photos'              => 'This export covers all drivers but contains no photos. A driver’s photos are included in their individual export (“Export data” on the driver’s page).',
+    'export_note_missing_photos'         => 'The following photos are missing from this export because the file no longer exists or cannot be read. Each name consists of the job ID and the photo ID.',
 
     'nav_logout'                         => 'Log out',
     'shift_active'                       => 'Shift active',

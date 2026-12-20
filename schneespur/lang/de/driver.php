@@ -95,6 +95,8 @@ return [
     'col_reason'                         => 'Grund',
     'export_section_heading'             => 'Datenexport (DSGVO Art. 15/20)',
     'export_section_body'                => 'Laden Sie alle gespeicherten Daten dieses Fahrers als ZIP-Datei herunter.',
+    'export_note_no_photos'              => 'Dieser Export enthält alle Fahrer, aber ohne Fotos. Die Fotos eines Fahrers stehen in seinem Einzelexport („Daten exportieren“ auf der Seite des Fahrers).',
+    'export_note_missing_photos'         => 'Die folgenden Fotos fehlen in diesem Export, weil die Datei nicht mehr vorhanden oder nicht lesbar ist. Der Name besteht aus Einsatz-ID und Foto-ID.',
 
     'nav_logout'                         => 'Abmelden',
     'shift_active'                       => 'Schicht aktiv',
