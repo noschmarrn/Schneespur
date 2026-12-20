@@ -15,7 +15,7 @@ return new class extends Migration
             Schema::create('shift_breaks', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('work_shift_id')->constrained('work_shifts')->cascadeOnDelete();
-                $table->timestamp('started_at');
+                $table->timestamp('started_at')->useCurrent();
                 $table->timestamp('ended_at')->nullable();
                 $table->timestamps();
             });
