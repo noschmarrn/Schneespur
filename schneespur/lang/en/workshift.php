@@ -46,4 +46,12 @@ return [
     'break_edit_not_extending' => 'A break can only be made longer: same or earlier start, same or later end, with at least one of them changed.',
     'break_edit_not_shortening' => 'A break can only be made shorter: the new period must lie within the current one and differ from it.',
     'break_edit_open' => 'This break has not ended yet and cannot be changed.',
+
+    'log_heading' => 'Break changes',
+    'log_empty' => 'No changes after the shift.',
+    'log_deleted_user' => 'Deleted user',
+    'log_add' => ':name added break :new',
+    'log_extend' => ':name extended break :old to :new',
+    'log_shorten' => ':name shortened break :old to :new',
+    'log_delete' => ':name deleted break :old',
 ];

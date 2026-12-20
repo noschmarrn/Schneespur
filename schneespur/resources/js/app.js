@@ -6,6 +6,7 @@ import { foregroundSync } from './services/foreground-sync.js';
 import { SyncQueue } from './services/sync-queue.js';
 import { generateOwntracksQr } from './qrcode.js';
 import { formatDate, formatTime } from './format.js';
+import { breakPreview } from './break-preview.js';
 import { clearCacheOnDriverChange, installLogoutCacheClear, storeDriverPages } from './services/logout-cache.js';
 import * as driverState from './services/driver-state.js';
 
@@ -21,6 +22,7 @@ window.SyncQueue = SyncQueue;
 // a bare `formatTime` global would be a collision waiting to happen.
 window.schneespurFormatTime = formatTime;
 window.schneespurFormatDate = formatDate;
+window.schneespurBreakPreview = breakPreview;
 
 window.schneespurDriverState = driverState;
 

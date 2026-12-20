@@ -52,6 +52,7 @@ class DriverController extends Controller
         $driver->role = UserRole::Driver;
         // Bewußt nicht in $fillable: nur dieses Formular setzt das Häkchen.
         $driver->sees_all_objects = $request->boolean('sees_all_objects');
+        $driver->password_set_by_admin = true;
         $driver->save();
         $driver->assignRole('driver');
 
@@ -90,6 +91,7 @@ class DriverController extends Controller
 
         if ($request->validated('password')) {
             $driver->password = $request->validated('password');
+            $driver->password_set_by_admin = ! $driver->is($request->user());
             $driver->save();
         }
 

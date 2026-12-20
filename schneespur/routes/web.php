@@ -44,7 +44,9 @@ use App\Http\Controllers\Admin\JobTypeSettingsController;
 use App\Http\Controllers\Admin\ManualJobController as AdminManualJobController;
 use App\Http\Controllers\Driver\DriverBreakController;
 use App\Http\Controllers\Driver\DriverJobController;
+use App\Http\Controllers\Driver\DriverProfileController;
 use App\Http\Controllers\Driver\DriverShiftController;
+use App\Http\Controllers\Driver\DriverShiftHistoryController;
 use App\Http\Controllers\Driver\DriverPhotoController;
 use App\Http\Controllers\Driver\DriverJobHistoryController;
 use App\Http\Controllers\Driver\ManualJobController as DriverManualJobController;
@@ -358,6 +360,11 @@ Route::middleware(['auth', 'dsgvo', 'driver'])->prefix('driver')->name('driver.'
 
     Route::get('/jobs', [DriverJobHistoryController::class, 'index'])->name('jobs.index');
     Route::get('/jobs/{job}', [DriverJobHistoryController::class, 'show'])->name('jobs.show');
+
+    Route::get('/me', DriverProfileController::class)->name('me');
+    Route::get('/me/shifts/{workShift}', [DriverShiftHistoryController::class, 'show'])->name('me.shift');
+    Route::post('/me/shifts/{workShift}/breaks', [DriverShiftHistoryController::class, 'storeBreak'])->name('me.breaks.store');
+    Route::patch('/me/shifts/{workShift}/breaks/{break}', [DriverShiftHistoryController::class, 'extendBreak'])->name('me.breaks.extend');
 });
 
 Route::middleware('auth')->group(function () {

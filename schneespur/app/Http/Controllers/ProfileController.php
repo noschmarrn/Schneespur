@@ -14,8 +14,12 @@ class ProfileController extends Controller
     /**
      * Display the user's profile form.
      */
-    public function edit(Request $request): View
+    public function edit(Request $request): View|RedirectResponse
     {
+        if ($this->isPureDriver($request)) {
+            return redirect()->route('driver.me');
+        }
+
         return view('profile.edit', [
             'user' => $request->user(),
         ]);
@@ -26,6 +30,8 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
+        abort_if($this->isPureDriver($request), 403);
+
         $request->user()->fill($request->validated());
 
         if ($request->user()->isDirty('email')) {
@@ -42,6 +48,8 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        abort_if($this->isPureDriver($request), 403);
+
         $request->validateWithBag('userDeletion', [
             'password' => ['required', 'current_password'],
         ]);
@@ -56,5 +64,11 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return Redirect::to('/');
+    }
+
+    /** Stammdaten und Konto eines Fahrers verwaltet der Betrieb. */
+    private function isPureDriver(Request $request): bool
+    {
+        return $request->user()->isDriver() && ! $request->user()->isAdmin();
     }
 }

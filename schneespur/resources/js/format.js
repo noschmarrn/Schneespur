@@ -56,7 +56,7 @@ export function guardedDate(value) {
  * dateFormat. A locale with different digits (ar-EG) would return
  * Arabic-Indic numerals and break the reassembly.
  */
-function parts(date) {
+export function parts(date) {
     const zone = settings().timeZone;
 
     const found = {};
