@@ -149,7 +149,7 @@ class ShiftExportService
             [$start, $end] = [$break->started_at, $break->ended_at];
 
             return self::moment($start, $shiftStart)
-                .$dash.($end ? self::moment($end, $start) : __('me.running'))
+                .$dash.($end ? self::moment($end, $start) : __($row->running ? 'me.running' : 'me.no_end'))
                 .($row->isPaidBreak($break) ? ' ('.__('me.break_paid').')' : '');
         })->implode(', ');
     }

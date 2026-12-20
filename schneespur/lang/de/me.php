@@ -15,6 +15,7 @@ return [
     'breaks_deducted' => 'davon abgezogen',
     'work_time' => 'Arbeitszeit',
     'running' => 'läuft',
+    'no_end' => 'ohne Ende',
     'contained' => 'in Schicht enthalten',
     'manual' => 'nachgetragener Einsatz',
     'data' => 'Meine Daten',

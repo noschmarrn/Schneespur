@@ -21,6 +21,7 @@ return [
     'field_internal_notes' => 'Internal note',
     'internal_notes_help' => 'Never shown in the customer portal or on the service report.',
     'field_type' => 'Job type',
+    'type_required' => 'Please choose a job type.',
     'field_customer' => 'Customer',
     'field_object' => 'Site',
     'field_driver' => 'Driver',

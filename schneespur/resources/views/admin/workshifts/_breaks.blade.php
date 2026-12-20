@@ -6,7 +6,7 @@
     <ul class="divide-y divide-gray-200 px-6">
         @forelse ($shift->breaks as $break)
             @php
-                $period = $break->ended_at ? format_time_range($break->started_at, $break->ended_at) : format_time($break->started_at).'– '.__('me.running');
+                $period = $break->ended_at ? format_time_range($break->started_at, $break->ended_at) : format_time($break->started_at).'– '.__($row->running ? 'me.running' : 'me.no_end');
                 $mine = (string) old('form') === (string) $break->id;
                 $fields = $break->ended_at ? [
                     'started_at' => ['start', __('me.break_start')],

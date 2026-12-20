@@ -21,6 +21,7 @@ return [
     'field_internal_notes' => 'Interne Notiz',
     'internal_notes_help' => 'Erscheint weder im Kundenportal noch im Nachweis.',
     'field_type' => 'Einsatzart',
+    'type_required' => 'Bitte wählen Sie eine Einsatzart.',
     'field_customer' => 'Kunde',
     'field_object' => 'Objekt',
     'field_driver' => 'Fahrer',

@@ -25,7 +25,7 @@
             <h2 class="text-lg font-semibold text-gray-100">{{ __('me.breaks') }}</h2>
             <ul class="divide-y divide-gray-700">
                 @forelse ($shift->breaks as $break)
-                    @php($label = $break->ended_at ? format_time_range($break->started_at, $break->ended_at) : format_time($break->started_at).'– '.__('me.running'))
+                    @php($label = $break->ended_at ? format_time_range($break->started_at, $break->ended_at) : format_time($break->started_at).'– '.__($row->running ? 'me.running' : 'me.no_end'))
                     <li class="py-2">
                         @if ($row->running || ! $break->ended_at)
                             <p class="flex min-h-[44px] items-center gap-2 text-gray-100">{{ $label }}</p>

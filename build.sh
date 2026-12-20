@@ -254,7 +254,7 @@ echo "▸ Restoring dev composer dependencies..."
 # und endete bei jedem Nutzer, der von 1.2.0 aktualisierte, in 503.
 echo ""
 echo "▸ Update smoke tests..."
-for FROM in ${SMOKE_FROM:-1.2.0 1.2.1 1.2.3}; do
+for FROM in ${SMOKE_FROM:-1.2.0 1.2.1 1.2.3 1.3.0 1.3.1}; do
     FROM_ZIP="${PROJECT_DIR}/release/${PRODUCT}-${FROM}.zip"
     if [ ! -f "$FROM_ZIP" ]; then
         echo "  ⚠ ${FROM_ZIP} fehlt — Smoke ${FROM} → ${VERSION} übersprungen"

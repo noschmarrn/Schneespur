@@ -11,6 +11,9 @@
         <h3 class="text-lg font-semibold text-gray-800">{{ __('help.dsgvo_anonymize_title') }}</h3>
         <p>{{ __('help.dsgvo_anonymize_text') }}</p>
 
+        <h3 class="text-lg font-semibold text-gray-800">{{ __('help.dsgvo_export_title') }}</h3>
+        <p>{{ __('help.dsgvo_export_text') }}</p>
+
         <h3 class="text-lg font-semibold text-gray-800">{{ __('help.dsgvo_retention_title') }}</h3>
         <p>{{ __('help.dsgvo_retention_text') }}</p>
 

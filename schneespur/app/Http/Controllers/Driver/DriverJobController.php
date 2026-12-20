@@ -40,7 +40,7 @@ class DriverJobController extends Controller
             'vehicle_id' => $vehicleRule,
             'client_occurred_at' => ['nullable', 'integer'],
             'client_ref' => ['nullable', 'string', 'max:64'],
-        ]));
+        ]), ['type.required' => __('job.type_required')], ['type' => __('job.field_type')]);
 
         $customerObject = CustomerObject::findOrFail($validated['customer_object_id']);
         $vehicle = isset($validated['vehicle_id']) ? Vehicle::find($validated['vehicle_id']) : null;

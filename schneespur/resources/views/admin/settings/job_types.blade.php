@@ -24,7 +24,7 @@
                             <input type="text" name="name" value="{{ $type->name }}" maxlength="100" required
                                    aria-label="{{ __('job.types_name') }}"
                                    class="block w-full rounded-md border-gray-300 shadow-sm sm:text-sm">
-                            <button class="px-3 py-1 text-sm rounded-md bg-indigo-600 text-white">{{ __('settings.button_save') }}</button>
+                            <button class="px-3 py-1 text-sm rounded-md bg-indigo-600 text-white">{{ __('job.edit_save') }}</button>
                         </form>
                     @endif
 

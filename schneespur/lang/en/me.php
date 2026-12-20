@@ -15,6 +15,7 @@ return [
     'breaks_deducted' => 'of which deducted',
     'work_time' => 'Hours worked',
     'running' => 'in progress',
+    'no_end' => 'no end',
     'contained' => 'already covered by another shift',
     'manual' => 'job added later',
     'data' => 'My details',

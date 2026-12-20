@@ -19,7 +19,7 @@ return [
 
     // Data Protection Officer
     'dpo_title'                  => 'Data Protection Officer',
-    'dpo_help'                   => 'Contact details of the data protection officer or responsible person for data protection inquiries (GDPR Art. 37). This information is displayed in the GDPR notice for drivers.',
+    'dpo_help'                   => 'Contact details of the data protection officer or responsible person for data protection inquiries (GDPR Art. 37). This information is displayed in the privacy notice for drivers.',
     'dpo_contact'                => 'Name / Contact Person',
     'dpo_contact_placeholder'    => 'e.g. John Smith or Privacy Corp.',
     'dpo_email'                  => 'Email',

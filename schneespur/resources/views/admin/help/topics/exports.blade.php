@@ -8,6 +8,9 @@
         <h3 class="text-lg font-semibold text-gray-800">{{ __('help.exports_pdf_title') }}</h3>
         <p>{{ __('help.exports_pdf_text') }}</p>
 
+        <h3 class="text-lg font-semibold text-gray-800">{{ __('help.exports_shifts_title') }}</h3>
+        <p>{{ __('help.exports_shifts_text') }}</p>
+
         <h3 class="text-lg font-semibold text-gray-800">{{ __('help.exports_filter_title') }}</h3>
         <p>{{ __('help.exports_filter_text') }}</p>
     </div>
