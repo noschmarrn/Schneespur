@@ -2,11 +2,16 @@ import { SyncQueue, currentOwner } from './sync-queue.js';
 import { clearDriverCache } from './logout-cache.js';
 
 const MAX_RETRIES = 3;
+// Wartezeit bis zum nächsten Versuch nach einem Halt (Index = Zahl der Fehlversuche - 1).
+const RETRY_DELAYS_MS = [60_000, 300_000];
+const CSRF_RETRY_DELAY_MS = 300_000;
 
 export class ForegroundSync {
     constructor() {
         this.queue = new SyncQueue();
         this.syncing = false;
+        this._again = false;
+        this._timer = null;
         this._bound = {
             onOnline: () => this.flush(),
             onVisibilityChange: () => {
@@ -31,21 +36,46 @@ export class ForegroundSync {
     destroy() {
         window.removeEventListener('online', this._bound.onOnline);
         document.removeEventListener('visibilitychange', this._bound.onVisibilityChange);
+        this._clearTimer();
+    }
+
+    _clearTimer() {
+        clearTimeout(this._timer);
+        this._timer = null;
     }
 
     async flush() {
-        if (this.syncing || !navigator.onLine) return;
+        if (!navigator.onLine) return;
+        // Während eines Laufs hinzugekommene Einträge: danach noch einmal.
+        if (this.syncing) {
+            this._again = true;
+            return;
+        }
         this.syncing = true;
+        this._clearTimer();
         try {
-            await this._flush();
+            let stopped;
+            do {
+                this._again = false;
+                stopped = await this._flush();
+                // Nach einem Halt wiederholt der Timer; ein sofortiger Lauf verbrauchte Versuche.
+            } while (this._again && !stopped);
+        } catch {
+            // IndexedDB o. ä. kaputt: der Aufrufer (Ereignis-Listener) kann nichts damit anfangen.
         } finally {
             this.syncing = false;
         }
     }
 
+    _retryIn(ms) {
+        this._clearTimer();
+        this._timer = setTimeout(() => this.flush(), ms);
+        this._timer?.unref?.(); // Node (Tests): ein wartender Timer hält den Prozeß nicht offen
+    }
+
     async _flush() {
         const pending = await this.queue.getPending();
-        if (pending.length === 0) return;
+        if (pending.length === 0) return false;
 
         window.dispatchEvent(new CustomEvent('sync:start', { detail: { count: pending.length } }));
 
@@ -54,16 +84,20 @@ export class ForegroundSync {
             csrfToken = await this._refreshCsrfToken();
         } catch {
             window.dispatchEvent(new CustomEvent('sync:error', { detail: { reason: 'csrf_refresh_failed' } }));
-            return;
+            this._retryIn(CSRF_RETRY_DELAY_MS);
+            return true;
         }
 
         let syncedCount = 0;
         let failedCount = 0;
+        let stopped = false;
 
         for (const entry of pending) {
             // Das `_token` im Formular stammt aus der alten Sitzung und würde vor dem
             // Header geprüft (VerifyCsrfToken) — also weg damit, auch bei Altbeständen.
             const { _token, ...data } = entry.data || {};
+            let error = null;
+            let ok = false;
             try {
                 const response = await window.axios({
                     url: entry.url,
@@ -79,38 +113,54 @@ export class ForegroundSync {
                         'X-CSRF-TOKEN': csrfToken,
                     },
                 });
+                ok = response.status >= 200 && response.status < 300;
+            } catch (e) {
+                error = e;
+            }
 
-                if (response.status >= 200 && response.status < 300) {
+            if (ok) {
+                // Nur das Senden entscheidet über Erfolg. Scheitert das Merken, bleibt der
+                // Eintrag offen; ein erneutes Senden erkennt der Server als Wiederholung.
+                try {
                     await this.queue.markSynced(entry.id);
                     syncedCount++;
+                } catch {
+                    this._retryIn(RETRY_DELAYS_MS[0]);
+                    stopped = true;
+                    break;
                 }
-            } catch (error) {
-                failedCount++;
+                continue;
+            }
+            if (!error) continue;
+
+            failedCount++;
+            try {
                 // Keep it, do not delete it. A dropped entry is an action
                 // the driver performed and nobody has any record of.
-                if (error?.response?.status === 422) {
+                if (error.response?.status === 422) {
                     // Der Server lehnt den Eintrag endgültig ab; die späteren
                     // sind davon unabhängig.
                     await this.queue.markFailed(entry.id, 'rejected');
-                    window.dispatchEvent(new CustomEvent('sync:error', {
-                        detail: { entryId: entry.id, reason: 'rejected', url: entry.url },
-                    }));
+                    this._emitError(entry, 'rejected');
                     continue;
                 }
 
                 const retryCount = (entry.retryCount || 0) + 1;
                 if (retryCount >= MAX_RETRIES) {
                     await this.queue.markFailed(entry.id, 'max_retries');
-                    window.dispatchEvent(new CustomEvent('sync:error', {
-                        detail: { entryId: entry.id, reason: 'max_retries', url: entry.url },
-                    }));
+                    this._emitError(entry, 'max_retries');
                     continue;
                 }
                 await this._updateRetryCount(entry.id, retryCount);
                 // Vorübergehend: spätere Einträge bauen auf diesem auf, also
-                // beim nächsten Lauf hier weitermachen.
-                break;
+                // später hier weitermachen.
+                this._retryIn(RETRY_DELAYS_MS[retryCount - 1]);
+            } catch {
+                // Merken gescheitert: Lauf sauber beenden, der Eintrag bleibt wie er war.
+                this._retryIn(RETRY_DELAYS_MS[0]);
             }
+            stopped = true;
+            break;
         }
 
         await this.queue.removeSynced();
@@ -121,6 +171,13 @@ export class ForegroundSync {
                 failed: failedCount,
                 failedStored: await this.queue.failedCount(),
             },
+        }));
+        return stopped;
+    }
+
+    _emitError(entry, reason) {
+        window.dispatchEvent(new CustomEvent('sync:error', {
+            detail: { entryId: entry.id, reason, url: entry.url },
         }));
     }
 

@@ -404,6 +404,119 @@ test('syncing is released when IndexedDB throws', async () => {
     await queueThree(fs);
     globalThis.window.axios = axiosStub(() => Promise.resolve({ status: 200 }));
     fs.queue.removeSynced = async () => { throw new Error('idb'); };
-    await assert.rejects(fs.flush());
+    await fs.flush();
     assert.equal(fs.syncing, false);
+});
+
+test('markSynced failing after a successful send neither counts an attempt nor marks failed', async () => {
+    const fs = new ForegroundSync();
+    await queueThree(fs);
+    globalThis.window.axios = axiosStub(() => Promise.resolve({ status: 200 }));
+    fs.queue.markSynced = async () => { throw new Error('idb'); };
+    await fs.flush();
+    fs.destroy();
+
+    const pending = await fs.queue.getPending();
+    assert.equal(pending.length, 3);
+    assert.equal(pending[0].retryCount, undefined);
+    assert.equal(await fs.queue.failedCount(), 0);
+});
+
+test('markFailed throwing ends the flush cleanly', async () => {
+    const fs = new ForegroundSync();
+    await queueThree(fs);
+    globalThis.window.axios = axiosStub(() => Promise.reject(httpError(422)));
+    fs.queue.markFailed = async () => { throw new Error('idb'); };
+    await fs.flush();
+    fs.destroy();
+    assert.equal(fs.syncing, false);
+});
+
+test('a flush requested during a running flush runs once more afterwards', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({ url: '/a', method: 'POST', data: {} });
+    const sent = [];
+    let first = true;
+    globalThis.window.axios = axiosStub(async (config) => {
+        sent.push(config.url);
+        if (first) {
+            first = false;
+            await fs.queue.addRequest({ url: '/b', method: 'POST', data: {} });
+            await fs.flush();
+        }
+        return { status: 200 };
+    });
+    await fs.flush();
+    assert.deepEqual(sent, ['/a', '/b']);
+});
+
+test('no extra run after a stop at a temporary error', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({ url: '/a', method: 'POST', data: {} });
+    const sent = [];
+    globalThis.window.axios = axiosStub(async (config) => {
+        sent.push(config.url);
+        await fs.flush();
+        return Promise.reject(httpError(503));
+    });
+    await fs.flush();
+    fs.destroy();
+    assert.deepEqual(sent, ['/a']);
+});
+
+// fake-indexeddb braucht das echte setTimeout; deshalb nur die Aufrufe aus
+// foreground-sync.js abfangen (mock.timers würde die Datenbank anhalten).
+function captureTimers(t) {
+    const timers = [];
+    const realSet = globalThis.setTimeout;
+    const realClear = globalThis.clearTimeout;
+    const isOurs = (fn) => /this\.flush\(\)/.test(String(fn));
+    globalThis.setTimeout = (fn, ms, ...rest) => {
+        if (!isOurs(fn)) return realSet(fn, ms, ...rest);
+        const timer = { fn, ms, cleared: false };
+        timers.push(timer);
+        return timer;
+    };
+    globalThis.clearTimeout = (h) => {
+        if (h && typeof h === 'object' && 'cleared' in h) h.cleared = true;
+        else realClear(h);
+    };
+    t.after(() => { globalThis.setTimeout = realSet; globalThis.clearTimeout = realClear; });
+    return timers;
+}
+
+test('a stop schedules one timer: 1 min after the first failure, 5 min after the second, any flush clears it', async (t) => {
+    const timers = captureTimers(t);
+    const fs = new ForegroundSync();
+    await queueThree(fs);
+    const sent = [];
+    globalThis.window.axios = axiosStub((config) => { sent.push(config.url); return Promise.reject(httpError(503)); });
+
+    await fs.flush();
+    assert.deepEqual(sent, ['/a']);
+    assert.deepEqual(timers.map((x) => x.ms), [60_000]);
+
+    await timers[0].fn(); // Timer löst aus
+    assert.deepEqual(sent, ['/a', '/a']);
+    assert.deepEqual(timers.map((x) => x.ms), [60_000, 300_000]);
+    assert.equal(timers[1].cleared, false);
+
+    await fs.flush(); // ein manueller Lauf löscht den wartenden Timer
+    assert.equal(timers[1].cleared, true);
+    assert.deepEqual(sent.slice(2), ['/a', '/b']); // dritter Fehlversuch: markFailed, weiter mit /b, das nun selbst anhält
+    fs.destroy();
+});
+
+test('a failed csrf refresh schedules a retry after 5 minutes; destroy clears the timer', async (t) => {
+    const timers = captureTimers(t);
+    const fs = new ForegroundSync();
+    await queueThree(fs);
+    fetchStub(htmlResponse('', { ok: false, status: 500 }));
+    await fs.flush();
+    assert.deepEqual(timers.map((x) => x.ms), [300_000]);
+
+    fs.destroy();
+    assert.equal(timers[0].cleared, true);
 });
