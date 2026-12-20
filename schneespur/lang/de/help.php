@@ -80,7 +80,7 @@ return [
     'customers_geo_title'    => 'Geo-Auflösung',
     'customers_geo_text'     => ':app_name ermittelt automatisch die GPS-Koordinaten anhand der eingegebenen Adresse (Geokodierung). Diese Koordinaten werden für die Kartenanzeige und den Abgleich mit dem GPS-Track des Fahrers verwendet. Falls die automatische Auflösung fehlschlägt, können Sie die Koordinaten manuell eingeben.',
     'customers_portal_title' => 'Kundenportal',
-    'customers_portal_text'  => 'Unter „Portal“ im Kunden richten Sie einen Zugang zum Kundenportal ein. Der Kunde sieht dort seine Einsätze und Nachweise, oben Ihr Logo oder Ihren Firmennamen und unten Ihren Namen, Ihre Telefonnummer und Ihre E-Mail-Adresse aus Einstellungen → Betrieb & Standort. Hat er sein Passwort vergessen, fordert er auf der Anmeldeseite selbst einen Link an. Dafür muss der E-Mail-Versand eingerichtet sein. Haben mehrere Kunden dieselbe E-Mail-Adresse, kann sich nur der zuerst angelegte mit aktivem Zugang anmelden.',
+    'customers_portal_text'  => 'Unter „Portal-Zugang“ im Kunden richten Sie einen Zugang zum Kundenportal ein. Der Kunde sieht dort seine Einsätze und Nachweise, oben Ihr Logo oder Ihren Firmennamen und unten Ihren Namen, Ihre Telefonnummer und Ihre E-Mail-Adresse aus Einstellungen → Betrieb & Standort. Hat er sein Passwort vergessen, fordert er auf der Anmeldeseite selbst einen Link an. Dafür muss der E-Mail-Versand eingerichtet sein. Haben mehrere Kunden dieselbe E-Mail-Adresse, kann sich nur der zuerst angelegte mit aktivem Zugang anmelden.',
 
     // Drivers
     'drivers_create_title'      => 'Fahrer anlegen',
@@ -133,6 +133,8 @@ return [
     'jobs_gps_text'       => 'Der GPS-Track wird über die OwnTracks-App aufgezeichnet und in der Kartenansicht dargestellt. Er zeigt die gefahrene Route und dient als Nachweis, dass der Fahrer vor Ort war. Die Genauigkeit hängt von den GPS-Einstellungen des Smartphones ab.',
 
     // Overview / Reports
+    'overview_duty_title'    => 'Gerade im Dienst',
+    'overview_duty_text'     => 'Das Dashboard zeigt ganz oben alle offenen Schichten: den Fahrer, seit wann er im Dienst ist und ob er im Einsatz ist, Pause macht oder gerade keinen Einsatz hat. Ein Klick öffnet die Schicht. Ist eine Schicht seit über 16 Stunden offen, steht dort ein Hinweis, weil sie vermutlich nicht beendet wurde. Die Seite aktualisiert sich alle 60 Sekunden. Arbeitet ein Fahrer ohne Netz, erscheint sein Stand erst, wenn das Gerät wieder verbunden ist.',
     'overview_daily_title'   => 'Tagesübersicht',
     'overview_daily_text'    => 'Die Tagesübersicht zeigt alle Einsätze eines Tages auf einer Karte und in einer Tabelle. Filtern Sie nach Fahrer oder Kunde, um bestimmte Einsätze hervorzuheben.',
     'overview_monthly_title' => 'Monatsauswertung',

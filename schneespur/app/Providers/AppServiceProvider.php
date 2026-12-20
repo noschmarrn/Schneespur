@@ -10,6 +10,7 @@ use App\Models\JobPhoto;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\WorkShift;
 use App\Policies\JobPhotoPolicy;
 use App\Policies\JobPolicy;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -692,6 +693,24 @@ class AppServiceProvider extends ServiceProvider
     private function registerCoreDashboardWidgets(): void
     {
         $registry = app(DashboardWidgetRegistry::class);
+
+        $registry->registerWidget('on-duty', [
+            'label' => 'On Duty',
+            'view' => 'admin.dashboard.widgets.on-duty',
+            'order' => 5,
+            'size' => 'full',
+            'permission' => 'workshifts.view',
+            'dataCallback' => fn () => [
+                'shifts' => WorkShift::whereNull('ended_at')
+                    ->with([
+                        'user' => fn ($q) => $q->withAnonymized(),
+                        'jobs' => fn ($q) => $q->whereNull('ended_at')->with(['customer', 'customerObject']),
+                        'breaks' => fn ($q) => $q->whereNull('ended_at'),
+                    ])
+                    ->orderBy('started_at')
+                    ->get(),
+            ],
+        ]);
 
         $registry->registerWidget('onboarding-checklist', [
             'label' => 'Onboarding Checklist',

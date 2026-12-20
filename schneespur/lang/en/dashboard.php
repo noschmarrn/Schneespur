@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'on_duty' => 'On duty now',
+    'on_duty_none' => 'Nobody on duty',
+    'on_duty_since' => 'since :time',
+    'on_duty_job' => 'On a job at :place since :time',
+    'on_duty_break' => 'On a break since :time',
+    'on_duty_idle' => 'On shift, no job',
+    'on_duty_forgotten' => 'Open for more than 16 hours – forgotten?',
+
     'season_stats' => 'Season Statistics',
     'season_current' => 'Current Season',
     'season_last' => 'Last Season (:label)',

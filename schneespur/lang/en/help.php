@@ -80,7 +80,7 @@ return [
     'customers_geo_title'    => 'Geocoding',
     'customers_geo_text'     => ':app_name automatically determines GPS coordinates from the entered address (geocoding). These coordinates are used for map display and matching with the driver\'s GPS track. If automatic resolution fails, you can enter coordinates manually.',
     'customers_portal_title' => 'Customer Portal',
-    'customers_portal_text'  => 'Under “Portal” in the customer record you set up access to the customer portal. Customers see their jobs and proofs of service there, with your logo or company name at the top and your name, phone number and e-mail address from Settings → Company & Location at the bottom. If customers forget their password, they can request a link on the sign-in page themselves. This needs a working e-mail setup. If several customers share an e-mail address, only the one created first with active access can sign in.',
+    'customers_portal_text'  => 'Under “Portal Access” in the customer record you set up access to the customer portal. Customers see their jobs and proofs of service there, with your logo or company name at the top and your name, phone number and e-mail address from Settings → Company & Location at the bottom. If customers forget their password, they can request a link on the sign-in page themselves. This needs a working e-mail setup. If several customers share an e-mail address, only the one created first with active access can sign in.',
 
     // Drivers
     'drivers_create_title'      => 'Create Driver',
@@ -133,6 +133,8 @@ return [
     'jobs_gps_text'       => 'The GPS track is recorded via the OwnTracks app and displayed on the map view. It shows the route driven and serves as proof that the driver was on site. Accuracy depends on the smartphone\'s GPS settings.',
 
     // Overview / Reports
+    'overview_duty_title'    => 'On Duty Now',
+    'overview_duty_text'     => 'At the top of the dashboard you see all open shifts: the driver, since when they have been on duty, and whether they are on a job, on a break or between jobs. Click an entry to open the shift. If a shift has been open for more than 16 hours, a hint says so, because it was probably not ended. The page refreshes every 60 seconds. If a driver is working without a signal, their status appears once the device is back online.',
     'overview_daily_title'   => 'Daily Overview',
     'overview_daily_text'    => 'The daily overview shows all jobs for a day on a map and in a table. Filter by driver or customer to highlight specific jobs.',
     'overview_monthly_title' => 'Monthly Report',
