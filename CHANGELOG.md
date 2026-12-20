@@ -44,6 +44,15 @@ Drivers can record breaks, also without a signal, and get their own area with th
 - Shifts of anonymized drivers caused an error in the shift list and on the shift page.
 - Starting a job without a job type now says which field is missing.
 - The button for renaming a job type says *Save* instead of *Save settings*.
+- **GPS points that arrive late are stored with the right job.** A point is assigned by its own time, so points from a dead spot are no longer lost after the job has ended or added to the next customer's job. Points from outside a job are still not stored, and a point delivered twice is stored once.
+- Drivers can reach the form for adding a job afterwards from *My Jobs*. Its fields are large enough for a phone, and the selected object is kept after an input error, also in the office form.
+- E-mails to customers greet the contact person of the object or the customer, otherwise the customer by name, and no longer the object.
+- Weather in reports, the portal and the driver view lists the start of the job before its end.
+- The privacy notice shows the date its text was last saved instead of today's date, and its headings and lists are formatted.
+- *Alerts* with *All types* lists all alerts instead of asking for a type.
+- After an update the dashboard no longer offers the version that has just been installed.
+- Password errors name the field in the chosen language, and the local backup target has a readable name.
+- Icon buttons and search fields have names for screen readers, and two pages fit small phone screens.
 
 ---
 
