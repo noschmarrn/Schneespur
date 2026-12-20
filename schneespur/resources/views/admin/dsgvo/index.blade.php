@@ -43,7 +43,7 @@
                     <span class="text-sm font-medium text-gray-700">{{ __('dsgvo.admin_preview_tab') }}</span>
                     <span x-show="loading" x-transition class="text-xs text-gray-400">…</span>
                 </div>
-                <div class="prose prose-sm max-w-none border border-gray-200 rounded-md p-4 min-h-[20rem] overflow-y-auto" x-html="previewHtml"></div>
+                <div class="notice-text text-sm text-gray-700 border border-gray-200 rounded-md p-4 min-h-[20rem] overflow-y-auto" x-html="previewHtml"></div>
             </div>
         </div>
 

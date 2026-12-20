@@ -44,7 +44,7 @@
 
     {{-- Rendered snapshot --}}
     <div class="bg-white overflow-hidden shadow-sm rounded-lg p-6" id="confirmation-snapshot">
-        <div class="prose prose-sm max-w-none">
+        <div class="notice-text text-sm text-gray-700">
             {!! $snapshotHtml !!}
         </div>
     </div>
@@ -73,7 +73,7 @@
                 border: none !important;
             }
 
-            #confirmation-snapshot .prose {
+            #confirmation-snapshot .notice-text {
                 font-family: Georgia, 'Times New Roman', serif;
             }
 

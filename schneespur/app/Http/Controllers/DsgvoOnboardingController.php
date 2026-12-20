@@ -23,6 +23,8 @@ class DsgvoOnboardingController extends Controller
         return view('onboarding.dsgvo', [
             'dsgvoHtml' => $dsgvoHtml,
             'templateVersion' => $version,
+            // Nur ein gespeicherter Text hat ein Datum, der mitgelieferte nicht.
+            'templateDate' => Setting::where('key', 'dsgvo_template_markdown')->first()?->updated_at,
             'companyDataMissing' => $companyDataMissing,
         ]);
     }

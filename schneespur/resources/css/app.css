@@ -12,3 +12,21 @@
 [x-cloak] {
     display: none !important;
 }
+
+/* Datenschutz-Belehrung: aus Markdown erzeugt, die Elemente tragen keine Klassen. */
+@layer components {
+    .notice-text {
+        overflow-wrap: anywhere;
+
+        > * + * { margin-top: 0.75rem; }
+        h1, h2, h3 { font-weight: 600; }
+        h1 { font-size: 1.125rem; }
+        h2 { font-size: 1rem; }
+        > * + h2, > * + h3 { margin-top: 1.25rem; }
+        ul, ol { padding-left: 1.25rem; }
+        ul { list-style: disc; }
+        ol { list-style: decimal; }
+        li + li { margin-top: 0.25rem; }
+        a { text-decoration: underline; }
+    }
+}
