@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\CreatesFormatFixtures;
 use Tests\TestCase;
 
@@ -227,5 +228,59 @@ class PortalPasswordResetTest extends TestCase
         $this->assertSame($first->id, Auth::guard('customer')->id());
         $this->assertTrue(Hash::check('Altes-Passwort-1', $off->fresh()->password));
         $this->assertTrue(Hash::check('Zweites-Passwort-2', $second->fresh()->password));
+    }
+
+    /** Der Host-Header kommt vom Absender der Anfrage; stünde er im Link, ginge der Token an eine fremde Seite. */
+    #[TestWith(['https://winter.example/app', 'https://winter.example/app/'])]
+    #[TestWith(['http://localhost', 'http://evil.example/'])]
+    #[TestWith(['', 'http://evil.example/'])]
+    public function test_links_in_mails_use_the_configured_address_not_the_host_header(string $appUrl, string $expected): void
+    {
+        config(['app.url' => $appUrl, 'mail.default' => 'array']);
+        $this->customer();
+        User::create(['name' => 'Chef', 'email' => 'chef@test.local', 'password' => Hash::make('password')]);
+
+        $this->post('http://evil.example/portal/forgot-password', ['email' => 'kunde@test.local'])->assertSessionHasNoErrors();
+        $this->post('http://evil.example/forgot-password', ['email' => 'chef@test.local'])->assertSessionHasNoErrors();
+
+        $messages = app('mailer')->getSymfonyTransport()->messages();
+        $this->assertCount(2, $messages);
+        foreach ([$expected.'portal/reset-password/', $expected.'reset-password/'] as $i => $link) {
+            $mail = $messages[$i]->getOriginalMessage();
+            foreach ([$mail->getHtmlBody(), $mail->getTextBody()] as $body) {
+                $this->assertStringContainsString($link, $body);
+                if ($appUrl === 'https://winter.example/app') {
+                    $this->assertStringNotContainsString('evil.example', $body);
+                }
+            }
+        }
+    }
+
+    public function test_changing_the_password_discards_an_open_link(): void
+    {
+        Mail::fake();
+        $customer = $this->customer();
+        $tokens = fn () => DB::table('customer_password_reset_tokens')->count();
+
+        // Im Profil, auch zusammen mit einer neuen Adresse.
+        Password::broker('customers')->createToken($customer);
+        $this->login('Altes-Passwort-1');
+        $this->patch(route('portal.profile.update'), [
+            'email' => 'neu@test.local', 'locale' => 'de', 'current_password' => 'Altes-Passwort-1',
+            'password' => self::NEW, 'password_confirmation' => self::NEW,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(0, $tokens());
+
+        // Andere Änderungen lassen ihn gelten.
+        $customer->refresh();
+        Password::broker('customers')->createToken($customer);
+        $customer->update(['phone' => '123']);
+        $this->assertSame(1, $tokens());
+
+        // Durch den Betrieb.
+        $admin = User::create(['name' => 'Chef', 'email' => 'chef@test.local', 'password' => Hash::make('password')]);
+        $admin->assignRole('admin');
+        $this->actingAs($admin)->post(route('admin.customers.portal-access', $customer))->assertSessionHas('success');
+        $this->assertSame(0, $tokens());
     }
 }

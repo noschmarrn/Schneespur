@@ -37,7 +37,7 @@ return [
     // Dashboard
     'dashboard_title' => 'Dashboard',
     'kpi_total_jobs' => 'Einsätze (Saison)',
-    'kpi_total_hours' => 'Stunden (Saison)',
+    'kpi_total_hours' => 'Einsatzzeit (Saison)',
     'kpi_last_activity' => 'Letzter Einsatz',
     'kpi_no_activity' => 'Noch keine Einsätze',
     'objects_title' => 'Ihre Objekte',

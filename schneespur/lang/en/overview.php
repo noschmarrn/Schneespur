@@ -55,7 +55,7 @@ return [
     'customer_report_select_customer'    => 'Select customer',
     'customer_report_no_customer_selected' => 'Please select a customer.',
     'customer_report_total_jobs'         => 'Total Jobs',
-    'customer_report_total_hours'        => 'Total Hours',
+    'customer_report_total_hours'        => 'Total Time on Jobs',
     'customer_report_driver_count'       => 'Drivers Assigned',
     'customer_report_type_breakdown'     => 'Breakdown by Job Type',
     'customer_report_avg_duration'       => 'Average Job Duration',

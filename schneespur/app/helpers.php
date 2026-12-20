@@ -60,6 +60,20 @@ function brand_mail_from_name(?string $configured): string
 }
 
 /**
+ * Absolute Adresse für Mails aus APP_URL. route() nimmt den Host der Anfrage, und
+ * den bestimmt der Absender: ein Rücksetz-Link zeigte sonst auf dessen Seite.
+ * Nur ohne gesetzte APP_URL bleibt der Host der Anfrage.
+ */
+function mail_route(string $name, array $parameters = []): string
+{
+    $root = (string) config('app.url');
+
+    return \App\Support\TrustedHostPolicy::shouldEnforce($root)
+        ? rtrim($root, '/').route($name, $parameters, false)
+        : route($name, $parameters);
+}
+
+/**
  * Replace company/DPO placeholders in DSGVO/GDPR template markdown.
  *
  * Knows both German and English placeholder strings so the same Settings

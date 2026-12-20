@@ -13,7 +13,7 @@ return [
     'season_current' => 'Current Season',
     'season_last' => 'Last Season (:label)',
     'jobs_per_month' => 'Jobs per Month',
-    'total_hours' => 'Total Hours',
+    'total_hours' => 'Total Time on Jobs',
     'total_jobs' => 'Total Jobs',
     'driver_ranking' => 'Driver Overview',
     'col_driver' => 'Driver',

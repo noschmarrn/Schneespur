@@ -20,7 +20,7 @@ Drivers can record breaks, also without a signal, and get their own area with th
 - **A “No connection” page** appears when a driver opens a page that is not saved on the device, with a link back to the driver view.
 - **My Area** for drivers: their shifts with breaks and working time, their details, the privacy notice they confirmed, and a form to change their password.
 - **Correcting breaks, with a log.** After the shift, drivers can add a break or make one longer. The office can shorten or delete one, but not add or extend. Every such change is logged on the shift, and both sides see the same log. Changing breaks in the office needs the new permission `workshifts.edit`; admins have it automatically.
-- **Forgot password in the customer portal.** Customers request a link by e-mail and set a new password themselves. The link is valid for 60 minutes and works once; all other portal sessions of the customer end. The page never says whether an address is known.
+- **Forgot password in the customer portal.** Customers request a link by e-mail and set a new password themselves. The link is valid for 60 minutes and works once; all other portal sessions of the customer end. An open link stops working when the password is changed another way. The page never says whether an address is known.
 - **The customer portal shows your company.** Your logo or company name is at the top, also on the sign-in page, and your name, phone number and e-mail address from *Settings → Company & Location* are at the bottom. Without company details nothing changes.
 - **On duty now** at the top of the dashboard: every open shift with its driver, start and state (on a job and where, on a break, or on shift), with a hint if a shift has been open for more than 16 hours. The dashboard refreshes every 60 seconds. Visible with the permission `workshifts.view`.
 - **Break reminder** under *Settings → Company & Location*: a notice in the driver view after a set number of hours without a break. Off by default.
@@ -34,7 +34,7 @@ Drivers can record breaks, also without a signal, and get their own area with th
 - **The retention period now also covers shifts.** If automatic deletion is switched on, finished shifts older than the period that have no jobs are deleted together with their breaks and change log. Until now they were kept forever. Export them first if you need them longer.
 - **Deleting the last job of a shift no longer deletes the shift**, because it is a record of working time. Only the shift created for a job added afterwards goes with its job.
 - **Durations look the same everywhere:** `1:30 h`, `25 min` or `< 1 min` on the dashboard, in jobs, reports, the customer portal and PDFs, rounded to the nearest minute like the CSV. Shift tables and the shift export keep hours and minutes (h:mm) and say so in the column heading.
-- **Driver report:** shows shift time, breaks and working time. The sum of job durations, formerly *Total Work Hours* (“Gesamt-Arbeitsstunden”), is now called *Total Time on Jobs* (“Gesamt-Einsatzzeit”).
+- **Driver report:** shows shift time, breaks and working time. The sum of job durations, formerly *Total Work Hours* (“Gesamt-Arbeitsstunden”), is now called *Total Time on Jobs* (“Gesamt-Einsatzzeit”). The dashboard, the customer report and the customer portal use the same term.
 - A job cannot be added afterwards for a time in which the driver was on a break.
 - Drivers can no longer edit their name and e-mail address or delete their account themselves; they find their details in My Area.
 - The English interface says *Privacy notice* and *Driver data export* instead of *GDPR …*.
@@ -42,6 +42,7 @@ Drivers can record breaks, also without a signal, and get their own area with th
 
 ### Fixed
 
+- **Security: links in e-mails now use the address from `APP_URL`.** The link for resetting a staff password was built from the host name of the request, so a forged request could send a link that led to a foreign site. If `APP_URL` in `.env` is missing or still `http://localhost`, the host name of the request is used as before. Check `APP_URL` after moving to another domain.
 - **The driver data export was incomplete.** The files for jobs, shifts and locations contained only their header rows. They now contain the data, plus breaks, break changes and, in the export of a single driver, the photos.
 - **On servers with older MySQL/MariaDB defaults, ending a job or shift could overwrite its start time.** This affects databases with `explicit_defaults_for_timestamp` switched off, the default in MySQL 5.7 and in MariaDB before 10.10. The update corrects the tables. Wrong times that are already stored are not corrected.
 - If the driver is signed out or has to confirm a new privacy notice while actions are waiting to be sent, the driver pages now say so and link to the sign-in. The waiting actions are kept and sent afterwards.

@@ -88,7 +88,7 @@ class PortalPasswordController extends Controller
         try {
             Mail::to($customer->email)->send(new PortalPasswordResetMail(
                 $customer,
-                route('portal.password.reset', ['token' => $token, 'email' => $customer->email]),
+                mail_route('portal.password.reset', ['token' => $token, 'email' => $customer->email]),
             ));
         } catch (\Throwable $e) {
             // Ohne Mail kennt niemand den Token; er würde nur den nächsten Versuch eine Minute sperren.

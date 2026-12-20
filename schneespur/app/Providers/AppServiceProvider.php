@@ -13,6 +13,7 @@ use App\Models\Vehicle;
 use App\Models\WorkShift;
 use App\Policies\JobPhotoPolicy;
 use App\Policies\JobPolicy;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Auth\Authenticatable;
 use App\Services\AlertService;
 use App\Services\Diagnostic\DiagnosticManager;
@@ -209,6 +210,11 @@ class AppServiceProvider extends ServiceProvider
         if (str_starts_with(config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
+
+        ResetPassword::createUrlUsing(fn (User $user, string $token) => mail_route('password.reset', [
+            'token' => $token,
+            'email' => $user->getEmailForPasswordReset(),
+        ]));
 
         Gate::policy(Job::class, JobPolicy::class);
 

@@ -13,7 +13,7 @@ return [
     'season_current' => 'Aktuelle Saison',
     'season_last' => 'Letzte Saison (:label)',
     'jobs_per_month' => 'Einsätze pro Monat',
-    'total_hours' => 'Gesamtstunden',
+    'total_hours' => 'Gesamt-Einsatzzeit',
     'total_jobs' => 'Einsätze gesamt',
     'driver_ranking' => 'Fahrer-Übersicht',
     'col_driver' => 'Fahrer',

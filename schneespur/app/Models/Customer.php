@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 
 class Customer extends Authenticatable
 {
@@ -57,6 +58,16 @@ class Customer extends Authenticatable
     public function greetingName(?CustomerObject $object = null): string
     {
         return $object?->contact_name ?: $this->contact_name ?: $this->name;
+    }
+
+    protected static function booted(): void
+    {
+        // Wer das Passwort ändert, will den noch offenen „Passwort vergessen“-Link nicht weiter gelten lassen.
+        static::updated(function (Customer $customer) {
+            if ($customer->wasChanged('password')) {
+                DB::table(config('auth.passwords.customers.table'))->where('email', $customer->getOriginal('email'))->delete();
+            }
+        });
     }
 
     protected function casts(): array

@@ -37,7 +37,7 @@ return [
     // Dashboard
     'dashboard_title' => 'Dashboard',
     'kpi_total_jobs' => 'Jobs (Season)',
-    'kpi_total_hours' => 'Hours (Season)',
+    'kpi_total_hours' => 'Time on Jobs (Season)',
     'kpi_last_activity' => 'Last Activity',
     'kpi_no_activity' => 'No jobs yet',
     'objects_title' => 'Your Properties',
