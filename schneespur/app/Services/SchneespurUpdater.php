@@ -108,8 +108,10 @@ class SchneespurUpdater
 
         $state = $this->loadState();
 
+        $query = config('schneespur_update.channel') === 'beta' ? '?channel=beta' : '';
+
         $r = Http::acceptJson()->timeout(15)
-            ->get("{$this->baseUrl}/api/projects/{$this->slug}/manifest");
+            ->get("{$this->baseUrl}/api/projects/{$this->slug}/manifest{$query}");
 
         if ($r->status() === 404) {
             Log::info('schneespur-update: kein signiertes Release verfügbar');
@@ -194,6 +196,14 @@ class SchneespurUpdater
             throw new RuntimeException(
                 "Rollback-Versuch: counter={$newCounter} <= zuletzt={$state['last_counter']}"
             );
+        }
+
+        // Nach einer zurückgezogenen Beta kann ein älterer Hotfix den höheren
+        // Counter tragen; Migrationen laufen aber nicht rückwärts.
+        if (version_compare($manifest['version'], $state['current_version'] ?? '', '<')) {
+            $this->writeLastCheck($state, false);
+
+            return null;
         }
 
         $this->writeLastCheck($state, true, $manifest);

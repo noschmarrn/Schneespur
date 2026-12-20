@@ -8,6 +8,9 @@ return [
     'base_url'   => 'https://jenni.noschmarrn.dev',
     'slug'       => 'schneespur',
 
+    // Nur für die Testinstallation auf 'beta': bekommt Releases vor der Freigabe.
+    'channel' => env('SCHNEESPUR_UPDATE_CHANNEL', 'stable'),
+
     'state_path'  => storage_path('app/schneespur_update_state.json'),
     'staging_dir' => storage_path('app/schneespur_staging'),
     'backup_dir'  => storage_path('app/schneespur_backups'),

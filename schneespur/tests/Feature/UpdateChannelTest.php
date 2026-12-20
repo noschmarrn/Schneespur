@@ -1,0 +1,126 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\SchneespurUpdater;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+use Tests\TestCase;
+
+class UpdateChannelTest extends TestCase
+{
+    use LazilyRefreshDatabase;
+
+    private string $statePath;
+
+    private string $secretKey;
+
+    private string $publicKeyB64;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $pair = sodium_crypto_sign_keypair();
+        $this->secretKey    = sodium_crypto_sign_secretkey($pair);
+        $this->publicKeyB64 = base64_encode(sodium_crypto_sign_publickey($pair));
+
+        $this->statePath = sys_get_temp_dir().'/schneespur-channel-'.bin2hex(random_bytes(4)).'.json';
+        file_put_contents($this->statePath, json_encode(['current_version' => '1.4.0', 'last_counter' => 24]));
+
+        config([
+            'schneespur_update.root_pubkey_b64' => $this->publicKeyB64,
+            'schneespur_update.state_path'      => $this->statePath,
+        ]);
+    }
+
+    protected function tearDown(): void
+    {
+        @unlink($this->statePath);
+
+        parent::tearDown();
+    }
+
+    private function signed(string $key, array $data): array
+    {
+        return [$key => $data, 'signature' => base64_encode(
+            sodium_crypto_sign_detached(SchneespurUpdater::canonicalJson($data), $this->secretKey)
+        )];
+    }
+
+    private function serve(string $version, int $counter): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            '*/api/signing/trust' => Http::response($this->signed('trust', [
+                'trust_version' => 1,
+                'expires_at'    => now()->addYear()->toIso8601String(),
+                'valid_keys'    => [['key_id' => 'k1', 'pubkey_b64' => $this->publicKeyB64]],
+                'revoked_keys'  => [],
+            ])),
+            '*/manifest*' => Http::response($this->signed('manifest', [
+                'project'                 => 'schneespur',
+                'manifest_schema_version' => 2,
+                'key_id'                  => 'k1',
+                'version'                 => $version,
+                'counter'                 => $counter,
+            ])),
+        ]);
+    }
+
+    private function assertManifestUrl(string $suffix): void
+    {
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/api/projects/schneespur/manifest'.$suffix));
+    }
+
+    public function test_asks_for_the_stable_manifest_by_default(): void
+    {
+        $this->serve('1.5.0', 25);
+
+        $this->assertSame('1.5.0', (new SchneespurUpdater)->checkForUpdate()['version']);
+        $this->assertManifestUrl('');
+    }
+
+    public function test_asks_for_the_beta_manifest_when_configured(): void
+    {
+        config(['schneespur_update.channel' => 'beta']);
+        $this->serve('1.5.0', 25);
+
+        $this->assertSame('1.5.0', (new SchneespurUpdater)->checkForUpdate()['version']);
+        $this->assertManifestUrl('?channel=beta');
+    }
+
+    public function test_released_beta_with_higher_counter_is_up_to_date(): void
+    {
+        $this->serve('1.4.0', 25);
+
+        $this->assertNull((new SchneespurUpdater)->checkForUpdate());
+    }
+
+    public function test_older_version_with_higher_counter_is_not_offered(): void
+    {
+        $this->serve('1.3.2', 25);
+
+        $this->assertNull((new SchneespurUpdater)->checkForUpdate());
+        $this->assertFalse((new SchneespurUpdater)->getState()['last_check']['has_update']);
+    }
+
+    public function test_version_is_compared_numerically(): void
+    {
+        $this->serve('1.10.0', 25);
+
+        $this->assertSame('1.10.0', (new SchneespurUpdater)->checkForUpdate()['version']);
+    }
+
+    public function test_lower_counter_is_still_reported_as_rollback(): void
+    {
+        $this->serve('1.3.1', 23);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Rollback-Versuch');
+
+        (new SchneespurUpdater)->checkForUpdate();
+    }
+}
