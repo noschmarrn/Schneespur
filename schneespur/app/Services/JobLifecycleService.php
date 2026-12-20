@@ -322,44 +322,57 @@ class JobLifecycleService
             throw JobLifecycleException::objectNotVisible();
         }
 
-        $break = ShiftBreak::whereRelation('workShift', 'user_id', $driver->id)
-            ->where('started_at', '<', $endedAt)
-            ->where(fn ($q) => $q->whereNull('ended_at')
-                ->orWhere(fn ($q) => $q->where('ended_at', '>', $startedAt)->whereColumn('ended_at', '>', 'started_at')))
-            ->orderBy('started_at')
-            ->first();
+        [$shift, $job] = DB::transaction(function () use ($driver, $customerObject, $type, $startedAt, $endedAt, $notes, $vehicle, $internalNotes, $travelToMinutes, $travelFromMinutes) {
+            // Reihenfolge wie ShiftBreakEditor: erst der Fahrer, dann die Schichten, in denen eine Pause entstehen kann.
+            User::whereKey($driver->id)->lockForUpdate()->first();
+            WorkShift::where('user_id', $driver->id)
+                ->where('started_at', '<', $endedAt)
+                ->where(fn ($q) => $q->whereNull('ended_at')->orWhere('ended_at', '>', $startedAt))
+                ->lockForUpdate()
+                ->pluck('id');
 
-        if ($break) {
-            throw JobLifecycleException::manualJobDuringBreak($break);
-        }
+            $break = ShiftBreak::whereRelation('workShift', 'user_id', $driver->id)
+                ->where('started_at', '<', $endedAt)
+                ->where(fn ($q) => $q->whereNull('ended_at')
+                    ->orWhere(fn ($q) => $q->where('ended_at', '>', $startedAt)->whereColumn('ended_at', '>', 'started_at')))
+                ->orderBy('started_at')
+                ->lockForUpdate()
+                ->first();
 
-        $shift = WorkShift::create([
-            'user_id' => $driver->id,
-            'started_at' => $startedAt,
-            'ended_at' => $endedAt,
-            'is_manual' => true,
-        ]);
+            if ($break) {
+                throw JobLifecycleException::manualJobDuringBreak($break);
+            }
+
+            $shift = WorkShift::create([
+                'user_id' => $driver->id,
+                'started_at' => $startedAt,
+                'ended_at' => $endedAt,
+                'is_manual' => true,
+            ]);
+
+            $job = Job::create([
+                'work_shift_id' => $shift->id,
+                'customer_id' => $customerObject->customer_id,
+                'customer_object_id' => $customerObject->id,
+                'user_id' => $driver->id,
+                'vehicle_id' => $vehicle?->id,
+                'type' => $type,
+                'started_at' => $startedAt,
+                'ended_at' => $endedAt,
+                'notes' => $notes,
+                'internal_notes' => $internalNotes,
+                'travel_to_minutes' => $travelToMinutes,
+                'travel_from_minutes' => $travelFromMinutes,
+                'is_manual' => true,
+            ]);
+
+            $this->freezePrice($job);
+
+            return [$shift, $job];
+        });
 
         WorkShiftStarted::dispatch($shift, $driver);
         WorkShiftEnded::dispatch($shift, $driver);
-
-        $job = Job::create([
-            'work_shift_id' => $shift->id,
-            'customer_id' => $customerObject->customer_id,
-            'customer_object_id' => $customerObject->id,
-            'user_id' => $driver->id,
-            'vehicle_id' => $vehicle?->id,
-            'type' => $type,
-            'started_at' => $startedAt,
-            'ended_at' => $endedAt,
-            'notes' => $notes,
-            'internal_notes' => $internalNotes,
-            'travel_to_minutes' => $travelToMinutes,
-            'travel_from_minutes' => $travelFromMinutes,
-            'is_manual' => true,
-        ]);
-
-        $this->freezePrice($job);
 
         JobStarted::dispatch($job);
 

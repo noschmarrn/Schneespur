@@ -2,16 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Events\Shift\WorkShiftEnded;
+use App\Events\Shift\WorkShiftStarted;
 use App\Models\CustomerObject;
+use App\Models\Job;
 use App\Models\Setting;
 use App\Models\ShiftBreak;
 use App\Models\ShiftBreakChange;
 use App\Models\User;
 use App\Models\WorkShift;
 use App\Services\JobLifecycleService;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class ShiftBreakSchemaTest extends TestCase
@@ -101,6 +107,46 @@ class ShiftBreakSchemaTest extends TestCase
         );
 
         $this->assertTrue($job->workShift->is_manual);
+    }
+
+    public function test_client_ref_index_is_added_after_an_aborted_run_and_rollback_tolerates_its_absence(): void
+    {
+        $migration = require database_path('migrations/2026_12_21_100100_add_break_columns.php');
+        $columns = ['user_id', 'client_ref'];
+        $dropIndex = fn () => Schema::table('service_jobs', fn (Blueprint $table) => $table->dropUnique($columns));
+
+        $dropIndex();
+        $migration->up();
+        $this->assertTrue(Schema::hasIndex('service_jobs', $columns, 'unique'));
+
+        $dropIndex();
+        $migration->down();
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('service_jobs', 'client_ref'));
+    }
+
+    /** Pausenprüfung, Schicht und Einsatz gehören in eine Transaktion. */
+    public function test_failed_manual_job_leaves_no_shift_behind(): void
+    {
+        $user = User::create(['name' => 'F', 'email' => 'f@test.local', 'password' => 'x']);
+        $customerId = DB::table('customers')->insertGetId([
+            'name' => 'Kunde', 'email' => 'k@test.local', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $object = CustomerObject::create(['customer_id' => $customerId, 'name' => 'Objekt']);
+        Event::fake([WorkShiftStarted::class, WorkShiftEnded::class]);
+        Job::creating(fn () => throw new \RuntimeException('abgebrochen'));
+
+        try {
+            app(JobLifecycleService::class)->createManualJob(
+                $user, $object, 'raumen', Carbon::parse('2026-01-10 08:00:00'), Carbon::parse('2026-01-10 09:00:00'),
+            );
+            $this->fail('Der Abbruch fehlt.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('abgebrochen', $e->getMessage());
+        }
+
+        $this->assertSame(0, WorkShift::count());
+        Event::assertNotDispatched(WorkShiftStarted::class);
     }
 
     public function test_backfill_marks_manual_shift_with_equal_times(): void

@@ -25,6 +25,11 @@ return new class extends Migration
         if (! Schema::hasColumn('service_jobs', 'client_ref')) {
             Schema::table('service_jobs', function (Blueprint $table) {
                 $table->string('client_ref', 64)->nullable();
+            });
+        }
+        // Eigene Prüfung: MySQL nimmt die Spalte bei einem Abbruch davor nicht zurück.
+        if (! Schema::hasIndex('service_jobs', ['user_id', 'client_ref'], 'unique')) {
+            Schema::table('service_jobs', function (Blueprint $table) {
                 $table->unique(['user_id', 'client_ref']);
             });
         }
@@ -37,9 +42,13 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (Schema::hasColumn('service_jobs', 'client_ref')) {
+        if (Schema::hasIndex('service_jobs', ['user_id', 'client_ref'], 'unique')) {
             Schema::table('service_jobs', function (Blueprint $table) {
                 $table->dropUnique(['user_id', 'client_ref']);
+            });
+        }
+        if (Schema::hasColumn('service_jobs', 'client_ref')) {
+            Schema::table('service_jobs', function (Blueprint $table) {
                 $table->dropColumn('client_ref');
             });
         }
