@@ -90,7 +90,7 @@ class UpdateTwoStageTest extends TestCase
 
     private function manifest(): array
     {
-        return ['version' => '1.2.2', 'counter' => 5];
+        return ['version' => '1.2.2', 'counter' => 5, 'sha256' => 'abc'];
     }
 
     private function state(): array
@@ -132,6 +132,7 @@ class UpdateTwoStageTest extends TestCase
         $this->assertFalse(app()->isDownForMaintenance());
         $this->assertFileDoesNotExist($this->dir.'/pending.json');
         $this->assertSame('1.2.2', $this->state()['current_version']);
+        $this->assertSame('abc', $this->state()['installed_sha256'] ?? null);
         $this->assertSame(5, $this->state()['last_counter']);
     }
 

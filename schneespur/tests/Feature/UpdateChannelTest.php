@@ -50,7 +50,7 @@ class UpdateChannelTest extends TestCase
         )];
     }
 
-    private function serve(string $version, int $counter): void
+    private function serve(string $version, int $counter, string $sha256 = 'aaa'): void
     {
         Http::preventStrayRequests();
         Http::fake([
@@ -66,6 +66,7 @@ class UpdateChannelTest extends TestCase
                 'key_id'                  => 'k1',
                 'version'                 => $version,
                 'counter'                 => $counter,
+                'sha256'                  => $sha256,
             ])),
         ]);
     }
@@ -95,6 +96,47 @@ class UpdateChannelTest extends TestCase
     public function test_released_beta_with_higher_counter_is_up_to_date(): void
     {
         $this->serve('1.4.0', 25);
+
+        $this->assertNull((new SchneespurUpdater)->checkForUpdate());
+    }
+
+    private function installed(string $sha256): void
+    {
+        file_put_contents($this->statePath, json_encode([
+            'current_version' => '1.4.0', 'last_counter' => 24, 'installed_sha256' => $sha256,
+        ]));
+    }
+
+    public function test_beta_channel_offers_a_corrected_build_of_the_same_version(): void
+    {
+        config(['schneespur_update.channel' => 'beta']);
+        $this->installed('old');
+        $this->serve('1.4.0', 25, 'new');
+
+        $this->assertSame('new', (new SchneespurUpdater)->checkForUpdate()['sha256'] ?? null);
+    }
+
+    public function test_beta_channel_is_up_to_date_when_the_tested_build_is_released(): void
+    {
+        config(['schneespur_update.channel' => 'beta']);
+        $this->installed('same');
+        $this->serve('1.4.0', 25, 'same');
+
+        $this->assertNull((new SchneespurUpdater)->checkForUpdate());
+    }
+
+    public function test_beta_channel_does_not_reoffer_a_version_of_unknown_build(): void
+    {
+        config(['schneespur_update.channel' => 'beta']);
+        $this->serve('1.4.0', 25, 'new');
+
+        $this->assertNull((new SchneespurUpdater)->checkForUpdate());
+    }
+
+    public function test_stable_channel_ignores_a_different_build_of_the_same_version(): void
+    {
+        $this->installed('old');
+        $this->serve('1.4.0', 25, 'new');
 
         $this->assertNull((new SchneespurUpdater)->checkForUpdate());
     }

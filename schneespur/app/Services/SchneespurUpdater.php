@@ -108,7 +108,8 @@ class SchneespurUpdater
 
         $state = $this->loadState();
 
-        $query = config('schneespur_update.channel') === 'beta' ? '?channel=beta' : '';
+        $beta  = config('schneespur_update.channel') === 'beta';
+        $query = $beta ? '?channel=beta' : '';
 
         $r = Http::acceptJson()->timeout(15)
             ->get("{$this->baseUrl}/api/projects/{$this->slug}/manifest{$query}");
@@ -185,7 +186,11 @@ class SchneespurUpdater
         // would otherwise misfire after every successful install, because
         // the next manifest fetch carries the exact same counter that was
         // committed during install.
-        if ($manifest['version'] === ($state['current_version'] ?? '')) {
+        // Im Beta-Kanal darf dieselbe Version korrigiert erneut erscheinen;
+        // dann unterscheidet sich nur das ZIP.
+        $correctedBeta = $beta && $state['installed_sha256'] !== ''
+            && $manifest['sha256'] !== $state['installed_sha256'];
+        if ($manifest['version'] === ($state['current_version'] ?? '') && ! $correctedBeta) {
             $this->writeLastCheck($state, false);
 
             return null;
@@ -474,6 +479,7 @@ class SchneespurUpdater
         $this->atomicJsonWrite($this->pendingPath, [
             'version'    => $manifest['version'],
             'counter'    => (int) $manifest['counter'],
+            'sha256'     => $manifest['sha256'] ?? '',
             'secret'     => $secret,
             'backup_dir' => $backupDir,
             'started_at' => now()->toIso8601String(),
@@ -534,7 +540,7 @@ class SchneespurUpdater
             return null;
         }
 
-        $manifest = ['version' => $pending['version'], 'counter' => $pending['counter']];
+        $manifest = ['version' => $pending['version'], 'counter' => $pending['counter'], 'sha256' => $pending['sha256'] ?? ''];
         $this->logPhase('finalize', 'start', ['version' => $pending['version']]);
 
         try {
@@ -907,6 +913,8 @@ class SchneespurUpdater
         $state = $this->loadState();
         $state['last_counter']    = (int) $manifest['counter'];
         $state['current_version'] = $manifest['version'];
+        // Leer nach FTP-Upload: dann ist unbekannt, welches ZIP installiert ist.
+        $state['installed_sha256'] = $manifest['sha256'] ?? '';
         $state['updated_at']      = now()->toIso8601String();
         $this->writeState($state);
     }
@@ -922,6 +930,7 @@ class SchneespurUpdater
             return [
                 'last_counter'     => 0,
                 'current_version'  => '',
+                'installed_sha256' => '',
                 'trust_version'    => 0,
                 'valid_keys'       => [],
                 'revoked_keys'     => [],
@@ -943,6 +952,7 @@ class SchneespurUpdater
         return [
             'last_counter'     => (int) ($parsed['last_counter'] ?? 0),
             'current_version'  => (string) ($parsed['current_version'] ?? ''),
+            'installed_sha256' => (string) ($parsed['installed_sha256'] ?? ''),
             'trust_version'    => (int) ($parsed['trust_version'] ?? 0),
             'valid_keys'       => $parsed['valid_keys'] ?? [],
             'revoked_keys'     => $parsed['revoked_keys'] ?? [],
