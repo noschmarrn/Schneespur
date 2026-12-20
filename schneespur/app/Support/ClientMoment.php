@@ -27,20 +27,15 @@ final class ClientMoment
     {
         $now = Carbon::instance($now ?? Carbon::now());
 
-        if (! is_numeric($clientMs) || (int) $clientMs <= 0) {
-            return $now;
-        }
+        $moment = self::raw($clientMs, $now);
 
-        $moment = Carbon::createFromTimestampMs((int) $clientMs)->setTimezone($now->getTimezone());
-
-        if ($moment->greaterThan($now)) {
+        if ($moment === null || $moment->equalTo($now)) {
             return $now;
         }
 
         // Einsatzende (Michael, 2026-11-26): mit Untergrenze ist auch ein alter
         // Wert plausibler als „jetzt" — sonst dauerte der Einsatz über einen Tag.
-        $tooOld = $moment->lessThan($now->copy()->subHours(self::MAX_AGE_HOURS));
-        if ($tooOld && ! ($acceptOlderThanMaxAge && $notBefore !== null)) {
+        if (self::isTooOld($moment, $now) && ! ($acceptOlderThanMaxAge && $notBefore !== null)) {
             Log::info('client_moment_too_old', ['client_ms' => (int) $clientMs, 'now' => $now->toIso8601String()]);
 
             return $now;
@@ -51,5 +46,27 @@ final class ClientMoment
         }
 
         return $moment;
+    }
+
+    /**
+     * Der gemeldete Zeitpunkt ohne Untergrenze und Altersgrenze: damit findet
+     * der Dienst die gemeinte Schicht und erkennt Wiederholungen.
+     * Unbrauchbar → null, in der Zukunft → jetzt.
+     */
+    public static function raw(mixed $clientMs, ?CarbonInterface $now = null): ?Carbon
+    {
+        if (! is_numeric($clientMs) || (int) $clientMs <= 0) {
+            return null;
+        }
+
+        $now = Carbon::instance($now ?? Carbon::now());
+        $moment = Carbon::createFromTimestampMs((int) $clientMs)->setTimezone($now->getTimezone());
+
+        return $moment->greaterThan($now) ? $now : $moment;
+    }
+
+    public static function isTooOld(CarbonInterface $moment, ?CarbonInterface $now = null): bool
+    {
+        return $moment->lessThan(Carbon::instance($now ?? Carbon::now())->subHours(self::MAX_AGE_HOURS));
     }
 }

@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\Job;
-use App\Models\ShiftBreak;
 use App\Models\User;
 use App\Models\WorkShift;
 use Carbon\CarbonInterface;
@@ -22,6 +21,8 @@ final class LifecycleBounds
      * Einsatzbeginn: Schichtbeginn, aber nicht vor dem Ende des vorigen
      * Einsatzes oder der letzten Pause. Eine offene Pause zählt mit ihrem
      * Beginn: sie endet mit dieser Aktion und darf nicht vor sich selbst enden.
+     * Gesperrt gelesen: in einer äußeren Transaktion (Modul „tour“) sähe MySQL
+     * sonst einen Stand von vor der Schichtsperre.
      */
     public static function jobStart(?WorkShift $shift): ?CarbonInterface
     {
@@ -30,8 +31,8 @@ final class LifecycleBounds
         }
 
         return self::laterOf(
-            self::laterOf($shift->started_at, $shift->jobs()->max('ended_at')),
-            $shift->breaks()->reorder()->max(DB::raw('coalesce(ended_at, started_at)')),
+            self::laterOf($shift->started_at, $shift->jobs()->lockForUpdate()->max('ended_at')),
+            $shift->breaks()->reorder()->lockForUpdate()->max(DB::raw('coalesce(ended_at, started_at)')),
         );
     }
 
@@ -49,22 +50,12 @@ final class LifecycleBounds
         while ($end = Job::where('user_id', $shift->user_id)
             ->where('started_at', '<', $start)
             ->where('ended_at', '>', $start)
+            ->lockForUpdate()
             ->max('ended_at')) {
             $start = Carbon::parse($end);
         }
 
         return $shift->ended_at !== null && $start->greaterThan($shift->ended_at) ? $shift->ended_at : $start;
-    }
-
-    /**
-     * Pausenende: grobe Grenze für ClientMoment, damit auch ein altes Ende
-     * seinen Zeitpunkt behält. Welche Pause gemeint ist, klärt der Dienst.
-     */
-    public static function breakEnd(User $driver): ?CarbonInterface
-    {
-        $first = ShiftBreak::whereRelation('workShift', 'user_id', $driver->id)->min('started_at');
-
-        return $first === null ? null : Carbon::parse($first);
     }
 
     /** Schichtende: wie der Einsatzbeginn. */

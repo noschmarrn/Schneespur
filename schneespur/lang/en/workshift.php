@@ -32,6 +32,7 @@ return [
     'started' => 'Shift has been started.',
     'ended' => 'Shift has been ended.',
 
+    'error_end_before_start' => 'This shift end is earlier than the start of the current shift. The current shift stays open.',
     'break_started' => 'Break started.',
     'break_ended' => 'Break ended.',
     'break_still_running' => 'still running',

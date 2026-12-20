@@ -53,6 +53,12 @@ class JobLifecycleException extends RuntimeException
         return new self(__('job.object_not_visible'), self::OBJECT_NOT_VISIBLE);
     }
 
+    /** Seit 1.4.0: ein altes Schichtende aus der Warteschlange beendet nicht die heutige Schicht. */
+    public static function shiftEndBeforeStart(): self
+    {
+        return new self(__('workshift.error_end_before_start'));
+    }
+
     /** Seit 1.4.0: Pause und Einsatz schließen sich aus. */
     public static function breakDuringJob(): self
     {

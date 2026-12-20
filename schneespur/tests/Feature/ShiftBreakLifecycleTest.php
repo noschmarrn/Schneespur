@@ -6,6 +6,8 @@ use App\Enums\LifecyclePoint;
 use App\Enums\UserRole;
 use App\Events\Shift\ShiftBreakEnded;
 use App\Events\Shift\ShiftBreakStarted;
+use App\Events\Shift\WorkShiftEnded;
+use App\Events\Shift\WorkShiftStarted;
 use App\Exceptions\JobLifecycleException;
 use App\Models\Customer;
 use App\Models\CustomerObject;
@@ -443,6 +445,156 @@ class ShiftBreakLifecycleTest extends TestCase
         $this->shift();
         $this->replay('driver.shift.start', '12:00')->assertStatus(422);
         $this->send('driver.shift.start')->assertRedirect()->assertSessionHas('error');
+    }
+
+    // --- Wiederholungen und alte Einträge ---
+
+    private function day(string $date, string $time): int
+    {
+        return Carbon::parse("$date $time")->getTimestampMs();
+    }
+
+    /** @return list<string> */
+    private function shifts(): array
+    {
+        return WorkShift::orderBy('id')->get()
+            ->map(fn (WorkShift $s) => $s->started_at->format('d H:i').'-'.$s->ended_at?->format('d H:i'))->all();
+    }
+
+    public function test_whole_offline_chain_replays_in_order_and_again_without_change(): void
+    {
+        $start = ['customer_object_id' => $this->object->id, 'type' => 'raumen'];
+        $chain = [
+            ['driver.shift.start', '08:00:00', []],
+            ['driver.job.start', '08:30:00', $start + ['client_ref' => 'a']],
+            ['driver.job.end', '09:30:00', ['client_ref' => 'a']],
+            ['driver.break.start', '09:30:00', []],
+            ['driver.break.end', '10:00:00', []],
+            ['driver.job.start', '10:00:00', $start + ['client_ref' => 'b']],
+            ['driver.job.end', '11:00:00', ['client_ref' => 'b']],
+            ['driver.shift.end', '11:10:00', []],
+        ];
+
+        foreach ([1, 2] as $round) {
+            Event::fake([WorkShiftStarted::class, WorkShiftEnded::class, ShiftBreakStarted::class, ShiftBreakEnded::class]);
+            foreach ($chain as [$route, $time, $data]) {
+                $this->replay($route, $time, $data)->assertSessionHas('success');
+            }
+
+            $this->assertSame(['26 08:00-26 11:10'], $this->shifts());
+            $this->assertBreaks(['09:30:00-10:00:00']);
+            $this->assertSame(['08:30-09:30', '10:00-11:00'], Job::orderBy('id')->get()
+                ->map(fn (Job $j) => $j->started_at->format('H:i').'-'.$j->ended_at->format('H:i'))->all());
+            foreach ([WorkShiftStarted::class, WorkShiftEnded::class, ShiftBreakStarted::class, ShiftBreakEnded::class] as $event) {
+                Event::assertDispatchedTimes($event, $round === 1 ? 1 : 0);
+            }
+        }
+    }
+
+    public function test_resent_shift_start_is_recognised(): void
+    {
+        $this->replay('driver.shift.start', '08:00')->assertSessionHas('success');
+        Event::fake([WorkShiftStarted::class]);
+
+        // Läuft noch: dieselbe Sekunde ist die Wiederholung, alles andere eine Ablehnung.
+        $this->send('driver.shift.start', ['client_occurred_at' => $this->at('08:00')->getTimestampMs() + 700])->assertSessionHas('success');
+        $this->replay('driver.shift.start', '08:05')->assertStatus(422);
+
+        // Schon beendet: keine Geisterschicht ab 15:00, auch nicht am nächsten Tag.
+        $this->replay('driver.shift.end', '15:00');
+        $this->replay('driver.shift.start', '08:00')->assertSessionHas('success');
+        Carbon::setTestNow('2026-11-28 09:00:00');
+        $this->replay('driver.shift.start', '08:00')->assertSessionHas('success');
+
+        $this->assertSame(['26 08:00-26 15:00'], $this->shifts());
+        Event::assertNotDispatched(WorkShiftStarted::class);
+    }
+
+    public function test_new_shift_may_start_in_the_second_the_last_one_ended(): void
+    {
+        $this->shift('08:00', '15:00');
+
+        $this->replay('driver.shift.start', '15:00')->assertSessionHas('success');
+
+        $this->assertSame(['26 08:00-26 15:00', '26 15:00-'], $this->shifts());
+
+        // Das Ende der ersten Schicht noch einmal: die neue läuft weiter.
+        $this->replay('driver.shift.end', '15:00')->assertSessionHas('success');
+        $this->assertSame(['26 08:00-26 15:00', '26 15:00-'], $this->shifts());
+    }
+
+    public function test_resent_shift_end_never_ends_todays_shift(): void
+    {
+        WorkShift::create(['user_id' => $this->driver->id, 'started_at' => '2026-11-25 08:00:00', 'ended_at' => '2026-11-25 15:00:00']);
+        Event::fake([WorkShiftEnded::class]);
+
+        $this->send('driver.shift.end', ['client_occurred_at' => $this->day('2026-11-25', '15:00')])->assertSessionHas('success');
+
+        $this->shift('08:00');
+        $this->send('driver.shift.end', ['client_occurred_at' => $this->day('2026-11-25', '15:00')])->assertSessionHas('success');
+        $this->send('driver.shift.end', ['client_occurred_at' => $this->day('2026-11-25', '18:00')])->assertStatus(422);
+
+        $this->assertSame(['25 08:00-25 15:00', '26 08:00-'], $this->shifts());
+        Event::assertNotDispatched(WorkShiftEnded::class);
+    }
+
+    public function test_shift_repeats_ignore_manual_shifts_and_other_drivers(): void
+    {
+        $this->service->createManualJob($this->driver, $this->object, 'raumen', $this->at('12:00'), $this->at('13:00'));
+        $other = User::create(['name' => 'B', 'email' => 'b@test.local', 'password' => Hash::make('x')]);
+        WorkShift::create(['user_id' => $other->id, 'started_at' => $this->at('12:00'), 'ended_at' => $this->at('13:00')]);
+
+        $this->replay('driver.shift.end', '12:30')->assertStatus(422);
+        $this->replay('driver.shift.start', '12:30')->assertSessionHas('success');
+
+        $this->assertNotNull($this->service->findActiveShift($this->driver));
+    }
+
+    public function test_break_older_than_a_day_stays_in_its_shift_while_another_runs(): void
+    {
+        $old = WorkShift::create(['user_id' => $this->driver->id, 'started_at' => '2026-11-24 08:00:00', 'ended_at' => '2026-11-24 15:00:00']);
+        $today = $this->shift();
+
+        $this->send('driver.break.start', ['client_occurred_at' => $this->day('2026-11-24', '12:00')])->assertSessionHas('success');
+        $this->assertBreaks(['12:00:00-15:00:00']);
+        $this->send('driver.break.end', ['client_occurred_at' => $this->day('2026-11-24', '12:30')])->assertSessionHas('success');
+
+        $this->assertBreaks(['12:00:00-12:30:00']);
+        $this->assertSame($old->id, ShiftBreak::firstOrFail()->work_shift_id);
+        $this->assertSame(0, $today->breaks()->count());
+    }
+
+    public function test_old_break_actions_outside_any_shift_never_reach_todays_shift(): void
+    {
+        $this->pause($this->shift(), '12:00');
+
+        $this->send('driver.break.start', ['client_occurred_at' => $this->day('2026-11-24', '12:00')])->assertStatus(422);
+        $this->send('driver.break.end', ['client_occurred_at' => $this->day('2026-11-24', '12:30')])->assertSessionHas('success');
+
+        $this->assertBreaks(['12:00:00-']);
+    }
+
+    /** Vor der ersten Pause des Fahrers: früher wurde der Zeitpunkt auf sie angehoben und kürzte sie auf null. */
+    public function test_break_end_before_the_first_break_leaves_it_alone(): void
+    {
+        $this->pause($this->shift('08:00', '14:00'), '12:00', '14:00');
+        $this->pause($this->shift('14:30'), '15:00');
+
+        $this->replay('driver.break.end', '10:00')->assertSessionHas('success');
+
+        $this->assertBreaks(['12:00:00-14:00:00', '15:00:00-']);
+    }
+
+    public function test_moved_break_is_recognised_after_the_following_job_started(): void
+    {
+        $this->job($this->shift(), '11:00', '12:00');
+        $this->replay('driver.break.start', '11:55');
+        $this->replay('driver.job.start', '12:40', ['customer_object_id' => $this->object->id, 'type' => 'raumen']);
+        $this->assertBreaks(['12:00:00-12:40:00']);
+
+        $this->replay('driver.break.start', '11:55')->assertSessionHas('success');
+
+        $this->assertBreaks(['12:00:00-12:40:00']);
     }
 
     // --- JSON ---

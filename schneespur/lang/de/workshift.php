@@ -32,6 +32,7 @@ return [
     'started' => 'Schicht wurde gestartet.',
     'ended' => 'Schicht wurde beendet.',
 
+    'error_end_before_start' => 'Dieses Schichtende liegt vor dem Beginn der laufenden Schicht. Die laufende Schicht bleibt offen.',
     'break_started' => 'Pause wurde gestartet.',
     'break_ended' => 'Pause wurde beendet.',
     'break_still_running' => 'läuft noch',

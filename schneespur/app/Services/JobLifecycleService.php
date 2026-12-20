@@ -22,8 +22,10 @@ use App\Models\Vehicle;
 use App\Models\WeatherSnapshot;
 use App\Models\WorkShift;
 use App\Services\Extension\LifecycleFieldRegistry;
+use App\Support\ClientMoment;
 use App\Support\LifecycleBounds;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -39,13 +41,25 @@ class JobLifecycleService
             ->apply('schneespur.job.vehicle_required', false, $driver, $context);
     }
 
-    public function startShift(User $user, array $extra = [], ?CarbonInterface $at = null): WorkShift
+    /**
+     * $pressedAt: der rohe Zeitpunkt aus der Warteschlange. Gehört er zu einer
+     * schon eingetragenen Schicht, ist der Start eine Wiederholung und liefert
+     * diese Schicht unverändert.
+     */
+    public function startShift(User $user, array $extra = [], ?CarbonInterface $at = null, ?CarbonInterface $pressedAt = null): WorkShift
     {
-        if ($this->findActiveShift($user)) {
-            throw JobLifecycleException::shiftAlreadyActive();
-        }
+        $shift = DB::transaction(function () use ($user, $extra, $at, $pressedAt) {
+            // Noch gibt es keine Schicht zum Sperren: zwei gleiche Starts warten am Fahrer aufeinander.
+            User::whereKey($user->id)->lockForUpdate()->first();
 
-        $shift = DB::transaction(function () use ($user, $extra, $at) {
+            if ($known = $this->shiftStartedBy($user, $pressedAt)) {
+                return $known;
+            }
+
+            if ($this->findActiveShift($user)) {
+                throw JobLifecycleException::shiftAlreadyActive();
+            }
+
             $shift = WorkShift::create([
                 'user_id' => $user->id,
                 'started_at' => $at ?? now(),
@@ -58,17 +72,38 @@ class JobLifecycleService
             return $shift;
         });
 
-        WorkShiftStarted::dispatch($shift, $user);
+        if ($shift->wasRecentlyCreated) {
+            WorkShiftStarted::dispatch($shift, $user);
+        }
 
         return $shift;
     }
 
-    public function endShift(User $user, array $extra = [], ?CarbonInterface $at = null): WorkShift
+    /**
+     * $pressedAt: der rohe Zeitpunkt aus der Warteschlange. Gehört er zu einer
+     * schon beendeten Schicht, ist das Ende eine Wiederholung; eine später
+     * begonnene Schicht läuft weiter.
+     */
+    public function endShift(User $user, array $extra = [], ?CarbonInterface $at = null, ?CarbonInterface $pressedAt = null): WorkShift
     {
-        [$shift, $break] = DB::transaction(function () use ($user, $extra, $at) {
-            $shift = $this->lockShift($user) ?? throw JobLifecycleException::noActiveShift();
+        [$shift, $break, $ended] = DB::transaction(function () use ($user, $extra, $at, $pressedAt) {
+            $shift = $this->lockShift($user);
 
-            if ($this->findActiveJob($user)) {
+            if ($pressedAt !== null && (! $shift || $this->toSecond($pressedAt)->lessThanOrEqualTo($shift->started_at))) {
+                if ($known = $this->endedShiftAt($user, $pressedAt)) {
+                    return [$known, null, false];
+                }
+
+                if ($shift && $this->toSecond($pressedAt)->lessThan($shift->started_at)) {
+                    throw JobLifecycleException::shiftEndBeforeStart();
+                }
+            }
+
+            if (! $shift) {
+                throw JobLifecycleException::noActiveShift();
+            }
+
+            if ($this->lockedActiveJob($user)) {
                 throw JobLifecycleException::activeJobMustEndFirst();
             }
 
@@ -77,8 +112,12 @@ class JobLifecycleService
 
             $this->persistLifecycleFields(LifecyclePoint::ShiftEnd, $shift, $extra, $user);
 
-            return [$shift, $this->closeOpenBreak($shift, $shift->ended_at)];
+            return [$shift, $this->closeOpenBreak($shift, $shift->ended_at), true];
         });
+
+        if (! $ended) {
+            return $shift;
+        }
 
         if ($break) {
             ShiftBreakEnded::dispatch($break, $user);
@@ -109,7 +148,7 @@ class JobLifecycleService
                     throw JobLifecycleException::noActiveShift();
                 }
 
-                if ($this->findActiveJob($user)) {
+                if ($this->lockedActiveJob($user)) {
                     throw JobLifecycleException::jobAlreadyActive();
                 }
 
@@ -161,11 +200,11 @@ class JobLifecycleService
         [$job, $ended] = DB::transaction(function () use ($notes, $internalNotes, $extra, $user, $at, $travelToMinutes, $travelFromMinutes, $jobId, $clientRef) {
             $this->lockShift($user);
 
-            $job = $this->findActiveJob($user);
+            $job = $this->lockedActiveJob($user);
 
             if ($jobId !== null || $clientRef !== null) {
                 $named = $jobId !== null
-                    ? Job::where('user_id', $user->id)->find($jobId)
+                    ? Job::where('user_id', $user->id)->lockForUpdate()->find($jobId)
                     : $this->findJobByRef($user, $clientRef);
 
                 if (! $named) {
@@ -340,7 +379,7 @@ class JobLifecycleService
 
     /**
      * Startet eine Pause. Ein Zeitpunkt aus der Warteschlange gilt für die
-     * Schicht, in die er fällt, auch wenn sie beendet ist. Folgte auf ihn schon
+     * Schicht, in die er fällt, auch wenn sie beendet ist, egal wie alt er ist. Folgte auf ihn schon
      * ein Einsatz, eine Pause oder das Schichtende, endet die Pause dort.
      * Ein Start in einer vorhandenen Pause liefert diese unverändert.
      */
@@ -361,7 +400,7 @@ class JobLifecycleService
                 return $existing;
             }
 
-            $runningJob = $shift->jobs()->whereNull('ended_at')->first();
+            $runningJob = $shift->jobs()->whereNull('ended_at')->lockForUpdate()->first();
 
             if ($runningJob && ($at === null || $runningJob->started_at->lessThan($start))) {
                 throw JobLifecycleException::breakDuringJob();
@@ -398,7 +437,7 @@ class JobLifecycleService
             }
 
             $moment = $this->toSecond($at);
-            $earlier = $shift->breaks()->reorder('started_at', 'desc')->where('started_at', '<=', $moment)->first();
+            $earlier = $shift->breaks()->reorder('started_at', 'desc')->where('started_at', '<=', $moment)->lockForUpdate()->first();
 
             // Der Moment gehört zu einer beendeten Pause, nicht zu einer späteren offenen.
             if ($earlier?->ended_at !== null && $moment->lessThanOrEqualTo($earlier->ended_at)) {
@@ -433,10 +472,7 @@ class JobLifecycleService
 
     public function findActiveJob(User $user): ?Job
     {
-        return Job::where('user_id', $user->id)
-            ->whereNull('ended_at')
-            ->whereHas('workShift', fn ($q) => $q->whereNull('ended_at'))
-            ->first();
+        return $this->activeJobs($user)->first();
     }
 
     public function findActiveShift(User $user): ?WorkShift
@@ -446,11 +482,56 @@ class JobLifecycleService
             ->first();
     }
 
+    private function activeJobs(User $user): Builder
+    {
+        return Job::where('user_id', $user->id)
+            ->whereNull('ended_at')
+            ->whereHas('workShift', fn ($q) => $q->whereNull('ended_at'));
+    }
+
     /**
-     * Sperrt die Schicht, damit gleichzeitige Aktionen des Fahrers nacheinander
-     * laufen. Muß die erste Abfrage der Transaktion sein: sonst liest MySQL
-     * danach noch den Stand von vor dem Warten.
-     * Mit $at: die echte Schicht, in die der Zeitpunkt fällt, sonst die laufende.
+     * Nach der Schichtsperre auch Einsätze und Pausen gesperrt lesen: in einer
+     * äußeren Transaktion (Modul „tour“) liefert MySQL sonst den alten Stand.
+     */
+    private function lockedActiveJob(User $user): ?Job
+    {
+        return $this->activeJobs($user)->lockForUpdate()->first();
+    }
+
+    /** Schicht, die ein Start zu diesem Zeitpunkt schon angelegt hat, oder eine beendete, in der er liegt. */
+    private function shiftStartedBy(User $user, ?CarbonInterface $pressedAt): ?WorkShift
+    {
+        if ($pressedAt === null) {
+            return null;
+        }
+
+        $moment = $this->toSecond($pressedAt);
+
+        return WorkShift::where('user_id', $user->id)
+            ->where('is_manual', false)
+            ->where(fn ($q) => $q->where('started_at', $moment)
+                ->orWhere(fn ($q) => $q->where('started_at', '<', $moment)->where('ended_at', '>', $moment)))
+            ->first();
+    }
+
+    /** Beendete echte Schicht, in die der Zeitpunkt fällt (Ende eingeschlossen). */
+    private function endedShiftAt(User $user, CarbonInterface $moment): ?WorkShift
+    {
+        $moment = $this->toSecond($moment);
+
+        return WorkShift::where('user_id', $user->id)
+            ->where('is_manual', false)
+            ->where('started_at', '<=', $moment)
+            ->where('ended_at', '>=', $moment)
+            ->orderByDesc('started_at')
+            ->lockForUpdate()
+            ->first();
+    }
+
+    /**
+     * Sperrt die Schicht, damit gleichzeitige Aktionen des Fahrers nacheinander laufen.
+     * Mit $at: die echte Schicht, in die der Zeitpunkt fällt, egal wie alt er
+     * ist. Fällt er in keine, gilt die laufende, aber nicht für alte Einträge.
      */
     private function lockShift(User $user, ?CarbonInterface $at = null): ?WorkShift
     {
@@ -462,12 +543,16 @@ class JobLifecycleService
             ->lockForUpdate()
             ->first();
 
-        return $shift ?? WorkShift::where('user_id', $user->id)->whereNull('ended_at')->lockForUpdate()->first();
+        if ($shift || ($at !== null && ClientMoment::isTooOld($at))) {
+            return $shift;
+        }
+
+        return WorkShift::where('user_id', $user->id)->whereNull('ended_at')->lockForUpdate()->first();
     }
 
     private function findJobByRef(User $user, ?string $clientRef): ?Job
     {
-        return $clientRef === null ? null : Job::where('user_id', $user->id)->where('client_ref', $clientRef)->first();
+        return $clientRef === null ? null : Job::where('user_id', $user->id)->where('client_ref', $clientRef)->lockForUpdate()->first();
     }
 
     /** Die Datenbank kennt nur ganze Sekunden; Vergleiche mit gespeicherten Zeiten müssen das auch. */
@@ -488,6 +573,7 @@ class JobLifecycleService
         return $shift->breaks()
             ->where('started_at', '<=', $moment)
             ->where(fn ($q) => $q->whereNull('ended_at')->orWhere('ended_at', '>', $moment)->orWhere('started_at', $moment))
+            ->lockForUpdate()
             ->first();
     }
 
@@ -497,15 +583,16 @@ class JobLifecycleService
         $job = Job::where('user_id', $shift->user_id)
             ->where('started_at', '>=', $start)
             ->where(fn ($q) => $q->whereNull('ended_at')->orWhere('ended_at', '>', $start))
+            ->lockForUpdate()
             ->min('started_at');
-        $break = $shift->breaks()->reorder()->where('started_at', '>', $start)->min('started_at');
+        $break = $shift->breaks()->reorder()->where('started_at', '>', $start)->lockForUpdate()->min('started_at');
 
         return collect([$job, $break, $shift->ended_at])->filter()->map(fn ($time) => Carbon::parse($time))->min();
     }
 
     private function closeOpenBreak(WorkShift $shift, CarbonInterface $at): ?ShiftBreak
     {
-        $break = $shift->breaks()->whereNull('ended_at')->first();
+        $break = $shift->breaks()->whereNull('ended_at')->lockForUpdate()->first();
         $break?->update(['ended_at' => $break->started_at->max($at)]);
 
         return $break;

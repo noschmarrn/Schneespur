@@ -30,7 +30,7 @@ class DriverShiftController extends Controller
             : null;
 
         try {
-            app(JobLifecycleService::class)->startShift($request->user(), $extra, $at);
+            app(JobLifecycleService::class)->startShift($request->user(), $extra, $at, ClientMoment::raw($validated['client_occurred_at'] ?? null));
         } catch (JobLifecycleException $e) {
             return $this->rejected($request, $e);
         }
@@ -52,7 +52,7 @@ class DriverShiftController extends Controller
             : null;
 
         try {
-            $service->endShift($request->user(), $extra, $at);
+            $service->endShift($request->user(), $extra, $at, ClientMoment::raw($validated['client_occurred_at'] ?? null));
         } catch (JobLifecycleException $e) {
             return $this->rejected($request, $e);
         }
