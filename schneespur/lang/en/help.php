@@ -79,6 +79,8 @@ return [
     'customers_delete_text'  => 'Customers can only be deleted if no associated jobs exist. Otherwise, archive the customer to preserve existing job reports. Deleted customers are permanently removed.',
     'customers_geo_title'    => 'Geocoding',
     'customers_geo_text'     => ':app_name automatically determines GPS coordinates from the entered address (geocoding). These coordinates are used for map display and matching with the driver\'s GPS track. If automatic resolution fails, you can enter coordinates manually.',
+    'customers_portal_title' => 'Customer Portal',
+    'customers_portal_text'  => 'Under “Portal” in the customer record you set up access to the customer portal. Customers see their jobs and proofs of service there, with your logo or company name at the top and your name, phone number and e-mail address from Settings → Company & Location at the bottom. If customers forget their password, they can request a link on the sign-in page themselves. This needs a working e-mail setup. If several customers share an e-mail address, only the one created first with active access can sign in.',
 
     // Drivers
     'drivers_create_title'      => 'Create Driver',

@@ -1,4 +1,4 @@
-<x-guest-layout>
+<x-portal-guest>
     <div class="mb-4 text-center">
         <h2 class="text-lg font-semibold text-gray-800">{{ __('portal.reset_title') }}</h2>
     </div>
@@ -37,4 +37,4 @@
     <p class="mt-4 text-center text-sm">
         <a class="text-gray-600 underline hover:text-gray-900" href="{{ route('portal.password.request') }}">{{ __('portal.reset_new_link') }}</a>
     </p>
-</x-guest-layout>
+</x-portal-guest>

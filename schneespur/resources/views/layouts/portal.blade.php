@@ -6,7 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="robots" content="@yield('robots', 'noindex, nofollow')">
 
-        <title>{{ __('portal.title') }} &mdash; {{ brand() }}</title>
+        <title>{{ __('portal.title') }} &mdash; {{ \App\Models\Setting::get('company_name') ?: brand() }}</title>
 
         <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -24,9 +24,9 @@
             <header class="bg-white border-b border-gray-200" x-data="{ open: false }">
                 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div class="flex items-center justify-between h-16">
-                        <div class="flex items-center space-x-6">
-                            <a href="{{ route('portal.home') }}" class="text-xl font-bold text-gray-800 tracking-wide">
-                                {{ brand() }}
+                        <div class="flex min-w-0 items-center space-x-6">
+                            <a href="{{ route('portal.home') }}" class="min-w-0 max-w-64 text-xl font-bold text-gray-800 tracking-wide">
+                                <x-portal-company class="max-h-12">{{ brand() }}</x-portal-company>
                             </a>
                             @php
                                 $portalNav = app(\App\Services\Extension\PortalNavigationRegistry::class);
@@ -99,6 +99,7 @@
             <footer class="border-t border-gray-200 bg-white">
                 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
                     @extensionSlot('portal.footer.before')
+                    <x-portal-contact class="mb-2" />
                     <p class="text-xs text-gray-400 text-center">
                         {{ brand() }} &middot; {{ __('portal.footer_portal') }}
                     </p>

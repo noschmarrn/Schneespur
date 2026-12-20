@@ -79,6 +79,8 @@ return [
     'customers_delete_text'  => 'Kunden können nur gelöscht werden, wenn keine verknüpften Einsätze vorhanden sind. Andernfalls archivieren Sie den Kunden, damit bestehende Einsatznachweise erhalten bleiben. Gelöschte Kunden sind unwiderruflich entfernt.',
     'customers_geo_title'    => 'Geo-Auflösung',
     'customers_geo_text'     => ':app_name ermittelt automatisch die GPS-Koordinaten anhand der eingegebenen Adresse (Geokodierung). Diese Koordinaten werden für die Kartenanzeige und den Abgleich mit dem GPS-Track des Fahrers verwendet. Falls die automatische Auflösung fehlschlägt, können Sie die Koordinaten manuell eingeben.',
+    'customers_portal_title' => 'Kundenportal',
+    'customers_portal_text'  => 'Unter „Portal“ im Kunden richten Sie einen Zugang zum Kundenportal ein. Der Kunde sieht dort seine Einsätze und Nachweise, oben Ihr Logo oder Ihren Firmennamen und unten Ihren Namen, Ihre Telefonnummer und Ihre E-Mail-Adresse aus Einstellungen → Betrieb & Standort. Hat er sein Passwort vergessen, fordert er auf der Anmeldeseite selbst einen Link an. Dafür muss der E-Mail-Versand eingerichtet sein. Haben mehrere Kunden dieselbe E-Mail-Adresse, kann sich nur der zuerst angelegte mit aktivem Zugang anmelden.',
 
     // Drivers
     'drivers_create_title'      => 'Fahrer anlegen',

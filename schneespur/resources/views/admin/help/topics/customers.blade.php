@@ -16,5 +16,8 @@
 
         <h3 class="text-lg font-semibold text-gray-800">{{ __('help.customers_geo_title') }}</h3>
         <p>{{ __('help.customers_geo_text', ['app_name' => brand()]) }}</p>
+
+        <h3 class="text-lg font-semibold text-gray-800">{{ __('help.customers_portal_title') }}</h3>
+        <p>{{ __('help.customers_portal_text') }}</p>
     </div>
 </div>
