@@ -176,10 +176,9 @@ class OfflineTimestampTest extends TestCase
     /** Abschlußreview: eine neue Schicht darf nicht vor dem Ende der vorigen liegen. */
     public function test_shift_start_not_before_previous_shift_end(): void
     {
-        // Innerhalb der vorigen Schicht gilt der Start seit 1.4.0 als Wiederholung (ShiftBreakLifecycleTest).
         WorkShift::create(['user_id' => $this->driver->id, 'started_at' => '2026-11-26 06:00:00', 'ended_at' => '2026-11-26 07:50:00']);
 
-        $this->send('driver.shift.start', ['client_occurred_at' => $this->ms('05:30:00')])->assertSessionHas('success');
+        $this->send('driver.shift.start', ['client_occurred_at' => $this->ms('07:30:00')])->assertSessionHas('success');
 
         $this->assertSame('2026-11-26 07:50:00', WorkShift::latest('id')->firstOrFail()->started_at->format('Y-m-d H:i:s'));
     }

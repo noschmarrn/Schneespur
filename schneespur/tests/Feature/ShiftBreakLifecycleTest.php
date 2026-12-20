@@ -510,6 +510,27 @@ class ShiftBreakLifecycleTest extends TestCase
         Event::assertNotDispatched(WorkShiftStarted::class);
     }
 
+    /** Geräteuhr geht nach: die vorige Schicht endete online, die neue beginnt offline „davor“. */
+    public function test_real_start_with_a_slow_clock_opens_a_shift_and_its_repeat_does_not(): void
+    {
+        $this->shift('08:00', '15:00');
+
+        $this->replay('driver.shift.start', '14:58')->assertSessionHas('success');
+        $this->assertSame(['26 08:00-26 15:00', '26 15:00-'], $this->shifts());
+        $this->replay('driver.job.start', '14:59', ['customer_object_id' => $this->object->id, 'type' => 'raumen'])->assertSessionHas('success');
+        $this->assertSame('15:00', Job::firstOrFail()->started_at->format('H:i'));
+        $this->replay('driver.job.end', '15:20');
+
+        // Wiederholung des verschobenen Starts: während der Schicht und danach.
+        Event::fake([WorkShiftStarted::class]);
+        $this->replay('driver.shift.start', '14:58')->assertSessionHas('success');
+        $this->replay('driver.shift.end', '15:30');
+        $this->replay('driver.shift.start', '14:58')->assertSessionHas('success');
+
+        $this->assertSame(['26 08:00-26 15:00', '26 15:00-26 15:30'], $this->shifts());
+        Event::assertNotDispatched(WorkShiftStarted::class);
+    }
+
     public function test_new_shift_may_start_in_the_second_the_last_one_ended(): void
     {
         $this->shift('08:00', '15:00');

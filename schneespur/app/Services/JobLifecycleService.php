@@ -42,9 +42,8 @@ class JobLifecycleService
     }
 
     /**
-     * $pressedAt: der rohe Zeitpunkt aus der Warteschlange. Gehört er zu einer
-     * schon eingetragenen Schicht, ist der Start eine Wiederholung und liefert
-     * diese Schicht unverändert.
+     * $pressedAt: der rohe Zeitpunkt aus der Warteschlange. Hat er schon eine
+     * Schicht angelegt, ist der Start eine Wiederholung und liefert sie unverändert.
      */
     public function startShift(User $user, array $extra = [], ?CarbonInterface $at = null, ?CarbonInterface $pressedAt = null): WorkShift
     {
@@ -498,7 +497,12 @@ class JobLifecycleService
         return $this->activeJobs($user)->lockForUpdate()->first();
     }
 
-    /** Schicht, die ein Start zu diesem Zeitpunkt schon angelegt hat, oder eine beendete, in der er liegt. */
+    /**
+     * Schicht, die ein Start zu diesem Zeitpunkt schon angelegt hat: sie beginnt
+     * in derselben Sekunde, oder genau am Ende der Schicht, in der er liegt
+     * (dorthin verschiebt ihn LifecycleBounds::shiftStart). Ohne diese Folgeschicht
+     * ist es ein echter Start bei nachgehender Geräteuhr.
+     */
     private function shiftStartedBy(User $user, ?CarbonInterface $pressedAt): ?WorkShift
     {
         if ($pressedAt === null) {
@@ -506,12 +510,14 @@ class JobLifecycleService
         }
 
         $moment = $this->toSecond($pressedAt);
+        $shifts = fn () => WorkShift::where('user_id', $user->id)->where('is_manual', false);
 
-        return WorkShift::where('user_id', $user->id)
-            ->where('is_manual', false)
-            ->where(fn ($q) => $q->where('started_at', $moment)
-                ->orWhere(fn ($q) => $q->where('started_at', '<', $moment)->where('ended_at', '>', $moment)))
-            ->first();
+        return $shifts()->where('started_at', $moment)->first()
+            ?? $shifts()->whereIn('started_at', $shifts()
+                ->where('started_at', '<', $moment)
+                ->where('ended_at', '>', $moment)
+                ->select('ended_at'))
+                ->first();
     }
 
     /** Beendete echte Schicht, in die der Zeitpunkt fällt (Ende eingeschlossen). */
