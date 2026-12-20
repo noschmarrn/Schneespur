@@ -79,6 +79,8 @@ return [
     'customers_delete_text'  => 'Kunden können nur gelöscht werden, wenn keine verknüpften Einsätze vorhanden sind. Andernfalls archivieren Sie den Kunden, damit bestehende Einsatznachweise erhalten bleiben. Gelöschte Kunden sind unwiderruflich entfernt.',
     'customers_geo_title'    => 'Geo-Auflösung',
     'customers_geo_text'     => ':app_name ermittelt automatisch die GPS-Koordinaten anhand der eingegebenen Adresse (Geokodierung). Diese Koordinaten werden für die Kartenanzeige und den Abgleich mit dem GPS-Track des Fahrers verwendet. Falls die automatische Auflösung fehlschlägt, können Sie die Koordinaten manuell eingeben.',
+    'customers_portal_title' => 'Kundenportal',
+    'customers_portal_text'  => 'Unter „Portal-Zugang“ im Kunden richten Sie einen Zugang zum Kundenportal ein. Der Kunde sieht dort seine Einsätze und Nachweise, oben Ihr Logo oder Ihren Firmennamen und unten Ihren Namen, Ihre Telefonnummer und Ihre E-Mail-Adresse aus Einstellungen → Betrieb & Standort. Hat er sein Passwort vergessen, fordert er auf der Anmeldeseite selbst einen Link an. Dafür muss der E-Mail-Versand eingerichtet sein. Haben mehrere Kunden dieselbe E-Mail-Adresse, kann sich nur der zuerst angelegte mit aktivem Zugang anmelden.',
 
     // Drivers
     'drivers_create_title'      => 'Fahrer anlegen',
@@ -124,13 +126,15 @@ return [
     'jobs_manual_title'   => 'Manuelle Einsätze',
     'jobs_manual_text'    => 'Im Admin-Bereich können Einsätze auch manuell nacherfasst werden — z. B. wenn das GPS-Tracking ausgefallen ist oder ein Einsatz nachträglich dokumentiert werden muss. Manuelle Einsätze werden im Nachweis entsprechend gekennzeichnet.',
     'jobs_photos_title'   => 'Fotos',
-    'jobs_photos_text'    => 'Während oder nach einem Einsatz können Fotos über die Fahrer-App hochgeladen werden. Fotos dienen als zusätzlicher Beleg im Einsatznachweis — z. B. Zustand des Gehwegs vor/nach dem Räumen.',
+    'jobs_photos_text'    => 'Während eines Einsatzes kann der Fahrer bis zu 5 Fotos aufnehmen, zum Beispiel vom Gehweg vor und nach dem Räumen. Sie sind ein zusätzlicher Beleg im Einsatznachweis. Das geht auch ohne Netz: Die Fotos bleiben auf dem Gerät, sind mit „wartet“ gekennzeichnet und werden gesendet, sobald wieder Empfang da ist, auch wenn der Einsatz schon beendet ist. Das ist bis 24 Stunden nach dem Einsatzende möglich. Lehnt der Server ein Foto ab, sieht der Fahrer den Grund. Die Nachweis-Mail geht beim Einsatzende hinaus: Fotos, die erst später ankommen, fehlen in ihrem Anhang. Im Kundenportal und in später heruntergeladenen Nachweisen sind sie enthalten.',
     'jobs_weather_title'  => 'Wetterdaten',
     'jobs_weather_text'   => ':app_name ruft beim Einsatzstart automatisch die Wetterdaten (Temperatur, Niederschlag, Schneehöhe) von Open-Meteo ab. Diese Daten werden im Einsatznachweis gespeichert und belegen die Wetterlage zum Einsatzzeitpunkt.',
     'jobs_gps_title'      => 'GPS-Track',
-    'jobs_gps_text'       => 'Der GPS-Track wird über die OwnTracks-App aufgezeichnet und in der Kartenansicht dargestellt. Er zeigt die gefahrene Route und dient als Nachweis, dass der Fahrer vor Ort war. Die Genauigkeit hängt von den GPS-Einstellungen des Smartphones ab.',
+    'jobs_gps_text'       => 'Der GPS-Track wird über die OwnTracks-App aufgezeichnet und in der Kartenansicht dargestellt. Er zeigt die gefahrene Route und dient als Nachweis, dass der Fahrer vor Ort war. Die Genauigkeit hängt von den GPS-Einstellungen des Smartphones ab. Auch nach einer Fahrt ganz ohne Netz kommen die Punkte zum richtigen Einsatz, wenn Punkte und Einsatz innerhalb von 24 Stunden übertragen werden. Bei nachgetragenen Einsätzen gibt es keinen GPS-Track.',
 
     // Overview / Reports
+    'overview_duty_title'    => 'Gerade im Dienst',
+    'overview_duty_text'     => 'Das Dashboard zeigt ganz oben alle offenen Schichten: den Fahrer, seit wann er im Dienst ist und ob er im Einsatz ist, Pause macht oder gerade keinen Einsatz hat. Ein Klick öffnet die Schicht. Ist eine Schicht seit über 16 Stunden offen, steht dort ein Hinweis, weil sie vermutlich nicht beendet wurde. Die Seite aktualisiert sich alle 60 Sekunden. Arbeitet ein Fahrer ohne Netz, erscheint sein Stand erst, wenn das Gerät wieder verbunden ist.',
     'overview_daily_title'   => 'Tagesübersicht',
     'overview_daily_text'    => 'Die Tagesübersicht zeigt alle Einsätze eines Tages auf einer Karte und in einer Tabelle. Filtern Sie nach Fahrer oder Kunde, um bestimmte Einsätze hervorzuheben.',
     'overview_monthly_title' => 'Monatsauswertung',
@@ -152,13 +156,13 @@ return [
 
     // DSGVO
     'dsgvo_briefing_title'      => 'Datenschutzbelehrung',
-    'dsgvo_briefing_text'       => ':app_name verarbeitet personenbezogene Daten (Fahrer-GPS-Positionen, Kundenadressen, Fotos). Als Betreiber sind Sie verantwortlich für die DSGVO-konforme Verarbeitung. Informieren Sie Ihre Fahrer über die GPS-Aufzeichnung und holen Sie deren Einwilligung ein.',
+    'dsgvo_briefing_text'       => ':app_name verarbeitet personenbezogene Daten (Fahrer-GPS-Positionen, Kundenadressen, Fotos). Als Betreiber sind Sie verantwortlich für die DSGVO-konforme Verarbeitung. Informieren Sie Ihre Fahrer über die GPS-Aufzeichnung und holen Sie deren Einwilligung ein. Der mitgelieferte Text nennt seit Version 1.4.0 auch Schicht- und Pausenzeiten und die Zwischenspeicherung verspäteter Standorte bis zu 24 Stunden. Verwenden Sie einen eigenen Text, ergänzen Sie ihn bei Bedarf selbst.',
     'dsgvo_confirmations_title' => 'Bestätigungen',
     'dsgvo_confirmations_text'  => ':app_name bietet die Möglichkeit, DSGVO-Bestätigungen der Fahrer digital zu erfassen. Fahrer bestätigen die Datenschutzbelehrung bei der ersten Anmeldung. Der Bestätigungsstatus ist in der Fahrer-Übersicht einsehbar.',
     'dsgvo_anonymize_title'     => 'Anonymisierung',
     'dsgvo_anonymize_text'      => 'Die Anonymisierungsfunktion ersetzt personenbezogene Daten durch Platzhalter, ohne die verknüpften Einsatzdaten zu löschen. Nutzen Sie diese Funktion, wenn ein Fahrer die Löschung seiner Daten verlangt, aber die Einsatznachweise aus rechtlichen Gründen aufbewahrt werden müssen.',
     'dsgvo_export_title' => 'Datenexport eines Fahrers',
-    'dsgvo_export_text' => 'Verlangt ein Fahrer Auskunft über seine Daten, laden Sie auf seiner Bearbeitungsseite ein ZIP herunter. Es enthält seine Stammdaten, Einsätze, Schichten, Pausen und deren Änderungen, Standorte, Bestätigungen und Fotos. Der Export für alle Fahrer enthält keine Fotos.',
+    'dsgvo_export_text' => 'Verlangt ein Fahrer Auskunft über seine Daten, laden Sie auf seiner Bearbeitungsseite ein ZIP herunter. Es enthält seine Stammdaten, Einsätze, Schichten, Pausen und deren Änderungen, Standorte (auch zwischengespeicherte), Bestätigungen und Fotos. Der Export für alle Fahrer enthält keine Fotos.',
     'dsgvo_retention_title'     => 'Aufbewahrungsfristen',
     'dsgvo_retention_text'      => 'Unter Einstellungen legen Sie die Aufbewahrungsfrist fest. Sie gilt für Einsatzdaten und für beendete Schichten ohne Einsatz samt Pausen und Änderungsprotokoll. Nach Ablauf weist das Dashboard darauf hin, oder die Daten werden automatisch gelöscht, wenn Sie das eingeschaltet haben. Für Einsatznachweise empfehlen wir mindestens 3 Jahre. Prüfen Sie vor dem Verkürzen Ihre eigenen Pflichten für Arbeitszeitnachweise und Steuer und exportieren Sie die Schichten bei Bedarf vorher.',
     'dsgvo_deletion_title'      => 'Datenlöschung',

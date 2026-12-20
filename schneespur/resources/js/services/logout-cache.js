@@ -70,8 +70,17 @@ export async function storeDriverPages(cachesApi, fetchApi = globalThis.fetch, d
     }
 }
 
+// Wartendes bleibt an den Fahrer gebunden auf dem Gerät liegen und geht erst
+// hinaus, wenn er sich hier wieder anmeldet. Das muß er vor dem Abmelden wissen.
+async function mayLogOut(text, queue) {
+    const count = await Promise.race([
+        Promise.all([queue.getCount(), queue.failedCount()]).then(([open, failed]) => open + failed).catch(() => 0),
+        new Promise((resolve) => setTimeout(resolve, 3000, 0)),
+    ]);
+    return count === 0 || window.confirm(text.replace(':count', count));
+}
+
 export function installLogoutCacheClear(doc = document, cachesApi = globalThis.caches) {
-    if (!cachesApi) return;
 
     doc.addEventListener('submit', async (event) => {
         const form = event.target;
@@ -83,6 +92,13 @@ export function installLogoutCacheClear(doc = document, cachesApi = globalThis.c
         event.preventDefault();
         if (form.dataset.logoutPending) return;
         form.dataset.logoutPending = '1';
+
+        const text = form.dataset.pendingConfirm;
+        const queue = globalThis.window?.foregroundSync?.queue;
+        if (text && queue && !(await mayLogOut(text, queue))) {
+            delete form.dataset.logoutPending;
+            return;
+        }
 
         await clearDriverCache(cachesApi);
         // Natives submit() löst kein neues submit-Ereignis aus.

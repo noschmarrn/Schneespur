@@ -109,6 +109,11 @@ return [
     'portal_credentials_change_hint'      => 'Bitte ändern Sie Ihr Passwort nach der ersten Anmeldung.',
     'portal_credentials_login_button'     => 'Zum Kundenportal',
     'type_portal_credentials'             => 'Portal-Zugangsdaten',
+    'portal_reset_subject'                => 'Neues Passwort für das Kundenportal',
+    'portal_reset_body'                   => 'für Ihren Portalzugang wurde ein neues Passwort angefordert. Über diesen Link legen Sie es fest:',
+    'portal_reset_button'                 => 'Neues Passwort festlegen',
+    'portal_reset_hint'                   => 'Der Link gilt :minutes Minuten und nur einmal. Wenn Sie kein neues Passwort angefordert haben, müssen Sie nichts tun. Ihr bisheriges Passwort gilt dann weiter.',
+    'type_portal_password_reset'          => 'Link für neues Portal-Passwort',
 
     // Mail layout (header/footer)
     'mail_footer_phone_label' => 'Tel:',

@@ -109,6 +109,11 @@ return [
     'portal_credentials_change_hint'      => 'Please change your password after first login.',
     'portal_credentials_login_button'     => 'Open Customer Portal',
     'type_portal_credentials'             => 'Portal credentials',
+    'portal_reset_subject'                => 'New password for the customer portal',
+    'portal_reset_body'                   => 'a new password has been requested for your portal account. Use this link to set it:',
+    'portal_reset_button'                 => 'Set new password',
+    'portal_reset_hint'                   => 'The link is valid for :minutes minutes and can be used once. If you did not request a new password, you do not need to do anything. Your current password stays valid.',
+    'type_portal_password_reset'          => 'Portal password reset link',
 
     // Mail layout (header/footer)
     'mail_footer_phone_label' => 'Tel:',

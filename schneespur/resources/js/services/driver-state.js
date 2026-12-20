@@ -60,6 +60,17 @@ function apply(view, action, entry, server, clockOffset) {
     }
 }
 
+/**
+ * Fotos der Warteschlange, die zu diesem Einsatz gehören und noch nicht in
+ * der Serverantwort stehen. Ein offline gestarteter Einsatz hat nur die Kennung.
+ */
+export function queuedPhotos(entries, job) {
+    if (!job) return [];
+    const onServer = new Set((job.photos ?? []).map((photo) => photo.client_ref));
+    return entries.filter(({ data }) => data?.photo_ref && !onServer.has(data.photo_ref)
+        && (data.job_id ? data.job_id === job.id : data.client_ref === job.client_ref));
+}
+
 /** Führt die Aktion nur in den Zustand, der schon angezeigt wird? */
 export function isRepeat(current, path) {
     const { state } = current;

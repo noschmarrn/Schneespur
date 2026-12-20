@@ -55,7 +55,7 @@ return [
     'customer_report_select_customer'    => 'Kunde auswählen',
     'customer_report_no_customer_selected' => 'Bitte wählen Sie einen Kunden aus.',
     'customer_report_total_jobs'         => 'Gesamt-Einsätze',
-    'customer_report_total_hours'        => 'Gesamt-Stunden',
+    'customer_report_total_hours'        => 'Gesamt-Einsatzzeit',
     'customer_report_driver_count'       => 'Eingesetzte Fahrer',
     'customer_report_type_breakdown'     => 'Aufschlüsselung nach Einsatzart',
     'customer_report_avg_duration'       => 'Durchschnittliche Einsatzdauer',

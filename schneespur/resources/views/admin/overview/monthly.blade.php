@@ -52,8 +52,7 @@
                 <div>
                     <dt class="text-sm font-medium text-gray-500">{{ __('overview.total_duration') }}</dt>
                     <dd class="mt-1 text-2xl font-semibold text-gray-900">
-                        @php $h = intdiv($totalMinutes, 60); $m = $totalMinutes % 60; @endphp
-                        {{ $h > 0 ? $h . 'h ' . $m . 'min' : $m . 'min' }}
+                        {{ format_duration($totalMinutes * 60) }}
                     </dd>
                 </div>
                 <div>

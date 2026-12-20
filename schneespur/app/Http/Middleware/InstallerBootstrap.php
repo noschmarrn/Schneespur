@@ -72,7 +72,7 @@ class InstallerBootstrap
 
         if (! $currentUrl || $currentUrl === 'http://localhost') {
             $scheme = $isSecure ? 'https' : 'http';
-            $detected = $scheme . '://' . $request->getHost();
+            $detected = $scheme . '://' . $request->getHttpHost();
             config(['app.url' => $detected]);
             url()->forceRootUrl($detected);
 

@@ -29,6 +29,9 @@
                                             @case('portal_credentials')
                                                 {{ __('portal.notifications_type_portal_credentials') }}
                                                 @break
+                                            @case('portal_password_reset')
+                                                {{ __('portal.notifications_type_password_reset') }}
+                                                @break
                                             @default
                                                 {{ $log->type }}
                                         @endswitch

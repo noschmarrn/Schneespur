@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\GpsPoint;
 use App\Models\Job;
 use App\Models\JobPhoto;
+use App\Models\PendingGpsPoint;
 use App\Models\ShiftBreak;
 use App\Models\ShiftBreakChange;
 use App\Models\User;
@@ -185,6 +186,18 @@ class DriverDataExportTest extends TestCase
 
         $this->assertSame(GpsPoint::pluck('id')->map(strval(...))->all(), array_column($rows, 0));
         $this->assertCount(2001, $rows);
+    }
+
+    public function test_buffered_late_points_are_exported_until_they_expire(): void
+    {
+        foreach ([[$this->max, now()->subHour()], [$this->max, now()->subHours(25)], [$this->eva, now()->subHour()]] as [$driver, $at]) {
+            PendingGpsPoint::create(['user_id' => $driver->id, 'lat' => 48.1, 'lon' => 11.5, 'timestamp' => $at->timestamp]);
+        }
+
+        $this->assertSame(
+            [['lat', 'lon', 'timestamp'], ['48.1000000', '11.5000000', '2026-12-23T11:00:00+00:00']],
+            $this->rows($this->single()['pending_locations.csv']),
+        );
     }
 
     public function test_breaks_and_their_changes_are_exported(): void

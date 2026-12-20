@@ -138,7 +138,7 @@ class ShiftExportTest extends TestCase
         $csv = $this->csv();
 
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
-        $this->assertStringContainsString('Datum;Fahrer;Beginn;Ende;Pausenzeiten;Pausenminuten;"davon abgezogen";Arbeitszeit;"Arbeitszeit dezimal";Hinweis', $csv);
+        $this->assertStringContainsString('Datum;Fahrer;Beginn;Ende;Pausenzeiten;Pausenminuten;"davon abgezogen";"Arbeitszeit (h:mm)";"Arbeitszeit dezimal";Hinweis', $csv);
         $this->assertSame([[
             'Datum' => '21.12.2026',
             'Fahrer' => 'Max Muster',
@@ -147,7 +147,7 @@ class ShiftExportTest extends TestCase
             'Pausenzeiten' => '12:00-12:30, 14:00-14:15 (bezahlt)',
             'Pausenminuten' => '45',
             'davon abgezogen' => '30',
-            'Arbeitszeit' => '08:45',
+            'Arbeitszeit (h:mm)' => '08:45',
             'Arbeitszeit dezimal' => '8,75',
             'Hinweis' => '',
         ]], $this->rows($csv));
@@ -158,7 +158,7 @@ class ShiftExportTest extends TestCase
         // 8:29:40 -> 08:30 und 8,50, nicht 8,49
         $this->shift('2026-12-21 06:00:00', '2026-12-21 14:29:40');
         $row = $this->rows($this->csv())[0];
-        $this->assertSame(['08:30', '8,50'], [$row['Arbeitszeit'], $row['Arbeitszeit dezimal']]);
+        $this->assertSame(['08:30', '8,50'], [$row['Arbeitszeit (h:mm)'], $row['Arbeitszeit dezimal']]);
 
         $this->settings(['number_format' => 'comma_dot', 'csv_delimiter' => ',', 'date_format' => 'mdy_slash', 'time_format' => '12h']);
         app()->setLocale('en');
@@ -166,7 +166,7 @@ class ShiftExportTest extends TestCase
         $this->assertSame([
             'Date' => '12/21/2026', 'Driver' => 'Max Muster', 'Start' => '7:00 AM', 'End' => '3:29 PM',
             'Break times' => '', 'Break minutes' => '0', 'of which deducted' => '0',
-            'Hours worked' => '08:30', 'Hours worked (decimal)' => '8.50', 'Note' => '',
+            'Hours worked (h:mm)' => '08:30', 'Hours worked (decimal)' => '8.50', 'Note' => '',
         ], $row);
     }
 
@@ -185,7 +185,7 @@ class ShiftExportTest extends TestCase
         $this->shift('2026-12-21 13:00:00', '2026-12-21 15:00:00', extra: ['is_manual' => true]);
 
         $csv = $this->rows($this->csv());
-        $this->assertSame(['07:30', '00:00', '01:00'], array_column($csv, 'Arbeitszeit'));
+        $this->assertSame(['07:30', '00:00', '01:00'], array_column($csv, 'Arbeitszeit (h:mm)'));
         $this->assertSame(['', 'nachgetragener Einsatz, in Schicht enthalten', 'nachgetragener Einsatz'], array_column($csv, 'Hinweis'));
 
         $rows = WorkTime::forDriver($this->driver->id, null, null);
@@ -203,7 +203,7 @@ class ShiftExportTest extends TestCase
         $row = $this->rows($this->csv())[0];
         $this->assertSame('läuft', $row['Ende']);
         $this->assertSame('09:00-09:30, 12:30-läuft', $row['Pausenzeiten']);
-        $this->assertSame(['', '', '', ''], [$row['Pausenminuten'], $row['davon abgezogen'], $row['Arbeitszeit'], $row['Arbeitszeit dezimal']]);
+        $this->assertSame(['', '', '', ''], [$row['Pausenminuten'], $row['davon abgezogen'], $row['Arbeitszeit (h:mm)'], $row['Arbeitszeit dezimal']]);
 
         $text = $this->text($this->html());
         $this->assertStringContainsString('07:00 läuft', $text);

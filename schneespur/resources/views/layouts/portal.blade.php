@@ -6,7 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="robots" content="@yield('robots', 'noindex, nofollow')">
 
-        <title>{{ __('portal.title') }} &mdash; {{ brand() }}</title>
+        <title>{{ __('portal.title') }} &mdash; {{ \App\Models\Setting::get('company_name') ?: brand() }}</title>
 
         <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -23,11 +23,12 @@
             {{-- Top navigation --}}
             <header class="bg-white border-b border-gray-200" x-data="{ open: false }">
                 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div class="flex items-center justify-between h-16">
-                        <div class="flex items-center space-x-6">
-                            <a href="{{ route('portal.home') }}" class="text-xl font-bold text-gray-800 tracking-wide">
-                                {{ brand() }}
-                            </a>
+                    {{-- Das Menü hat eine eigene Zeile: neben Logo oder Firmenname ist dafür kein Platz. --}}
+                    <div class="flex min-h-16 flex-wrap items-center gap-x-6 py-2">
+                        <a href="{{ route('portal.home') }}" class="shrink-0 max-w-[70vw] sm:max-w-xs text-xl font-bold text-gray-800 tracking-wide">
+                            <x-portal-company class="max-h-12">{{ brand() }}</x-portal-company>
+                        </a>
+                        <div class="order-last flex basis-full items-center sm:-ml-3 sm:mt-1">
                             @php
                                 $portalNav = app(\App\Services\Extension\PortalNavigationRegistry::class);
                                 $portalNavItems = $portalNav->getItems(auth('customer')->user());
@@ -43,7 +44,7 @@
                             @extensionSlot('portal.nav.after')
                         </div>
 
-                        <div class="hidden sm:flex items-center space-x-4">
+                        <div class="hidden sm:flex ml-auto max-w-1/2 items-center space-x-4">
                             <span class="text-sm text-gray-600">{{ auth('customer')->user()->name }}</span>
                             <form method="POST" action="{{ route('portal.logout') }}">
                                 @csrf
@@ -54,7 +55,7 @@
                         </div>
 
                         {{-- Mobile menu button --}}
-                        <button @click="open = !open" aria-label="{{ __('ui.menu') }}" :aria-expanded="open" class="sm:hidden p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100">
+                        <button @click="open = !open" aria-label="{{ __('ui.menu') }}" :aria-expanded="open" class="sm:hidden ml-auto p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100">
                             <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path x-show="!open" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                                 <path x-show="open" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" style="display: none;" />
@@ -99,6 +100,7 @@
             <footer class="border-t border-gray-200 bg-white">
                 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
                     @extensionSlot('portal.footer.before')
+                    <x-portal-contact class="mb-2" />
                     <p class="text-xs text-gray-400 text-center">
                         {{ brand() }} &middot; {{ __('portal.footer_portal') }}
                     </p>

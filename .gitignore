@@ -66,6 +66,8 @@ __pycache__/
 venv/
 target/
 vendor/
+# Eigene Mail-Vorlagen, keine Abhaengigkeit: gehoeren ins Repo.
+!/schneespur/resources/views/vendor/
 *.log
 coverage/
 .cache/

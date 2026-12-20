@@ -161,6 +161,7 @@ class DriverJobController extends Controller
                     'thumbnail_url' => app(StorageBackendRegistry::class)->urlWithFallback($p->thumbnail_path),
                     'full_url' => app(StorageBackendRegistry::class)->urlWithFallback($p->file_path),
                     'caption' => $p->caption,
+                    'client_ref' => $p->client_ref,
                 ]),
             ] : null,
         ]);

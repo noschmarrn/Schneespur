@@ -12,6 +12,7 @@ In the course of your work in winter maintenance, the following personal data is
 
 - **GPS location data** during operational hours, to document the gritting and snow-clearance services performed
 - **Operational times** (start and end) for working-time records
+- **Shift and break times** (start and end, and for breaks any later changes) for working-time records
 - **Vehicle assignment** to enable traceability of the vehicles used
 - **Photographs and notes** as evidence of the work carried out
 
@@ -21,7 +22,9 @@ Processing is carried out on the basis of **Article 6(1)(f) UK GDPR / EU GDPR** 
 
 ## 4. Collection of GPS data
 
-GPS data is collected via the **OwnTracks** app installed on your work device. Location data is recorded only during active operational hours and transmitted to the employer's server. The app does not track you outside of recorded shifts.
+GPS data is collected via the **OwnTracks** app installed on your work device. The app may also send location data to the employer's server outside operational hours; the server stores only locations from active operational hours.
+
+As an exception, the server keeps a location for up to 24 hours after it was recorded if it arrives more than two minutes late and does not belong to a known job, or if it was recorded after the end of a job and that end was reported late. If it matches a job that is transmitted afterwards, it is added to that job; otherwise it is no longer used after 24 hours and is deleted in the next automatic cleanup.
 
 ## 5. Retention period
 

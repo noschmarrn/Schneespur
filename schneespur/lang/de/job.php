@@ -153,9 +153,6 @@ return [
     'delete_success' => 'Einsatz wurde gelöscht.',
     'delete_confirm_mismatch' => 'Bestätigung stimmt nicht überein. Bitte "LÖSCHEN" eingeben.',
 
-    'duration_hours_minutes' => ':hours Std. :minutes Min.',
-    'duration_hours' => ':hours Stunde|:hours Stunden',
-    'duration_minutes' => ':minutes Min.',
 
     'retention_hint_jobs' => '{1} :count Einsatz überschreitet die Aufbewahrungsfrist.|[2,*] :count Einsätze überschreiten die Aufbewahrungsfrist.',
     'retention_hint_shifts' => '{1} :count Schicht ohne Einsatz überschreitet die Aufbewahrungsfrist.|[2,*] :count Schichten ohne Einsatz überschreiten die Aufbewahrungsfrist.',

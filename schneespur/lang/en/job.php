@@ -153,9 +153,6 @@ return [
     'delete_success' => 'Job was deleted.',
     'delete_confirm_mismatch' => 'Confirmation does not match. Please type "DELETE".',
 
-    'duration_hours_minutes' => ':hours hr :minutes min',
-    'duration_hours' => ':hours hour|:hours hours',
-    'duration_minutes' => ':minutes min',
 
     'retention_hint_jobs' => '{1} :count job exceeds the retention period.|[2,*] :count jobs exceed the retention period.',
     'retention_hint_shifts' => '{1} :count shift without jobs exceeds the retention period.|[2,*] :count shifts without jobs exceed the retention period.',

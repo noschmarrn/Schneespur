@@ -6,7 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="robots" content="@yield('robots', 'noindex, nofollow')">
 
-        <title>{{ brand() }}</title>
+        <title>{{ $title ?? brand() }}</title>
 
         <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
         <!-- Fonts -->
@@ -20,14 +20,20 @@
     <body class="font-sans text-gray-900 antialiased">
         <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100">
             <div>
-                <a href="/">
-                    <x-application-logo />
-                </a>
+                @isset($logo)
+                    {{ $logo }}
+                @else
+                    <a href="/">
+                        <x-application-logo />
+                    </a>
+                @endisset
             </div>
 
             <div class="w-full sm:max-w-md mt-6 px-6 py-4 bg-white shadow-md overflow-hidden sm:rounded-lg">
                 {{ $slot }}
             </div>
+
+            {{ $footer ?? '' }}
         </div>
         <script>
             // Refresh CSRF token when page is served from bfcache or PWA standalone launch

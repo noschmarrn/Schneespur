@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 
 class Customer extends Authenticatable
 {
@@ -38,10 +39,35 @@ class Customer extends Authenticatable
         'remember_token',
     ];
 
+    /**
+     * Wer sich mit dieser Adresse am Portal anmeldet. customers.email ist nicht
+     * eindeutig; Anmeldung und „Passwort vergessen“ müssen denselben Kunden meinen:
+     * den ersten mit aktivem Zugang.
+     *
+     * @return array<string, mixed>
+     */
+    public static function portalCredentials(string $email): array
+    {
+        return [
+            'email' => $email,
+            'order' => fn ($query) => $query->orderByDesc('portal_enabled')->orderBy('id'),
+        ];
+    }
+
     /** Anrede in Mails: Ansprechpartner des Objekts, sonst des Kunden, sonst der Kunde – nie der Objektname. */
     public function greetingName(?CustomerObject $object = null): string
     {
         return $object?->contact_name ?: $this->contact_name ?: $this->name;
+    }
+
+    protected static function booted(): void
+    {
+        // Wer das Passwort ändert, will den noch offenen „Passwort vergessen“-Link nicht weiter gelten lassen.
+        static::updated(function (Customer $customer) {
+            if ($customer->wasChanged('password')) {
+                DB::table(config('auth.passwords.customers.table'))->where('email', $customer->getOriginal('email'))->delete();
+            }
+        });
     }
 
     protected function casts(): array

@@ -5,6 +5,20 @@ const MAX_RETRIES = 3;
 // Wartezeit bis zum nächsten Versuch nach einem Halt (Index = Zahl der Fehlversuche - 1).
 const RETRY_DELAYS_MS = [60_000, 300_000];
 const CSRF_RETRY_DELAY_MS = 300_000;
+const CSRF_TIMEOUT_MS = 15_000;
+// Bei schwachem Netz darf ein hängendes Foto die Warteschlange nicht festhalten.
+const PHOTO_TIMEOUT_MS = 120_000;
+// So lange dürfen Fotos eine Aktion aufhalten, die hinter ihnen wartet.
+const PHOTOS_FIRST_MS = 30_000;
+
+function photoForm(photo, fields) {
+    const form = new FormData();
+    for (const [name, value] of Object.entries(fields)) {
+        if (value !== null && value !== undefined) form.append(name, value);
+    }
+    form.append('photo', new Blob([photo.bytes], { type: photo.type }), photo.name);
+    return form;
+}
 
 export class ForegroundSync {
     constructor() {
@@ -12,6 +26,11 @@ export class ForegroundSync {
         this.syncing = false;
         this._again = false;
         this._timer = null;
+        this._photo = null; // AbortController des Fotos, das gerade hochlädt
+        this._lastId = 0; // letzter Eintrag, den der laufende Durchgang kennt
+        this._photosLast = false;
+        this._photosDown = false;
+        this._skipPhotos = false;
         this._bound = {
             onOnline: () => this.flush(),
             onVisibilityChange: () => {
@@ -49,9 +68,13 @@ export class ForegroundSync {
         // Während eines Laufs hinzugekommene Einträge: danach noch einmal.
         if (this.syncing) {
             this._again = true;
+            // Eine eben getippte Aktion wartet nicht auf ein Foto.
+            const pending = await this.queue.getPending().catch(() => []);
+            if (this.syncing && pending.some((entry) => !entry.photo && entry.id > this._lastId)) this._yieldPhotos();
             return;
         }
         this.syncing = true;
+        this._photosLast = this._photosDown = false;
         this._clearTimer();
         try {
             let stopped;
@@ -67,6 +90,12 @@ export class ForegroundSync {
         }
     }
 
+    /** Aktionen vorlassen: das laufende Foto abbrechen, die Fotos kommen im nächsten Durchgang. */
+    _yieldPhotos() {
+        this._photosLast = this._skipPhotos = true;
+        this._photo?.abort();
+    }
+
     _retryIn(ms) {
         this._clearTimer();
         this._timer = setTimeout(() => this.flush(), ms);
@@ -76,6 +105,9 @@ export class ForegroundSync {
     async _flush() {
         const pending = await this.queue.getPending();
         if (pending.length === 0) return false;
+        this._lastId = pending.at(-1).id;
+        this._skipPhotos = false;
+        if (this._photosLast) pending.sort((a, b) => !!a.photo - !!b.photo);
 
         window.dispatchEvent(new CustomEvent('sync:start', { detail: { count: pending.length } }));
 
@@ -93,29 +125,40 @@ export class ForegroundSync {
         let syncedCount = 0;
         let failedCount = 0;
         let stopped = false;
+        // Sonst gehen Fotos vor dem Einsatzende hinaus, damit sie in den Nachweis kommen.
+        const photosFirst = !this._photosLast && pending.some((e) => e.photo) && pending.some((e) => !e.photo)
+            ? setTimeout(() => this._yieldPhotos(), PHOTOS_FIRST_MS)
+            : null;
 
         for (const entry of pending) {
+            if (entry.photo && this._photosDown) continue;
+            if (entry.photo && this._skipPhotos) {
+                this._again = true;
+                continue;
+            }
             // Das `_token` im Formular stammt aus der alten Sitzung und würde vor dem
             // Header geprüft (VerifyCsrfToken) — also weg damit, auch bei Altbeständen.
             const { _token, ...data } = entry.data || {};
             let error = null;
             let ok = false;
             let sentAt;
+            this._photo = entry.photo ? new AbortController() : null;
             try {
+                // Wann der Fahrer wirklich gedrückt hat — der Server prüft
+                // den Wert auf Plausibilität (App\Support\ClientMoment).
+                const fields = { ...data, client_occurred_at: data.client_occurred_at ?? entry.timestamp };
                 const response = await window.axios({
                     url: entry.url,
                     method: entry.method,
-                    // Wann der Fahrer wirklich gedrückt hat — der Server prüft
-                    // den Wert auf Plausibilität (App\Support\ClientMoment).
-                    data: {
-                        ...data,
-                        client_occurred_at: data.client_occurred_at ?? entry.timestamp,
-                    },
+                    data: entry.photo ? photoForm(entry.photo, fields) : fields,
+                    ...(entry.photo && { timeout: PHOTO_TIMEOUT_MS, signal: this._photo.signal }),
                     headers: {
                         ...entry.headers,
                         'X-CSRF-TOKEN': csrfToken,
                     },
                 });
+                // Einer Umleitung folgt der Browser: 200 allein heißt nicht, daß das Foto ankam.
+                if (entry.photo && !response.data?.id) throw new Error('photo not confirmed');
                 ok = response.status >= 200 && response.status < 300;
                 sentAt = Date.parse(response.headers?.date);
             } catch (e) {
@@ -136,16 +179,23 @@ export class ForegroundSync {
                 continue;
             }
             if (!error) continue;
+            // Für eine Aktion abgebrochen: zählt nicht als Versuch. Kam es doch an, erkennt der Server die Kennung.
+            if (entry.photo && this._skipPhotos && !error.response) {
+                this._again = true;
+                continue;
+            }
 
             failedCount++;
             try {
                 // Keep it, do not delete it. A dropped entry is an action
                 // the driver performed and nobody has any record of.
-                if (error.response?.status === 422) {
+                const status = error.response?.status;
+                if (status === 422 || status === 413) {
                     // Der Server lehnt den Eintrag endgültig ab; die späteren
                     // sind davon unabhängig.
-                    await this.queue.markFailed(entry.id, 'rejected');
-                    this._emitError(entry, 'rejected');
+                    const reason = status === 413 ? 'too_large' : 'rejected';
+                    await this.queue.markFailed(entry.id, reason, error.response.data?.message);
+                    this._emitError(entry, reason);
                     continue;
                 }
 
@@ -156,6 +206,13 @@ export class ForegroundSync {
                     continue;
                 }
                 await this._updateRetryCount(entry.id, retryCount);
+                if (entry.photo) {
+                    // Auf ein Foto baut nichts auf: Aktionen gehen weiter hinaus, auch in einem
+                    // weiteren Durchgang. Fotos erst wieder, wenn der Timer auslöst.
+                    this._retryIn(RETRY_DELAYS_MS[retryCount - 1]);
+                    this._photosDown = true;
+                    continue;
+                }
                 // Vorübergehend: spätere Einträge bauen auf diesem auf, also
                 // später hier weitermachen.
                 this._retryIn(RETRY_DELAYS_MS[retryCount - 1]);
@@ -167,6 +224,7 @@ export class ForegroundSync {
             break;
         }
 
+        clearTimeout(photosFirst);
         await this.queue.removeSynced();
 
         window.dispatchEvent(new CustomEvent('sync:complete', {
@@ -193,6 +251,8 @@ export class ForegroundSync {
             headers: { Accept: 'text/html' },
             credentials: 'same-origin',
             redirect: 'manual',
+            // Ältere Geräte kennen timeout() nicht und warten wie bisher.
+            signal: AbortSignal.timeout?.(CSRF_TIMEOUT_MS),
         });
         if (!response.ok) {
             // Umgeleitet = Sitzung weg oder Datenschutzhinweise neu zu bestätigen:

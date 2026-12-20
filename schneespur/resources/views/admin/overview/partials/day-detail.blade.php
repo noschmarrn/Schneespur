@@ -23,8 +23,7 @@
                     <p class="text-xs text-gray-500 mt-0.5">
                         {{ trans_choice('overview.jobs_count', $summary->job_count, ['count' => $summary->job_count]) }}
                         &middot;
-                        @php $dh = intdiv($summary->total_minutes, 60); $dm = $summary->total_minutes % 60; @endphp
-                        {{ $dh > 0 ? $dh . 'h ' . $dm . 'min' : $dm . 'min' }}
+                        {{ format_duration($summary->total_minutes * 60) }}
                     </p>
                 </div>
             </div>
@@ -53,8 +52,7 @@
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $job->type->label() }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
                                     @if($job->ended_at)
-                                        @php $jm = $job->started_at->diffInMinutes($job->ended_at); $jh = intdiv($jm, 60); $jr = $jm % 60; @endphp
-                                        {{ $jh > 0 ? $jh . 'h ' . $jr . 'min' : $jr . 'min' }}
+                                        {{ $job->durationFormatted() }}
                                     @else
                                         —
                                     @endif

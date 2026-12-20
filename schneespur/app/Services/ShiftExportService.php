@@ -39,7 +39,7 @@ class ShiftExportService
             __('export.shift_col_break_times'),
             __('export.shift_col_break_minutes'),
             __('me.breaks_deducted'),
-            __('me.work_time'),
+            __('me.work_time').' (h:mm)',
             __('export.shift_col_work_decimal'),
             __('export.shift_col_note'),
         ]);

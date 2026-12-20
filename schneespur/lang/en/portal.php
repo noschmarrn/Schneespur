@@ -13,6 +13,19 @@ return [
     'invalid_credentials' => 'The provided credentials are incorrect.',
     'account_disabled' => 'Your portal access is disabled. Please contact your service provider.',
 
+    // Password reset
+    'forgot_link' => 'Forgot your password?',
+    'forgot_title' => 'Forgot password',
+    'forgot_text' => 'Enter your email address. We will send you a link to set a new password.',
+    'forgot_button' => 'Request link',
+    'back_to_login' => 'Back to sign-in',
+    'reset_sent' => 'If there is a portal account for this address, you will receive an email with a link shortly. If nothing arrives, please check your spam folder or contact your winter service provider.',
+    'reset_title' => 'Set a new password',
+    'reset_button' => 'Save password',
+    'reset_invalid' => 'This link is invalid or has expired. Please request a new one.',
+    'reset_new_link' => 'Request a new link',
+    'reset_done' => 'Your new password has been saved. You can now sign in.',
+
     // Navigation
     'nav_home' => 'Home',
     'logout' => 'Sign Out',
@@ -24,7 +37,7 @@ return [
     // Dashboard
     'dashboard_title' => 'Dashboard',
     'kpi_total_jobs' => 'Jobs (Season)',
-    'kpi_total_hours' => 'Hours (Season)',
+    'kpi_total_hours' => 'Time on Jobs (Season)',
     'kpi_last_activity' => 'Last Activity',
     'kpi_no_activity' => 'No jobs yet',
     'objects_title' => 'Your Properties',
@@ -91,6 +104,7 @@ return [
     'notifications_type_job_completed' => 'Job Completed',
     'notifications_type_customer_report' => 'Customer Report',
     'notifications_type_portal_credentials' => 'Portal Credentials',
+    'notifications_type_password_reset' => 'Password reset link',
     'notifications_status_sent' => 'Sent',
     'notifications_status_failed' => 'Failed',
 

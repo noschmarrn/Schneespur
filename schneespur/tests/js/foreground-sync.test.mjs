@@ -318,6 +318,29 @@ test('a network failure during the csrf refresh does not ask to sign in', async 
     assert.equal(reason, 'csrf_refresh_failed');
 });
 
+// Sonst bliebe `syncing` stehen und das getippte Einsatzende ginge nie hinaus.
+test('a hanging csrf refresh is given up after 15 seconds and the queue runs again later', async (t) => {
+    const limit = new AbortController();
+    const timeout = t.mock.method(AbortSignal, 'timeout', () => limit.signal);
+    let signal;
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({ url: '/driver/job/end', method: 'POST', data: {} });
+    globalThis.fetch = (url, init) => new Promise((resolve, reject) => {
+        signal = init.signal;
+        limit.signal.addEventListener('abort', () => reject(limit.signal.reason));
+        limit.abort();
+    });
+    await fs.flush();
+
+    // Erst hier prüfen: Fehler innerhalb von fetch fängt flush() ab.
+    assert.deepEqual(timeout.mock.calls.map((call) => call.arguments), [[15_000]]);
+    assert.equal(signal, limit.signal);
+    assert.equal(fs.syncing, false);
+    assert.equal((await fs.queue.getPending()).length, 1);
+    fs.destroy();
+});
+
 // Anmelden räumt die Seiten weg, nicht die Warteschlange. Die Anmeldeseite hat keine driver-id.
 test('signing in again clears the page cache but keeps the queue of the same driver', async () => {
     asDriver(7);
@@ -591,4 +614,169 @@ test('a sent entry remembers the server time of its answer', async () => {
     await fs.flush();
 
     assert.equal((await fs.queue.db.get('pending_requests', id)).sentAt, Date.parse('2026-12-20T06:00:00Z'));
+});
+
+const PHOTO = '/driver/job/photo';
+const addPhoto = (queue, ref) => queue.addRequest({
+    url: PHOTO,
+    method: 'POST',
+    data: { client_ref: 'job-1', photo_ref: ref, client_occurred_at: 123 },
+    photo: { bytes: new TextEncoder().encode(ref).buffer, type: 'image/jpeg', name: 'a.jpg' },
+});
+
+test('a queued photo is sent as a file after the job start, with its reference and the time it was taken', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({ url: '/driver/job/start', method: 'POST', data: {} });
+    await addPhoto(fs.queue, 'p1');
+    const sent = [];
+    globalThis.window.axios = axiosStub(async (config) => { sent.push(config); return { status: 201, data: { id: 9 } }; });
+    await fs.flush();
+    await fs.flush();
+
+    assert.deepEqual(sent.map((c) => c.url), ['/driver/job/start', PHOTO]);
+    const form = sent[1].data;
+    assert.deepEqual([form.get('client_ref'), form.get('photo_ref'), form.get('client_occurred_at')], ['job-1', 'p1', '123']);
+    assert.equal(form.get('photo').type, 'image/jpeg');
+    assert.equal(await form.get('photo').text(), 'p1');
+});
+
+test('a failing photo holds back further photos but not the end of the job', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await addPhoto(fs.queue, 'p1');
+    await addPhoto(fs.queue, 'p2');
+    await fs.queue.addRequest({ url: '/driver/job/end', method: 'POST', data: {} });
+    const sent = [];
+    globalThis.window.axios = axiosStub(async (config) => {
+        sent.push(config.url);
+        if (config.url === PHOTO) throw new Error('timeout');
+        return { status: 200 };
+    });
+    await fs.flush();
+
+    assert.deepEqual(sent, [PHOTO, '/driver/job/end']);
+    assert.deepEqual((await fs.queue.getPending()).map((e) => [e.data.photo_ref, e.retryCount, !!e.photo]), [['p1', 1, true], ['p2', undefined, true]]);
+});
+
+test('a followed redirect does not count as a delivered photo', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await addPhoto(fs.queue, 'p1');
+    globalThis.window.axios = axiosStub(async () => ({ status: 200, data: '<html>Anmeldung</html>' }));
+    await fs.flush();
+
+    assert.ok((await fs.queue.getPending())[0].photo);
+});
+
+for (const [status, data, reason, message] of [
+    [422, { message: 'Zu spät' }, 'rejected', 'Zu spät'],
+    [413, '<html>', 'too_large', null],
+]) {
+    test(`a photo refused with ${status} stays on the device with the reason`, async () => {
+        const fs = new ForegroundSync();
+        await fs.queue.init();
+        await addPhoto(fs.queue, 'p1');
+        globalThis.window.axios = axiosStub(() => Promise.reject(Object.assign(new Error(), { response: { status, data } })));
+        await fs.flush();
+
+        const [entry] = await fs.queue.getFailed();
+        assert.equal(entry.failedReason, reason);
+        assert.equal(entry.failedMessage ?? null, message);
+        assert.ok(entry.photo);
+    });
+}
+
+const END = '/driver/job/end';
+const addEnd = (queue) => queue.addRequest({ url: END, method: 'POST', data: {} });
+const hang = (config) => new Promise((_, reject) => config.signal.addEventListener('abort', () => reject(new Error('canceled'))));
+
+test('an action queued while a photo fails is sent at once; the photo keeps its one retry timer', async (t) => {
+    const timers = captureTimers(t);
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await addPhoto(fs.queue, 'p1');
+    await addPhoto(fs.queue, 'p2');
+    const sent = [];
+    globalThis.window.axios = axiosStub(async (config) => {
+        sent.push(config.url);
+        if (config.url !== PHOTO) return { status: 200 };
+        // Antippen, während die Anfrage läuft; sie scheitert, bevor der Abbruch greift.
+        await addEnd(fs.queue);
+        fs.flush();
+        throw Object.assign(new Error('timeout of 120000ms exceeded'), { code: 'ECONNABORTED' });
+    });
+    await fs.flush();
+
+    assert.deepEqual(sent, [PHOTO, END]);
+    assert.deepEqual((await fs.queue.getPending()).map((e) => [e.data.photo_ref, e.retryCount]), [['p1', 1], ['p2', undefined]]);
+    assert.deepEqual(timers.filter((x) => !x.cleared).map((x) => x.ms), [60_000]);
+    fs.destroy();
+});
+
+test('an action queued while a photo hangs interrupts it, goes first, and costs the photo no attempt', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await addPhoto(fs.queue, 'p1');
+    await addPhoto(fs.queue, 'p2');
+    const sent = [];
+    const retries = [];
+    globalThis.window.axios = axiosStub(async (config) => {
+        sent.push(config.url === PHOTO ? config.data.get('photo_ref') : config.url);
+        if (sent.length === 1) {
+            setTimeout(async () => { await addEnd(fs.queue); await fs.flush(); }, 0);
+            return hang(config);
+        }
+        retries.push(...(await fs.queue.getPending()).map((e) => e.retryCount));
+        return { status: 201, data: { id: 1 } };
+    });
+    await fs.flush();
+
+    assert.deepEqual(sent, ['p1', END, 'p1', 'p2']);
+    assert.ok(retries.every((n) => n === undefined));
+    assert.equal(await fs.queue.getCount(), 0);
+});
+
+test('an ordinary flush request does not interrupt a photo', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await addPhoto(fs.queue, 'p1');
+    await addEnd(fs.queue);
+    const sent = [];
+    globalThis.window.axios = axiosStub(async (config) => {
+        sent.push(config.url);
+        await fs.flush(); // z. B. visibilitychange
+        assert.notEqual(config.signal?.aborted, true);
+        return { status: 201, data: { id: 1 } };
+    });
+    await fs.flush();
+
+    // Fotos bleiben vor dem Ende, damit sie in den Nachweis kommen.
+    assert.deepEqual(sent, [PHOTO, END]);
+});
+
+test('an action already waiting behind a hanging photo goes first after 30 seconds', async (t) => {
+    const realSet = globalThis.setTimeout;
+    t.after(() => { globalThis.setTimeout = realSet; });
+    const budgets = [];
+    globalThis.setTimeout = (fn, ms, ...rest) => {
+        if (ms !== 30_000) return realSet(fn, ms, ...rest);
+        budgets.push(fn);
+        return 0;
+    };
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await addPhoto(fs.queue, 'p1');
+    await addEnd(fs.queue);
+    const sent = [];
+    globalThis.window.axios = axiosStub(async (config) => {
+        sent.push(config.url);
+        if (sent.length > 1) return { status: 201, data: { id: 1 } };
+        realSet(() => budgets[0](), 0);
+        return hang(config);
+    });
+    await fs.flush();
+
+    assert.deepEqual(sent, [PHOTO, END, PHOTO]);
+    assert.equal(budgets.length, 1);
 });

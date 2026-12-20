@@ -100,7 +100,7 @@
 
                             <span class="hidden sm:inline text-sm text-gray-400 truncate max-w-[100px]">{{ Auth::user()->name }}</span>
 
-                            <form method="POST" action="{{ route('logout') }}">
+                            <form method="POST" action="{{ route('logout') }}" data-pending-confirm="{{ __('driver.logout_pending_confirm') }}">
                                 @csrf
                                 <button type="submit" class="min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-400 hover:text-gray-200 transition" title="{{ __('driver.nav_logout') }}" aria-label="{{ __('driver.nav_logout') }}">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -150,6 +150,8 @@
             @extensionSlot('driver.bottom-nav.after')
         </div>
         <script>
+            // Für die Seite „Keine Verbindung“ (public/offline.html), die keinen Server fragen kann.
+            try { localStorage.setItem('schneespur-lang', document.documentElement.lang); } catch { /* gesperrt: Browsersprache */ }
             if ('serviceWorker' in navigator) {
                 window.addEventListener('load', function () {
                     navigator.serviceWorker.register('/sw.js');
@@ -205,6 +207,7 @@
                             this.state = navigator.onLine ? 'online' : 'offline';
                             this.refreshCounts();
                         });
+                        window.addEventListener('queue:changed', () => this.refreshCounts());
                         window.addEventListener('sync:error', () => {
                             this.state = navigator.onLine ? 'online' : 'offline';
                         });

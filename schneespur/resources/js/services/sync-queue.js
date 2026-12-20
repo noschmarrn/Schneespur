@@ -73,16 +73,23 @@ export class SyncQueue {
         await tx.done;
     }
 
-    async addRequest({ url, method, data, headers }) {
+    // Ein Foto liegt als ArrayBuffer im Eintrag: Safari verliert Blobs in IndexedDB mitunter.
+    // Es braucht keinen eigenen Speicher und damit keine neue Datenbankversion.
+    // shortcut: jedes Lesen der Warteschlange lädt die Fotos mit (je unter 1 MB); ab
+    // vielen Dutzend wartenden Fotos gehören sie in einen eigenen Speicher.
+    // `failed`: vom Server schon abgelehnt, nur aufheben, bis der Fahrer entscheidet.
+    async addRequest({ url, method, data, headers, photo, failed }) {
         if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
         return this.db.add(STORE_NAME, {
             url,
             method,
             data,
             headers: headers || {},
+            ...(photo && { photo }),
             userId: currentOwner(),
             timestamp: Date.now(),
-            synced: SYNC_PENDING,
+            synced: failed ? SYNC_FAILED : SYNC_PENDING,
+            ...(failed && { failedAt: Date.now(), failedReason: failed.reason, failedMessage: failed.message }),
         });
     }
 
@@ -111,6 +118,7 @@ export class SyncQueue {
         entry.synced = SYNC_DONE;
         entry.syncedAt = Date.now();
         entry.sentAt = sentAt;
+        delete entry.photo;
         await this.db.put(STORE_NAME, entry);
     }
 
@@ -132,13 +140,14 @@ export class SyncQueue {
         return (await this.getPending()).length;
     }
 
-    async markFailed(id, reason) {
+    async markFailed(id, reason, message = null) {
         if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
         const entry = await this.db.get(STORE_NAME, id);
         if (!entry) return;
         entry.synced = SYNC_FAILED;
         entry.failedAt = Date.now();
         entry.failedReason = reason;
+        entry.failedMessage = message;
         await this.db.put(STORE_NAME, entry);
     }
 
@@ -154,6 +163,11 @@ export class SyncQueue {
         return (await this.getFailed()).length;
     }
 
+    /** Verwirft einen nicht übertragenen Eintrag endgültig; nur auf Wunsch des Fahrers. */
+    async discardFailed(id) {
+        if ((await this.getFailed()).some((entry) => entry.id === id)) await this.db.delete(STORE_NAME, id);
+    }
+
     /** @returns {Promise<number>} how many entries went back into the queue */
     async retryFailed() {
         if (!this.db) throw new Error('SyncQueue not initialized — call init() first');
@@ -165,6 +179,7 @@ export class SyncQueue {
             entry.retryCount = 0;
             delete entry.failedAt;
             delete entry.failedReason;
+            delete entry.failedMessage;
             await tx.store.put(entry);
         }
 

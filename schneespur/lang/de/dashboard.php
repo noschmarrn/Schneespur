@@ -1,11 +1,19 @@
 <?php
 
 return [
+    'on_duty' => 'Gerade im Dienst',
+    'on_duty_none' => 'Niemand im Dienst',
+    'on_duty_since' => 'seit :time',
+    'on_duty_job' => 'Im Einsatz bei :place seit :time',
+    'on_duty_break' => 'Pause seit :time',
+    'on_duty_idle' => 'In Schicht, kein Einsatz',
+    'on_duty_forgotten' => 'Seit über 16 Stunden offen – vergessen?',
+
     'season_stats' => 'Saisonstatistiken',
     'season_current' => 'Aktuelle Saison',
     'season_last' => 'Letzte Saison (:label)',
     'jobs_per_month' => 'Einsätze pro Monat',
-    'total_hours' => 'Gesamtstunden',
+    'total_hours' => 'Gesamt-Einsatzzeit',
     'total_jobs' => 'Einsätze gesamt',
     'driver_ranking' => 'Fahrer-Übersicht',
     'col_driver' => 'Fahrer',

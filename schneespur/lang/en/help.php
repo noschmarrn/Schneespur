@@ -79,6 +79,8 @@ return [
     'customers_delete_text'  => 'Customers can only be deleted if no associated jobs exist. Otherwise, archive the customer to preserve existing job reports. Deleted customers are permanently removed.',
     'customers_geo_title'    => 'Geocoding',
     'customers_geo_text'     => ':app_name automatically determines GPS coordinates from the entered address (geocoding). These coordinates are used for map display and matching with the driver\'s GPS track. If automatic resolution fails, you can enter coordinates manually.',
+    'customers_portal_title' => 'Customer Portal',
+    'customers_portal_text'  => 'Under “Portal Access” in the customer record you set up access to the customer portal. Customers see their jobs and proofs of service there, with your logo or company name at the top and your name, phone number and e-mail address from Settings → Company & Location at the bottom. If customers forget their password, they can request a link on the sign-in page themselves. This needs a working e-mail setup. If several customers share an e-mail address, only the one created first with active access can sign in.',
 
     // Drivers
     'drivers_create_title'      => 'Create Driver',
@@ -124,13 +126,15 @@ return [
     'jobs_manual_title'   => 'Manual Jobs',
     'jobs_manual_text'    => 'Jobs can also be manually entered in the admin area — for example, when GPS tracking failed or a job needs to be documented retroactively. Manual jobs are marked accordingly in the report.',
     'jobs_photos_title'   => 'Photos',
-    'jobs_photos_text'    => 'During or after a job, photos can be uploaded via the driver app. Photos serve as additional evidence in the job report — e.g. condition of the walkway before/after clearing.',
+    'jobs_photos_text'    => 'During a job, drivers can take up to 5 photos, for example of the walkway before and after clearing. They are additional evidence in the proof of service. This also works without a signal: the photos stay on the device, are marked “waiting” and are sent once the phone is back online, even if the job has already ended. This is possible for up to 24 hours after the end of the job. If the server refuses a photo, the driver sees the reason. The proof of service is e-mailed when the job ends, so photos that arrive later are missing from its attachment. They are included in the customer portal and in proofs downloaded afterwards.',
     'jobs_weather_title'  => 'Weather Data',
     'jobs_weather_text'   => ':app_name automatically fetches weather data (temperature, precipitation, snow depth) from Open-Meteo when a job starts. This data is saved in the job report and documents the weather conditions at the time of the job.',
     'jobs_gps_title'      => 'GPS Track',
-    'jobs_gps_text'       => 'The GPS track is recorded via the OwnTracks app and displayed on the map view. It shows the route driven and serves as proof that the driver was on site. Accuracy depends on the smartphone\'s GPS settings.',
+    'jobs_gps_text'       => 'The GPS track is recorded via the OwnTracks app and displayed on the map view. It shows the route driven and serves as proof that the driver was on site. Accuracy depends on the smartphone\'s GPS settings. Even after a trip entirely without a signal, the points reach the right job if points and job are transmitted within 24 hours. Jobs added afterwards have no GPS track.',
 
     // Overview / Reports
+    'overview_duty_title'    => 'On Duty Now',
+    'overview_duty_text'     => 'At the top of the dashboard you see all open shifts: the driver, since when they have been on duty, and whether they are on a job, on a break or between jobs. Click an entry to open the shift. If a shift has been open for more than 16 hours, a hint says so, because it was probably not ended. The page refreshes every 60 seconds. If a driver is working without a signal, their status appears once the device is back online.',
     'overview_daily_title'   => 'Daily Overview',
     'overview_daily_text'    => 'The daily overview shows all jobs for a day on a map and in a table. Filter by driver or customer to highlight specific jobs.',
     'overview_monthly_title' => 'Monthly Report',
@@ -152,13 +156,13 @@ return [
 
     // DSGVO / GDPR
     'dsgvo_briefing_title'      => 'Data Protection Briefing',
-    'dsgvo_briefing_text'       => ':app_name processes personal data (driver GPS positions, customer addresses, photos). As the operator, you are responsible for GDPR-compliant processing. Inform your drivers about GPS recording and obtain their consent.',
+    'dsgvo_briefing_text'       => ':app_name processes personal data (driver GPS positions, customer addresses, photos). As the operator, you are responsible for GDPR-compliant processing. Inform your drivers about GPS recording and obtain their consent. Since version 1.4.0 the supplied text also covers shift and break times and the buffering of late locations for up to 24 hours. If you use your own text, update it yourself if needed.',
     'dsgvo_confirmations_title' => 'Confirmations',
     'dsgvo_confirmations_text'  => ':app_name offers the ability to digitally capture GDPR confirmations from drivers. Drivers confirm the data protection briefing upon first login. The confirmation status is visible in the driver overview.',
     'dsgvo_anonymize_title'     => 'Anonymization',
     'dsgvo_anonymize_text'      => 'The anonymization function replaces personal data with placeholders without deleting linked job data. Use this function when a driver requests deletion of their data but job reports must be retained for legal reasons.',
     'dsgvo_export_title' => 'Driver data export',
-    'dsgvo_export_text' => 'If a driver asks for a copy of their data, download a ZIP file from their edit page. It contains their details, jobs, shifts, breaks and break changes, locations, confirmations and photos. The export for all drivers does not include photos.',
+    'dsgvo_export_text' => 'If a driver asks for a copy of their data, download a ZIP file from their edit page. It contains their details, jobs, shifts, breaks and break changes, locations (including buffered ones), confirmations and photos. The export for all drivers does not include photos.',
     'dsgvo_retention_title'     => 'Retention Periods',
     'dsgvo_retention_text'      => 'Set the retention period under Settings. It covers job data and finished shifts without jobs, including their breaks and change log. Once the period is over, the dashboard points it out, or the data is deleted automatically if you have turned that on. We recommend keeping proof of service for at least 3 years. Before shortening the period, check your own obligations for working-time records and tax, and export your shifts first if needed.',
     'dsgvo_deletion_title'      => 'Data Deletion',

@@ -15,9 +15,14 @@ Drivers can record breaks, also without a signal, and get their own area with th
 ### Added
 
 - **Breaks.** Drivers tap *Take a break* and *Back to work*. Starting a job or ending the shift ends the break. Breaks never appear in the customer portal, proofs of service or customer reports.
-- **The whole driver workflow works offline.** Starting and ending shifts, jobs and breaks switches the driver view right away, even after the app was closed and reopened without a signal. The actions are sent in order once the phone is back online. Photos still need a connection. For this the driver page itself, including site notes such as gate codes, is now kept on the device for up to 24 hours; it is cleared on logout and when another driver signs in.
+- **The whole driver workflow works offline.** Starting and ending shifts, jobs and breaks switches the driver view right away, even after the app was closed and reopened without a signal. The actions are sent in order once the phone is back online. For this the driver page itself, including site notes such as gate codes, is now kept on the device for up to 24 hours; it is cleared on logout and when another driver signs in.
+- **Photos without a signal.** Photos taken offline are reduced in size, kept on the device and shown in the job as *waiting*. They are sent once the phone is back online, also if the job has ended by then (up to 24 hours after its end), and never twice. The limit of 5 photos per job includes waiting ones. If a photo cannot be saved or the server refuses it, the driver is told why. Waiting entries belong to the driver who made them; signing out asks first if any are left. The proof of service is still e-mailed when the job ends, so photos that arrive later are missing from its attachment. They appear in the portal and in reports downloaded afterwards.
+- **A “No connection” page** appears when a driver opens a page that is not saved on the device, with a link back to the driver view.
 - **My Area** for drivers: their shifts with breaks and working time, their details, the privacy notice they confirmed, and a form to change their password.
 - **Correcting breaks, with a log.** After the shift, drivers can add a break or make one longer. The office can shorten or delete one, but not add or extend. Every such change is logged on the shift, and both sides see the same log. Changing breaks in the office needs the new permission `workshifts.edit`; admins have it automatically.
+- **Forgot password in the customer portal.** Customers request a link by e-mail and set a new password themselves. The link is valid for 60 minutes and works once; all other portal sessions of the customer end. An open link stops working when the password is changed another way. The page never says whether an address is known.
+- **The customer portal shows your company.** Your logo or company name is at the top, also on the sign-in page, and your name, phone number and e-mail address from *Settings → Company & Location* are at the bottom. Without company details nothing changes.
+- **On duty now** at the top of the dashboard: every open shift with its driver, start and state (on a job and where, on a break, or on shift), with a hint if a shift has been open for more than 16 hours. The dashboard refreshes every 60 seconds. Visible with the permission `workshifts.view`.
 - **Break reminder** under *Settings → Company & Location*: a notice in the driver view after a set number of hours without a break. Off by default.
 - **Paid short breaks:** breaks up to a set number of minutes can count as working time. By default every break is deducted. A change applies to shifts that start afterwards.
 - **Shift export as PDF and CSV**, for the office under *Work Shifts* and for drivers in My Area. The PDF covers one driver and up to 500 shifts; the CSV has no limit.
@@ -28,14 +33,18 @@ Drivers can record breaks, also without a signal, and get their own area with th
 
 - **The retention period now also covers shifts.** If automatic deletion is switched on, finished shifts older than the period that have no jobs are deleted together with their breaks and change log. Until now they were kept forever. Export them first if you need them longer.
 - **Deleting the last job of a shift no longer deletes the shift**, because it is a record of working time. Only the shift created for a job added afterwards goes with its job.
-- **Driver report:** shows shift time, breaks and working time. The sum of job durations, formerly *Total Work Hours* (“Gesamt-Arbeitsstunden”), is now called *Total Time on Jobs* (“Gesamt-Einsatzzeit”).
+- **Durations look the same everywhere:** `1:30 h`, `25 min` or `< 1 min` on the dashboard, in jobs, reports, the customer portal and PDFs, rounded to the nearest minute like the CSV. Shift tables and the shift export keep hours and minutes (h:mm) and say so in the column heading.
+- **Driver report:** shows shift time, breaks and working time. The sum of job durations, formerly *Total Work Hours* (“Gesamt-Arbeitsstunden”), is now called *Total Time on Jobs* (“Gesamt-Einsatzzeit”). The dashboard, the customer report and the customer portal use the same term.
 - A job cannot be added afterwards for a time in which the driver was on a break.
+- **The supplied privacy notice for drivers** now also covers shift and break times and the buffering of late locations for up to 24 hours. It no longer claims that the phone sends locations only during jobs: OwnTracks can send them at other times too, and the server discards them. Your own text and notices already confirmed stay as they are, and nobody has to confirm again. If you use your own text, check whether it needs these points.
+- Pages load with far fewer database queries: the brand setting is read once per request instead of once per text.
 - Drivers can no longer edit their name and e-mail address or delete their account themselves; they find their details in My Area.
 - The English interface says *Privacy notice* and *Driver data export* instead of *GDPR …*.
 - **Updater:** it no longer offers a version older than the installed one. Test installations can set `SCHNEESPUR_UPDATE_CHANNEL=beta` in `.env` to receive versions before their release; a corrected beta with the same version number is offered again. Without this setting nothing changes: you only get stable releases.
 
 ### Fixed
 
+- **Security: links in e-mails no longer follow a foreign host name.** The link for resetting a staff password was built from the host name of the request, so a forged request could send a link that led to a foreign site. If host name or port differ from `APP_URL` in `.env`, links now use `APP_URL`. If it is missing or still `http://localhost`, the request is used as before. Check `APP_URL` after moving to another domain, and include the port or subfolder if your installation uses one.
 - **The driver data export was incomplete.** The files for jobs, shifts and locations contained only their header rows. They now contain the data, plus breaks, break changes and, in the export of a single driver, the photos.
 - **On servers with older MySQL/MariaDB defaults, ending a job or shift could overwrite its start time.** This affects databases with `explicit_defaults_for_timestamp` switched off, the default in MySQL 5.7 and in MariaDB before 10.10. The update corrects the tables. Wrong times that are already stored are not corrected.
 - If the driver is signed out or has to confirm a new privacy notice while actions are waiting to be sent, the driver pages now say so and link to the sign-in. The waiting actions are kept and sent afterwards.
@@ -44,13 +53,16 @@ Drivers can record breaks, also without a signal, and get their own area with th
 - Shifts of anonymized drivers caused an error in the shift list and on the shift page.
 - Starting a job without a job type now says which field is missing.
 - The button for renaming a job type says *Save* instead of *Save settings*.
-- **GPS points that arrive late are stored with the right job.** A point is assigned by its own time, so points from a dead spot are no longer lost after the job has ended or added to the next customer's job. If a job was ended without a signal, points recorded after its end are removed from it as soon as the end arrives. Points from outside a job are still not kept, and a point delivered twice is stored once. Points of a job that was also *started* without a signal can still be missing if they arrive before the start.
+- **GPS points that arrive late are stored with the right job.** A point is assigned by its own time, so points from a dead spot are no longer lost after the job has ended or added to the next customer's job. If a job was ended without a signal, points recorded after its end are removed from it as soon as the end arrives. A point delivered twice is stored once.
+- **Jobs driven entirely without a signal keep their GPS track.** The phone often sends the points before the server knows the job. Points that arrive more than two minutes late and match no known job, and points recorded after a job end that was reported late, are now buffered for up to 24 hours after they were recorded and added to the job once it arrives. After that they are no longer used and are deleted. Points that arrive on time outside a job are still never stored. The buffer is not shown anywhere; it is only part of the driver data export and is deleted when a driver is anonymized or deleted. Jobs added afterwards get no points.
 - Drivers can reach the form for adding a job afterwards from *My Jobs*. Its fields are large enough for a phone, and the selected object is kept after an input error, also in the office form.
 - E-mails to customers greet the contact person of the object or the customer, otherwise the customer by name, and no longer the object.
+- A location is no longer rejected when the phone reports its battery level as unknown.
 - Weather in reports, the portal and the driver view lists the start of the job before its end.
 - The privacy notice shows the date its text was last saved instead of today's date, and its headings and lists are formatted.
 - *Alerts* with *All types* lists all alerts instead of asking for a type.
 - After an update the dashboard no longer offers the version that has just been installed.
+- The driver view no longer hangs on *Uploading…* if the phone cannot read an image, and a photo whose upload fails is kept and sent again instead of being lost.
 - Password errors name the field in the chosen language, and the local backup target has a readable name.
 - Icon buttons and search fields have names for screen readers, and two pages fit small phone screens.
 

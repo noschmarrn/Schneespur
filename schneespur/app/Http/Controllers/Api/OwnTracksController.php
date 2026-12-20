@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Events\GpsPointReceived;
 use App\Http\Controllers\Controller;
 use App\Models\GpsPoint;
+use App\Models\Job;
 use App\Services\JobLifecycleService;
+use App\Services\PendingGpsPoints;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -57,20 +59,41 @@ class OwnTracksController extends Controller
 
         $job = $lifecycle->findJobAt($request->user(), (int) $validated['tst'], $activeJob);
 
-        if ($job === null) {
-            return response()->json([], 200);
-        }
-
-        // OwnTracks sendet ohne Bestätigung erneut: derselbe Punkt bleibt eine Zeile.
-        GpsPoint::firstOrCreate(['job_id' => $job->id, 'timestamp' => (int) $validated['tst']], [
-            'user_id' => $request->user()->id,
+        $point = [
+            'timestamp' => (int) $validated['tst'],
             'lat' => $validated['lat'],
             'lon' => $validated['lon'],
             'altitude' => $validated['alt'] ?? null,
-            'battery' => $validated['batt'] ?? null,
+            // -1 heißt „unbekannt“ und paßt nicht in die Spalte; der Standort soll trotzdem ankommen.
+            'battery' => $batt !== null && $batt >= 0 && $batt <= 100 ? $batt : null,
             'velocity' => $validated['vel'] ?? null,
             'accuracy' => $validated['acc'] ?? null,
-        ]);
+        ];
+
+        $pending = app(PendingGpsPoints::class);
+
+        // Beginn oder Ende können in diesem Moment nachgereicht werden. Dann liegt der Punkt im Zwischenspeicher
+        // und wird neu zugeordnet; hat ihn inzwischen ein Einsatz übernommen, gibt release() ihn nicht mehr her.
+        $reassign = function () use ($lifecycle, $pending, $request, $point): ?Job {
+            $job = $lifecycle->findJobAt($request->user(), $point['timestamp'], $lifecycle->findActiveJob($request->user()));
+
+            return $job !== null && $pending->release($request->user(), $point['timestamp']) ? $job : null;
+        };
+
+        if ($job === null) {
+            $sentAt = $request->input('created_at');
+            $job = $pending->hold($request->user(), $point, is_numeric($sentAt) ? (int) $sentAt : null) ? $reassign() : null;
+        }
+
+        while ($job !== null) {
+            // OwnTracks sendet ohne Bestätigung erneut: derselbe Punkt bleibt eine Zeile.
+            GpsPoint::firstOrCreate(
+                ['job_id' => $job->id, 'timestamp' => $point['timestamp']],
+                ['user_id' => $request->user()->id] + $point,
+            );
+
+            $job = $job->ended_at === null && $pending->endedBefore($job, $point['timestamp']) ? $reassign() : null;
+        }
 
         return response()->json([], 200);
     }

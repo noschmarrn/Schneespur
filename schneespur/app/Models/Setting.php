@@ -13,6 +13,13 @@ class Setting extends Model
         'type',
     ];
 
+    protected static function booted(): void
+    {
+        $forget = fn () => app()->forgetInstance('brand.slug');
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
     public static function get(string $key, mixed $default = null): mixed
     {
         try {

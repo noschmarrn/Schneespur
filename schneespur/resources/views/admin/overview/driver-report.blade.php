@@ -76,7 +76,7 @@
             <div class="bg-white rounded-lg shadow p-4">
                 <dt class="text-sm font-medium text-gray-500">{{ __('overview.driver_report_total_hours') }}</dt>
                 <dd class="mt-1 text-2xl font-semibold text-gray-900">
-                    {{ format_hours((int) round($totalMinutes * 60)) }}
+                    {{ format_duration($totalMinutes * 60) }}
                 </dd>
             </div>
 
@@ -110,22 +110,22 @@
                 </div>
                 <div class="bg-white rounded-lg shadow p-4">
                     <dt class="text-sm font-medium text-gray-500">{{ __('overview.driver_report_shift_total') }}</dt>
-                    <dd class="mt-1 text-2xl font-semibold text-gray-900">{{ format_hours($shiftTotals['shift_seconds']) }}</dd>
+                    <dd class="mt-1 text-2xl font-semibold text-gray-900">{{ $shiftTotals['shifts'] ? format_duration($shiftTotals['shift_seconds']) : '–' }}</dd>
                 </div>
                 <div class="bg-white rounded-lg shadow p-4">
                     <dt class="text-sm font-medium text-gray-500">{{ __('me.breaks_total') }}</dt>
-                    <dd class="mt-1 text-2xl font-semibold text-gray-900">{{ format_hours($shiftTotals['break_seconds']) }}</dd>
+                    <dd class="mt-1 text-2xl font-semibold text-gray-900">{{ $shiftTotals['break_seconds'] ? format_duration($shiftTotals['break_seconds']) : '–' }}</dd>
                     @if($shiftTotals['deducted_seconds'] !== $shiftTotals['break_seconds'])
-                        <dd class="mt-1 text-xs text-gray-500">{{ __('me.breaks_deducted') }} {{ format_hours($shiftTotals['deducted_seconds']) }}</dd>
+                        <dd class="mt-1 text-xs text-gray-500">{{ __('me.breaks_deducted') }} {{ $shiftTotals['deducted_seconds'] ? format_duration($shiftTotals['deducted_seconds']) : '–' }}</dd>
                     @endif
                 </div>
                 <div class="bg-white rounded-lg shadow p-4">
                     <dt class="text-sm font-medium text-gray-500">{{ __('me.work_time') }}</dt>
-                    <dd class="mt-1 text-2xl font-semibold text-gray-900">{{ format_hours($shiftTotals['work_seconds']) }}</dd>
+                    <dd class="mt-1 text-2xl font-semibold text-gray-900">{{ $shiftTotals['shifts'] ? format_duration($shiftTotals['work_seconds']) : '–' }}</dd>
                 </div>
                 <div class="bg-white rounded-lg shadow p-4">
                     <dt class="text-sm font-medium text-gray-500">{{ __('overview.driver_report_shift_avg') }}</dt>
-                    <dd class="mt-1 text-2xl font-semibold text-gray-900">{{ $shiftTotals['shifts'] ? format_hours((int) round($shiftTotals['shift_seconds'] / $shiftTotals['shifts'])) : '–' }}</dd>
+                    <dd class="mt-1 text-2xl font-semibold text-gray-900">{{ $shiftTotals['shifts'] ? format_duration($shiftTotals['shift_seconds'] / $shiftTotals['shifts']) : '–' }}</dd>
                 </div>
             </dl>
         @else
@@ -166,7 +166,7 @@
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ format_time($job->ended_at) }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
                                     @if($job->ended_at)
-                                        {{ format_hours((int) $job->started_at->diffInSeconds($job->ended_at)) }}
+                                        {{ $job->durationFormatted() }}
                                     @else
                                         <span class="inline-flex items-center rounded-full px-2 py-1 text-xs font-medium bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20">
                                             {{ __('overview.active_badge') }}

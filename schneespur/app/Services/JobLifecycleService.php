@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\DB;
 class JobLifecycleService
 {
     /** Handyuhren laufen per Mobilfunk/NTP auf Sekunden genau; mehr Vorlauf wäre ein Standort außerhalb des Einsatzes. */
-    private const GPS_CLOCK_TOLERANCE_SECONDS = 60;
+    public const GPS_CLOCK_TOLERANCE_SECONDS = 60;
 
     /**
      * Fahrzeugpflicht laut Filter (z. B. GPS-Modul). $context: 'start' | 'manual'.
@@ -169,6 +169,8 @@ class JobLifecycleService
                 $this->persistLifecycleFields(LifecyclePoint::JobStart, $job, $extra, $user);
 
                 // Erst jetzt: ein Modul (tour) schreibt die echte Startzeit im Lifecycle-Feld.
+                app(PendingGpsPoints::class)->moveToJob($job);
+
                 return [$job, $this->closeOpenBreak($shift, $job->started_at)];
             });
         } catch (UniqueConstraintViolationException $e) {
@@ -239,12 +241,10 @@ class JobLifecycleService
 
             $job->save();
 
-            // Ohne Netz beendet: Bis das Ende ankam, galt der Einsatz hier als laufend und bekam
-            // Punkte von danach, womöglich vom nächsten Kunden. Nur bei nachgereichtem Ende,
-            // sonst kostete eine vorgehende Handyuhr die letzten Punkte.
-            if ($job->ended_at->lt(now()->subMinute())) {
-                $job->gpsPoints()->where('timestamp', '>', $job->ended_at->getTimestamp())->delete();
-            }
+            app(PendingGpsPoints::class)->takeBackAfterEnd($job);
+
+            // Meist schon beim Start geschehen; hier kommt an, was gleichzeitig mit ihm eintraf.
+            app(PendingGpsPoints::class)->moveToJob($job);
 
             $this->persistLifecycleFields(LifecyclePoint::JobEnd, $job, $extra, $user);
 
@@ -592,6 +592,10 @@ class JobLifecycleService
      */
     private function lockShift(User $user, ?CarbonInterface $at = null): ?WorkShift
     {
+        // Überall erst der Fahrer, dann die Schicht: sonst sperrt ein Nachtrag gegenläufig, denn neue Einsätze
+        // und GPS-Punkte sperren über ihren Fremdschlüssel den Fahrer mit. Geteilt genügt dafür.
+        User::whereKey($user->id)->sharedLock()->first();
+
         $shift = $at === null ? null : WorkShift::where('user_id', $user->id)
             ->where('is_manual', false)
             ->where('started_at', '<=', $at)

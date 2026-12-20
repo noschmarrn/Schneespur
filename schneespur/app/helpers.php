@@ -5,7 +5,7 @@ use App\Models\Setting;
 function brand_slug(): string
 {
     try {
-        $slug = Setting::get('app_brand');
+        $slug = app('brand.slug');
         if ($slug !== null) {
             return $slug;
         }
@@ -57,6 +57,27 @@ function brand_mail_from_name(?string $configured): string
     // rather than a deliberate operator choice. See the note in the session.
 
     return $configured;
+}
+
+/**
+ * Absolute Adresse für Mails. route() nimmt den Host der Anfrage, und den bestimmt der
+ * Absender: ein Rücksetz-Link zeigte sonst auf dessen Seite. Weicht er von APP_URL ab,
+ * gilt APP_URL. Auf dem eigenen Host bleibt es bei route(), weil APP_URL oft ohne
+ * Unterordner eingetragen ist. Ein abweichender Port zählt als fremder Host: auf einem
+ * geteilten Server kann dort jemand anderes lauschen. Ohne APP_URL bleibt nur die Anfrage.
+ */
+function mail_route(string $name, array $parameters = []): string
+{
+    $root = (string) config('app.url');
+    // 80 und 443 gelten als gleich: hinter einem Proxy sieht PHP oft http statt https.
+    $port = fn (?int $port) => in_array($port, [80, 443], true) ? null : $port;
+
+    $own = strtolower((string) parse_url($root, PHP_URL_HOST)) === request()->getHost()
+        && $port(parse_url($root, PHP_URL_PORT)) === $port((int) request()->getPort());
+
+    return $own || ! \App\Support\TrustedHostPolicy::shouldEnforce($root)
+        ? route($name, $parameters)
+        : rtrim($root, '/').route($name, $parameters, false);
 }
 
 /**
@@ -196,7 +217,13 @@ function format_address_lines(mixed $source): array
     return app(\App\Services\Format\Formatter::class)->addressLines($source);
 }
 
-/** Dauer als Stunden:Minuten, auf die nächste Minute gerundet, z. B. 8:05. */
+/** Dauer zum Lesen: „1:30 h“, „25 min“ oder „< 1 min“. */
+function format_duration(float $seconds): string
+{
+    return app(\App\Services\Format\Formatter::class)->duration($seconds);
+}
+
+/** Dauer in Schichttabellen als Stunden:Minuten, auf die nächste Minute gerundet, z. B. 8:05. */
 function format_hours(int $seconds): string
 {
     $minutes = (int) round($seconds / 60);

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    deriveState, formFields, isRepeat, learnClock, mayReload, newClientRef, pageIsStale, reminderDue, submitRoute,
+    deriveState, formFields, isRepeat, learnClock, mayReload, newClientRef, pageIsStale, queuedPhotos, reminderDue, submitRoute,
 } from '../../resources/js/services/driver-state.js';
 
 const T0 = Date.parse('2026-12-20T06:00:00Z');
@@ -234,4 +234,23 @@ test('a missing server time neither makes stale nor moves the clock', () => {
     const known = { answeredAt: T0, offset: 5 };
     assert.equal(age({ answeredAt: undefined }), false);
     assert.equal(learnClock(known, undefined, DEVICE, true), known);
+});
+
+test('queued photos belong to their job and disappear once the server lists them', () => {
+    const photo = (ref, data) => ({ url: '/driver/job/photo', data: { photo_ref: ref, ...data } });
+    const entries = [
+        start('a', 1), photo('p1', { client_ref: 'a' }), photo('p2', { job_id: 5 }), photo('p3', { client_ref: 'b' }), photo('p4', { job_id: 6 }),
+    ];
+    const refs = (job) => queuedPhotos(entries, job).map((e) => e.data.photo_ref);
+
+    assert.deepEqual(refs({ id: null, client_ref: 'a' }), ['p1']);
+    assert.deepEqual(refs({ id: 5, client_ref: 'a', photos: [] }), ['p1', 'p2']);
+    assert.deepEqual(refs({ id: 5, client_ref: 'a', photos: [{ client_ref: 'p1' }, { client_ref: null }] }), ['p2']);
+    assert.deepEqual(refs(null), []);
+});
+
+test('photos change nothing about the shown state', () => {
+    const photo = { url: '/driver/job/photo', data: { photo_ref: 'p', client_ref: 'a' }, timestamp: T0 + 2 * MIN };
+    const base = server();
+    assert.deepEqual(deriveState(base, [start('a', 1), photo]), deriveState(base, [start('a', 1)]));
 });

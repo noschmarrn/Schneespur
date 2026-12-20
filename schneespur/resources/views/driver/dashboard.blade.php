@@ -45,6 +45,24 @@
                x-text="phoneBattery ? batteryTemplate.replace(':level', phoneBattery.level) : ''"></p>
         </div>
 
+        {{-- Fotos, die der Server nicht angenommen hat: in jedem Zustand sichtbar, bis der Fahrer entscheidet. --}}
+        <section x-show="failedPhotos.length > 0" x-cloak data-failed-photos
+                 class="rounded-lg p-4 bg-red-900/50 border border-red-700 space-y-3" role="status">
+            <p class="text-sm font-semibold text-red-200">{{ __('driver.photo_failed_title') }}</p>
+            <template x-for="photo in failedPhotos" :key="photo.id">
+                <div class="flex items-center gap-3">
+                    <a :href="photo.thumbnail_url" target="_blank" class="block h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-gray-700">
+                        <img :src="photo.thumbnail_url" alt="{{ __('driver.dash_photo_alt') }}" class="h-full w-full object-cover">
+                    </a>
+                    <p class="flex-1 text-sm text-red-200" x-text="photo.reason"></p>
+                    <button type="button" @click="discardPhoto(photo.id)"
+                            class="min-h-[44px] shrink-0 rounded-lg border border-red-700 px-3 text-sm font-medium text-red-200 hover:bg-red-900 focus:outline-none focus:ring-2 focus:ring-red-400">
+                        {{ __('driver.photo_discard') }}
+                    </button>
+                </div>
+            </template>
+        </section>
+
         {{-- Erinnerung an die Pause. Im Einsatz ohne Knopf: das Einsatzende hat eigene
              Felder und löst Nachweis und Kundenmail aus. --}}
         <div x-show="reminderVisible" x-cloak
@@ -224,10 +242,9 @@
 
                     {{-- Camera button --}}
                     <div>
-                        {{-- Offline warning --}}
-                        <p x-show="!photosPossible && photosRemaining > 0"
+                        <p x-show="(!photosPossible || !isOnline) && photosRemaining > 0"
                            class="mb-2 text-sm text-amber-400"
-                           x-text="isOnline ? @js(__('driver.dash_photo_pending_hint')) : @js(__('driver.dash_photo_offline_hint'))"></p>
+                           x-text="photosPossible ? @js(__('driver.dash_photo_offline_hint')) : @js(__('driver.dash_photo_pending_hint'))"></p>
 
                         <label
                             class="flex items-center justify-center gap-2 w-full min-h-[56px] px-6 py-4 text-white text-lg font-semibold rounded-xl shadow-lg transition cursor-pointer"
@@ -254,8 +271,9 @@
                     {{-- Photo gallery --}}
                     <div class="grid grid-cols-3 gap-2" x-show="photos.length > 0">
                         <template x-for="photo in photos" :key="photo.id">
-                            <a :href="photo.full_url" target="_blank" class="block aspect-square rounded-lg overflow-hidden bg-gray-700">
-                                <img :src="photo.thumbnail_url" :alt="photo.caption || '{{ __('driver.dash_photo_alt') }}'" class="w-full h-full object-cover">
+                            <a :href="photo.full_url" target="_blank" class="relative block aspect-square rounded-lg overflow-hidden bg-gray-700">
+                                <img x-show="photo.thumbnail_url" :src="photo.thumbnail_url" :alt="photo.caption || '{{ __('driver.dash_photo_alt') }}'" class="w-full h-full object-cover">
+                                <span x-show="photo.status" x-text="photo.status" class="absolute inset-x-0 bottom-0 bg-amber-950/90 px-1 py-0.5 text-center text-xs font-medium text-amber-100"></span>
                             </a>
                         </template>
                     </div>
@@ -394,6 +412,9 @@
                 selectedVehicleId: {{ $defaultVehicleId ?? 'null' }},
                 defaultVehicleId: {{ $defaultVehicleId ?? 'null' }},
                 photos: [],
+                failedPhotos: [],
+                // Bild-Adressen der Fotos, die noch auf dem Gerät liegen (Eintrags-ID → blob:).
+                photoUrls: {},
                 photoUploading: false,
                 maxPhotos: {{ \App\Services\PhotoService::MAX_PHOTOS_PER_JOB }},
                 photosRemaining: {{ \App\Services\PhotoService::MAX_PHOTOS_PER_JOB }},
@@ -420,8 +441,19 @@
                 notSavedLabel: @js(__('driver.offline_not_saved')),
                 breakEndedLabel: @js(__('driver.break_ended_by_job')),
 
-                // Ohne ID kennt der Server den Einsatz noch nicht, ein Foto hinge am falschen.
-                get photosPossible() { return this.isOnline && !!this.activeJob.id; },
+                photoLabels: @js([
+                    'waiting' => __('driver.photo_waiting'),
+                    'sent' => __('driver.photo_sent'),
+                    'queued' => __('driver.photo_queued'),
+                    'not_saved' => __('driver.photo_not_saved'),
+                    'unreadable' => __('driver.photo_unreadable'),
+                    'too_large' => __('driver.photo_too_large'),
+                    'failed' => __('driver.photo_failed_retry'),
+                    'discard_confirm' => __('driver.photo_discard_confirm'),
+                ]),
+
+                // Ohne ID und Kennung (Start über ein Modul) hinge ein Foto womöglich am falschen Einsatz.
+                get photosPossible() { return !!(this.activeJob.id || this.activeJob.client_ref); },
 
                 get photoButtonLabel() {
                     if (this.photoUploading) return @json(__('driver.dash_photo_uploading'));
@@ -588,7 +620,8 @@
                     const queue = window.foregroundSync?.queue;
                     const pending = await this.withTimeout(queue?.getCount(), 3000).catch(() => undefined) ?? this.pendingCount;
 
-                    const route = submitRoute({ online: navigator.onLine, stale: this.stale, pending });
+                    // Ein Seitenwechsel bräche einen laufenden Foto-Upload ab.
+                    const route = submitRoute({ online: navigator.onLine, stale: this.stale, pending: pending + (this.photoUploading ? 1 : 0) });
                     if (route !== 'queue' && await this.submitNatively(form, route === 'refresh')) return true;
 
                     if (isRepeat(this.view, form.action)) return false;
@@ -651,8 +684,10 @@
 
                 async applyState() {
                     let entries = [];
+                    let failed = [];
                     try {
                         entries = await window.foregroundSync.queue.getUnanswered(this.answeredAt);
+                        failed = (await window.foregroundSync.queue.getFailed()).filter(entry => entry.data?.photo_ref);
                     } catch (e) {
                         // Keine Warteschlange (z. B. privates Fenster): nur der Serverzustand.
                     }
@@ -666,12 +701,11 @@
                     }
 
                     this.activeJob = view.job ? this.describeJob(view.job) : {};
-                    this.photos = this.activeJob.photos || [];
-                    this.photosRemaining = this.activeJob.photos_remaining ?? (this.maxPhotos - this.photos.length);
                     this.jobStartedFormatted = view.job ? this.formatTime(view.job.started_at) : '';
                     this.shiftStartedFormatted = view.shift ? this.formatTime(view.shift.started_at) : '';
                     this.breakStartedFormatted = view.break ? this.formatTime(view.break.started_at) : '';
                     this.view = view;
+                    this.showPhotos(entries, failed);
                     this.state = view.state;
 
                     if (view.state === 'job_active') {
@@ -686,6 +720,44 @@
                     }
                     this.updateTimers();
                     this.updateHeaderBadge(view.state);
+                },
+
+                showPhotos(entries, failed) {
+                    const { queuedPhotos } = window.schneespurDriverState;
+                    const job = this.view.job;
+                    const waiting = queuedPhotos(entries, job);
+                    // Vorübergehend Gescheitertes geht noch hinaus und belegt seinen Platz.
+                    const stuck = queuedPhotos(failed, job).filter(entry => entry.failedReason === 'max_retries');
+
+                    const urls = {};
+                    for (const { id, photo } of [...waiting, ...failed]) {
+                        if (photo) urls[id] = this.photoUrls[id] ?? URL.createObjectURL(new Blob([photo.bytes], { type: photo.type }));
+                    }
+                    for (const [id, url] of Object.entries(this.photoUrls)) {
+                        if (!urls[id]) URL.revokeObjectURL(url);
+                    }
+                    this.photoUrls = urls;
+
+                    this.photos = [...(this.activeJob.photos ?? []), ...waiting.map(entry => ({
+                        id: 'local-' + entry.id,
+                        thumbnail_url: urls[entry.id] ?? null,
+                        full_url: urls[entry.id] ?? null,
+                        caption: null,
+                        status: entry.photo ? this.photoLabels.waiting : this.photoLabels.sent,
+                    }))];
+                    this.photosRemaining = (this.activeJob.photos_remaining ?? this.maxPhotos) - waiting.length - stuck.length;
+                    this.failedPhotos = failed.map(entry => ({
+                        id: entry.id,
+                        thumbnail_url: urls[entry.id],
+                        reason: entry.failedMessage || this.photoLabels[entry.failedReason] || this.photoLabels.failed,
+                    }));
+                },
+
+                async discardPhoto(id) {
+                    if (!window.confirm(this.photoLabels.discard_confirm)) return;
+                    await window.foregroundSync.queue.discardFailed(id);
+                    window.dispatchEvent(new CustomEvent('queue:changed'));
+                    await this.applyState();
                 },
 
                 describeJob(job) {
@@ -833,73 +905,126 @@
                     if (textEl) textEl.textContent = text;
                 },
 
+                /** @returns {Promise<File>} höchstens 1920 px, wie der Server speichert; wirft, wenn der Browser das Bild nicht lesen kann (HEIC) */
                 async resizeImage(file, maxPx = 1920) {
-                    return new Promise((resolve) => {
-                        const img = new Image();
-                        img.onload = () => {
-                            let { width, height } = img;
-                            if (width <= maxPx && height <= maxPx) {
-                                resolve(file);
-                                return;
-                            }
-                            const ratio = Math.min(maxPx / width, maxPx / height);
-                            width = Math.round(width * ratio);
-                            height = Math.round(height * ratio);
-                            const canvas = document.createElement('canvas');
-                            canvas.width = width;
-                            canvas.height = height;
-                            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-                            canvas.toBlob((blob) => {
-                                resolve(new File([blob], file.name, { type: 'image/jpeg' }));
-                            }, 'image/jpeg', 0.80);
-                        };
-                        img.src = URL.createObjectURL(file);
-                    });
+                    const url = URL.createObjectURL(file);
+                    try {
+                        const img = await new Promise((resolve, reject) => {
+                            const img = new Image();
+                            img.onload = () => resolve(img);
+                            img.onerror = () => reject(new Error('unreadable image'));
+                            img.src = url;
+                        });
+                        const ratio = Math.min(1, maxPx / img.width, maxPx / img.height);
+                        if (ratio === 1 && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return file;
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.round(img.width * ratio);
+                        canvas.height = Math.round(img.height * ratio);
+                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.80));
+                        if (!blob) throw new Error('canvas failed');
+                        return new File([blob], file.name.replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' });
+                    } finally {
+                        URL.revokeObjectURL(url);
+                    }
                 },
 
                 async uploadPhoto(event) {
                     const file = event.target.files[0];
                     if (!file) return;
-                    if (this.photosRemaining <= 0 || !this.photosPossible) return;
+                    if (this.photosRemaining <= 0 || !this.photosPossible || this.photoUploading) return;
 
                     this.photoUploading = true;
+                    // Jetzt festhalten: der Einsatz kann enden, während das Foto noch unterwegs ist.
+                    const { id: jobId, client_ref: clientRef } = this.activeJob;
+                    const fields = {
+                        ...(jobId ? { job_id: jobId } : { client_ref: clientRef }),
+                        photo_ref: window.schneespurDriverState.newClientRef(),
+                        client_occurred_at: Date.now(),
+                    };
 
                     try {
-                        const resized = await this.resizeImage(file);
-                        if (this.stale) await window.foregroundSync._refreshCsrfToken();
-                        const formData = new FormData();
-                        formData.append('photo', resized);
+                        let photo;
+                        try {
+                            photo = await this.resizeImage(file);
+                        } catch (e) {
+                            this.showFlash(this.photoLabels.unreadable, true);
+                            return;
+                        }
+                        const result = navigator.onLine && jobId ? await this.sendPhoto(photo, fields) : {};
+                        if (!result.sent) await this.queuePhoto(photo, fields, result.failed);
+                    } finally {
+                        this.photoUploading = false;
+                        event.target.value = '';
+                    }
+                    window.foregroundSync?.flush();
+                },
 
-                        const resp = await fetch('{{ route("driver.job.photo.store") }}', {
+                /** @returns {Promise<{sent?: boolean, failed?: object}>} failed = vom Server abgelehnt; leer = nicht angekommen */
+                async sendPhoto(photo, fields) {
+                    try {
+                        if (this.stale) await this.withTimeout(window.foregroundSync._refreshCsrfToken(), 8000);
+                        const formData = new FormData();
+                        formData.append('photo', photo);
+                        for (const [name, value] of Object.entries(fields)) formData.append(name, value);
+
+                        const resp = await this.withTimeout(fetch('{{ route("driver.job.photo.store") }}', {
                             method: 'POST',
                             headers: {
                                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                                 'Accept': 'application/json',
                             },
                             body: formData,
-                        });
+                        }), 60000);
 
-                        if (resp.ok) {
-                            const data = await resp.json();
-                            this.photos.push({
+                        if (resp.status === 422 || resp.status === 413) {
+                            const { message } = await resp.json().catch(() => ({}));
+                            return { failed: { reason: resp.status === 413 ? 'too_large' : 'rejected', message } };
+                        }
+                        if (!resp.ok) return {};
+
+                        const data = await resp.json();
+                        if (!data.id) return {};
+                        const job = this.server?.job;
+                        if (job?.id === fields.job_id && !job.photos.some(p => p.id === data.id)) {
+                            job.photos.push({
                                 id: data.id,
                                 thumbnail_url: data.thumbnail_url,
                                 full_url: data.thumbnail_url.replace('/thumbs/', '/'),
                                 caption: null,
+                                client_ref: fields.photo_ref,
                             });
-                            this.photosRemaining = data.photos_remaining ?? (this.maxPhotos - this.photos.length);
-                        } else if (resp.status === 422) {
-                            const errData = await resp.json();
-                            if (errData.message) {
-                                this.showFlash(errData.message);
-                            }
+                            job.photos_remaining = data.photos_remaining;
                         }
+                        await this.applyState();
+                        return { sent: true };
                     } catch (e) {
-                        // silently fail — photo will appear on next poll
-                    } finally {
-                        this.photoUploading = false;
-                        event.target.value = '';
+                        // Netz weg, Sitzung weg, Umleitung. Kam das Foto doch an, erkennt der Server es an photo_ref.
+                        return {};
                     }
+                },
+
+                /** Mit `failed` wartet das Foto nicht, sondern steht mit Grund unter „Nicht übertragene Fotos“. */
+                async queuePhoto(photo, fields, failed) {
+                    try {
+                        await window.foregroundSync.queue.addRequest({
+                            url: '{{ route("driver.job.photo.store") }}',
+                            method: 'POST',
+                            data: fields,
+                            photo: { bytes: await photo.arrayBuffer(), type: photo.type, name: photo.name },
+                            failed,
+                        });
+                    } catch (e) {
+                        // Speicher voll oder gesperrt: das Foto ist weg, das muß der Fahrer sofort sehen.
+                        this.showFlash([failed?.message, this.photoLabels.not_saved].filter(Boolean).join(' '), true);
+                        return;
+                    }
+                    // Bitte an den Browser, Wartendes bei Platzmangel nicht wegzuräumen.
+                    navigator.storage?.persist?.().catch(() => {});
+                    window.dispatchEvent(new CustomEvent('queue:changed'));
+                    await this.applyState();
+                    if (!failed) this.showFlash(this.photoLabels.queued);
                 },
 
                 destroy() {

@@ -20,6 +20,7 @@ class JobPhoto extends Model
         'caption',
         'taken_at',
         'sort_order',
+        'client_ref',
     ];
 
     protected function casts(): array

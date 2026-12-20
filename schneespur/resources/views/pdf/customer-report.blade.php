@@ -185,7 +185,7 @@
                 </tr>
                 <tr>
                     <td class="label">{{ __('job.pdf_cover_total_duration') }}</td>
-                    <td class="value">{{ intdiv((int) $coverData['totalMinutes'], 60) }}:{{ str_pad((int) $coverData['totalMinutes'] % 60, 2, '0', STR_PAD_LEFT) }} h</td>
+                    <td class="value">{{ format_duration($coverData['totalMinutes'] * 60) }}</td>
                 </tr>
             </table>
         </div>

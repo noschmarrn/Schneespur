@@ -10,8 +10,10 @@ use App\Models\JobPhoto;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\WorkShift;
 use App\Policies\JobPhotoPolicy;
 use App\Policies\JobPolicy;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Auth\Authenticatable;
 use App\Services\AlertService;
 use App\Services\Diagnostic\DiagnosticManager;
@@ -62,6 +64,7 @@ use App\Services\Scheduler\Tasks\QueueWorkTask;
 use App\Services\Scheduler\Tasks\MigratePublicMediaTask;
 use App\Services\Scheduler\Tasks\RetentionDeleteTask;
 use App\Services\Scheduler\Tasks\PurgeModuleLogsTask;
+use App\Services\Scheduler\Tasks\PurgePendingGpsTask;
 use App\Services\Scheduler\Tasks\UpdateCheckTask;
 use App\Services\Storage\LocalStorageBackend;
 use App\Services\Storage\MediaAccessRegistry;
@@ -147,6 +150,10 @@ class AppServiceProvider extends ServiceProvider
             return $registry;
         });
 
+        // BrandedTranslator fragt bei jedem __() danach. scoped: gilt für eine Anfrage oder einen
+        // Queue-Auftrag; Setting verwirft den Wert bei jeder Änderung.
+        $this->app->scoped('brand.slug', fn () => Setting::get('app_brand'));
+
         $this->app->singleton(ScheduledTaskRegistry::class, function ($app) {
             $registry = new ScheduledTaskRegistry($app);
             $registry->register('retention-delete', RetentionDeleteTask::class);
@@ -154,6 +161,7 @@ class AppServiceProvider extends ServiceProvider
             $registry->register('queue-work', QueueWorkTask::class);
             $registry->register('cron-heartbeat', CronHeartbeatTask::class);
             $registry->register('purge-module-logs', PurgeModuleLogsTask::class);
+            $registry->register('purge-pending-gps', PurgePendingGpsTask::class);
             $registry->register('migrate-public-media', MigratePublicMediaTask::class);
 
             return $registry;
@@ -208,6 +216,11 @@ class AppServiceProvider extends ServiceProvider
         if (str_starts_with(config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
+
+        ResetPassword::createUrlUsing(fn (User $user, string $token) => mail_route('password.reset', [
+            'token' => $token,
+            'email' => $user->getEmailForPasswordReset(),
+        ]));
 
         Gate::policy(Job::class, JobPolicy::class);
 
@@ -693,6 +706,24 @@ class AppServiceProvider extends ServiceProvider
     {
         $registry = app(DashboardWidgetRegistry::class);
 
+        $registry->registerWidget('on-duty', [
+            'label' => 'On Duty',
+            'view' => 'admin.dashboard.widgets.on-duty',
+            'order' => 5,
+            'size' => 'full',
+            'permission' => 'workshifts.view',
+            'dataCallback' => fn () => [
+                'shifts' => WorkShift::whereNull('ended_at')
+                    ->with([
+                        'user' => fn ($q) => $q->withAnonymized(),
+                        'jobs' => fn ($q) => $q->whereNull('ended_at')->with(['customer', 'customerObject']),
+                        'breaks' => fn ($q) => $q->whereNull('ended_at'),
+                    ])
+                    ->orderBy('started_at')
+                    ->get(),
+            ],
+        ]);
+
         $registry->registerWidget('onboarding-checklist', [
             'label' => 'Onboarding Checklist',
             'view' => 'admin.dashboard.widgets.onboarding-checklist',
@@ -844,20 +875,20 @@ class AppServiceProvider extends ServiceProvider
                     ->pluck('job_count', 'month');
 
                 $durationExpr = $isSqlite
-                    ? "SUM((JULIANDAY(COALESCE(ended_at, started_at)) - JULIANDAY(started_at)) * 1440)"
-                    : "SUM(TIMESTAMPDIFF(MINUTE, started_at, COALESCE(ended_at, started_at)))";
+                    ? "ROUND(SUM((JULIANDAY(COALESCE(ended_at, started_at)) - JULIANDAY(started_at)) * 86400))"
+                    : "SUM(TIMESTAMPDIFF(SECOND, started_at, COALESCE(ended_at, started_at)))";
 
-                $seasonTotalMinutes = (int) Job::selectRaw("{$durationExpr} as total_minutes")
+                $seasonTotalSeconds = (int) Job::selectRaw("{$durationExpr} as total_seconds")
                     ->where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))
                     ->whereNotNull('ended_at')
-                    ->value('total_minutes');
+                    ->value('total_seconds');
 
                 $seasonJobCount = Job::where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))->count();
 
                 return [
                     'season' => $season,
                     'jobsPerMonth' => $jobsPerMonth,
-                    'seasonTotalMinutes' => $seasonTotalMinutes,
+                    'seasonTotalSeconds' => $seasonTotalSeconds,
                     'seasonJobCount' => $seasonJobCount,
                 ];
             },
@@ -872,25 +903,25 @@ class AppServiceProvider extends ServiceProvider
                 $season = app(SeasonService::class)->currentOrLastSeason();
                 $isSqlite = DB::getDriverName() === 'sqlite';
                 $durationExpr = $isSqlite
-                    ? "SUM((JULIANDAY(COALESCE(ended_at, started_at)) - JULIANDAY(started_at)) * 1440)"
-                    : "SUM(TIMESTAMPDIFF(MINUTE, started_at, COALESCE(ended_at, started_at)))";
+                    ? "ROUND(SUM((JULIANDAY(COALESCE(ended_at, started_at)) - JULIANDAY(started_at)) * 86400))"
+                    : "SUM(TIMESTAMPDIFF(SECOND, started_at, COALESCE(ended_at, started_at)))";
 
                 $drivers = User::withAnonymized()
                     ->drivers()
                     ->withCount(['serviceJobs as season_jobs' => fn ($q) => $q->where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))])
                     ->get();
 
-                $driverMinutes = Job::selectRaw("user_id, {$durationExpr} as total_minutes")
+                $driverSeconds = Job::selectRaw("user_id, {$durationExpr} as total_seconds")
                     ->where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))
                     ->whereNotNull('ended_at')
                     ->groupBy('user_id')
-                    ->pluck('total_minutes', 'user_id');
+                    ->pluck('total_seconds', 'user_id');
 
-                $driverRanking = $drivers->map(function ($driver) use ($driverMinutes) {
+                $driverRanking = $drivers->map(function ($driver) use ($driverSeconds) {
                     return (object) [
                         'driver' => $driver,
                         'season_jobs' => $driver->season_jobs,
-                        'total_minutes' => (int) ($driverMinutes[$driver->id] ?? 0),
+                        'total_seconds' => (int) ($driverSeconds[$driver->id] ?? 0),
                     ];
                 })->sortByDesc('season_jobs')->values();
 

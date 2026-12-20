@@ -105,8 +105,7 @@
             <div class="bg-white rounded-lg shadow p-4">
                 <dt class="text-sm font-medium text-gray-500">{{ __('overview.customer_report_total_hours') }}</dt>
                 <dd class="mt-1 text-2xl font-semibold text-gray-900">
-                    @php $h = intdiv($totalMinutes, 60); $m = $totalMinutes % 60; @endphp
-                    {{ $h > 0 ? $h . 'h ' . $m . 'min' : $m . 'min' }}
+                    {{ format_duration($totalMinutes * 60) }}
                 </dd>
             </div>
 
@@ -130,8 +129,7 @@
             <div class="bg-white rounded-lg shadow p-4">
                 <dt class="text-sm font-medium text-gray-500">{{ __('overview.customer_report_avg_duration') }}</dt>
                 <dd class="mt-1 text-2xl font-semibold text-gray-900">
-                    @php $ah = intdiv($avgDurationMinutes, 60); $am = $avgDurationMinutes % 60; @endphp
-                    {{ $ah > 0 ? $ah . 'h ' . $am . 'min' : $am . 'min' }}
+                    {{ format_duration($avgDurationMinutes * 60) }}
                 </dd>
             </div>
 
@@ -179,8 +177,7 @@
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ format_time($job->ended_at) }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
                                     @if($job->ended_at)
-                                        @php $jm = $job->started_at->diffInMinutes($job->ended_at); $jh = intdiv($jm, 60); $jr = $jm % 60; @endphp
-                                        {{ $jh > 0 ? $jh . 'h ' . $jr . 'min' : $jr . 'min' }}
+                                        {{ $job->durationFormatted() }}
                                     @else
                                         <span class="inline-flex items-center rounded-full px-2 py-1 text-xs font-medium bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20">
                                             {{ __('overview.active_badge') }}

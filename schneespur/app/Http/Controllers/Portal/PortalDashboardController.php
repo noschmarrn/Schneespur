@@ -22,16 +22,16 @@ class PortalDashboardController extends Controller
 
         $isSqlite = DB::getDriverName() === 'sqlite';
         $durationExpr = $isSqlite
-            ? "SUM((JULIANDAY(COALESCE(ended_at, started_at)) - JULIANDAY(started_at)) * 1440)"
-            : "SUM(TIMESTAMPDIFF(MINUTE, started_at, COALESCE(ended_at, started_at)))";
+            ? "ROUND(SUM((JULIANDAY(COALESCE(ended_at, started_at)) - JULIANDAY(started_at)) * 86400))"
+            : "SUM(TIMESTAMPDIFF(SECOND, started_at, COALESCE(ended_at, started_at)))";
 
-        $totalMinutes = (int) Job::selectRaw("{$durationExpr} as total_minutes")
+        $totalSeconds = (int) Job::selectRaw("{$durationExpr} as total_seconds")
             ->where('customer_id', $customer->id)
             ->whereNotNull('ended_at')
             ->where('started_at', '>=', \App\Support\LocalDay::startUtc($season->start))->where('started_at', '<', \App\Support\LocalDay::endExclusiveUtc($season->end))
-            ->value('total_minutes');
+            ->value('total_seconds');
 
-        $totalHours = app(\App\Services\Format\Formatter::class)->number($totalMinutes / 60, 1);
+        $totalHours = format_duration($totalSeconds);
 
         $lastJob = Job::where('customer_id', $customer->id)
             ->whereNotNull('ended_at')
