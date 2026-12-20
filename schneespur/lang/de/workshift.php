@@ -38,4 +38,11 @@ return [
     'break_still_running' => 'läuft noch',
     'break_error_job_running' => 'Während eines laufenden Einsatzes ist keine Pause möglich. Bitte beenden Sie zuerst den Einsatz.',
     'break_error_manual_job' => 'In diesem Zeitraum liegt eine Pause des Fahrers (:from – :to). Bitte passen Sie die Zeiten an.',
+    'break_edit_shift_running' => 'Pausen lassen sich erst ändern, wenn die Schicht beendet ist.',
+    'break_edit_end_not_after_start' => 'Das Ende der Pause muss nach ihrem Beginn liegen.',
+    'break_edit_outside_shift' => 'Die Pause muss ganz innerhalb der Schicht liegen.',
+    'break_edit_overlaps_job' => 'In diesem Zeitraum lag ein Einsatz (:from – :to). Bitte passen Sie die Zeiten an.',
+    'break_edit_overlaps_break' => 'In diesem Zeitraum gibt es schon eine Pause (:from – :to). Bitte passen Sie die Zeiten an.',
+    'break_edit_not_extending' => 'Eine Pause kann nur verlängert werden: früherer oder gleicher Beginn, späteres oder gleiches Ende, und mindestens eines davon geändert.',
+    'break_edit_not_shortening' => 'Eine Pause kann nur gekürzt werden: der neue Zeitraum muss ganz im bisherigen liegen und sich von ihm unterscheiden.',
 ];

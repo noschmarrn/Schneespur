@@ -38,4 +38,11 @@ return [
     'break_still_running' => 'still running',
     'break_error_job_running' => 'You cannot take a break while a job is running. Please end the job first.',
     'break_error_manual_job' => 'The driver was on a break during this time (:from – :to). Please adjust the times.',
+    'break_edit_shift_running' => 'Breaks can only be changed once the shift has ended.',
+    'break_edit_end_not_after_start' => 'The break must end after it starts.',
+    'break_edit_outside_shift' => 'The break must lie entirely within the shift.',
+    'break_edit_overlaps_job' => 'A job ran during this time (:from – :to). Please adjust the times.',
+    'break_edit_overlaps_break' => 'There is already a break during this time (:from – :to). Please adjust the times.',
+    'break_edit_not_extending' => 'A break can only be made longer: same or earlier start, same or later end, with at least one of them changed.',
+    'break_edit_not_shortening' => 'A break can only be made shorter: the new period must lie within the current one and differ from it.',
 ];
