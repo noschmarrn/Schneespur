@@ -1,4 +1,4 @@
-<x-driver-layout :shiftStatus="isset($shiftActive) && $shiftActive ? 'active' : 'inactive'">
+<x-driver-layout>
     <div
         {{-- No x-init="init()" here: Alpine calls the x-data object's own init()
              automatically, so writing it out runs it twice. See DriverDashboardViewTest. --}}

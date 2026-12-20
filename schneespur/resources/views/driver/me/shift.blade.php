@@ -53,8 +53,7 @@
             @if ($row->running)
                 <p class="mt-2 text-sm text-gray-400">{{ __('me.running_note') }}</p>
             @else
-                {{-- Vorbelegt mit dem Schichtbeginn, aufgerundet: 06:00:30 läge als 06:00 vor der Schicht. --}}
-                @php($begin = \App\Http\Requests\ShiftBreakPeriodRequest::inputValue($shift->started_at->copy()->ceilMinute()))
+                @php($begin = \App\Http\Requests\ShiftBreakPeriodRequest::inputValue($shift->started_at))
                 <details class="border-t border-gray-600" @if (old('form') === 'add') open @endif>
                     <summary class="flex min-h-[48px] cursor-pointer items-center font-medium text-blue-400">+ {{ __('me.add') }}</summary>
                     @include('driver.me.break-form', ['break' => null, 'start' => $begin, 'end' => $begin])

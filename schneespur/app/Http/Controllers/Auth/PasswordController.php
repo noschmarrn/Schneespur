@@ -39,6 +39,7 @@ class PasswordController extends Controller
         if ($remembered) {
             $guard->login($user, true);
         }
+        $request->session()->regenerate(true);
 
         return back()->with('status', 'password-updated');
     }

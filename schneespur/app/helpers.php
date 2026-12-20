@@ -196,10 +196,12 @@ function format_address_lines(mixed $source): array
     return app(\App\Services\Format\Formatter::class)->addressLines($source);
 }
 
-/** Dauer als Stunden:Minuten, z. B. 8:05. */
+/** Dauer als Stunden:Minuten, auf die nächste Minute gerundet, z. B. 8:05. */
 function format_hours(int $seconds): string
 {
-    return sprintf('%d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60));
+    $minutes = (int) round($seconds / 60);
+
+    return sprintf('%d:%02d', intdiv($minutes, 60), $minutes % 60);
 }
 
 /** Zeitraum; Datum steht nur dabei, wenn er über Mitternacht geht. */

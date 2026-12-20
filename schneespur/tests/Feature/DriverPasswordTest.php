@@ -163,4 +163,18 @@ class DriverPasswordTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->assertFalse($user->fresh()->password_set_by_admin);
     }
+
+    public function test_session_id_changes_with_the_password_also_without_remember_cookie(): void
+    {
+        $this->actingAs($this->user('admin'));
+        $this->get('/profile')->assertOk();
+        $before = session()->getId();
+        // Ohne Sitzungscookie vergäbe schon der nächste Request eine neue ID.
+        $this->withCookie(config('session.cookie'), $before);
+        $this->get('/profile');
+        $this->assertSame($before, session()->getId());
+
+        $this->change()->assertSessionHasNoErrors();
+        $this->assertNotSame($before, session()->getId());
+    }
 }

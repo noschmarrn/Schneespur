@@ -48,6 +48,6 @@ class WorkShift extends Model
 
     public function breakChanges(): HasMany
     {
-        return $this->hasMany(ShiftBreakChange::class);
+        return $this->hasMany(ShiftBreakChange::class)->orderBy('id');
     }
 }

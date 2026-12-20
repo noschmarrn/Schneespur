@@ -36,9 +36,17 @@
                     <div class="flex flex-wrap items-center gap-x-3 py-1 sm:h-14 sm:flex-nowrap sm:py-0">
                         <a href="{{ route('dashboard') }}" class="mr-auto text-lg font-bold tracking-wide text-white hover:text-gray-200 transition sm:mr-0">{{ brand() }}</a>
                         <div class="order-last flex w-full flex-wrap items-center gap-x-2 pb-1 sm:order-none sm:w-auto sm:flex-1 sm:flex-nowrap sm:pb-0">
-                            <span data-shift-badge class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap {{ (isset($shiftStatus) && $shiftStatus === 'active') ? 'bg-green-900 text-green-300' : 'bg-gray-700 text-gray-400' }}">
-                                <span data-shift-dot class="h-1.5 w-1.5 rounded-full {{ (isset($shiftStatus) && $shiftStatus === 'active') ? 'bg-green-400' : 'bg-gray-500' }}"></span>
-                                <span data-shift-text>{{ (isset($shiftStatus) && $shiftStatus === 'active') ? __('driver.shift_active') : __('driver.shift_inactive') }}</span>
+                            @php
+                                // Gleiche Farben wie updateHeaderBadge() in driver/dashboard.blade.php.
+                                $badge = match ($shiftStatus) {
+                                    'on_break' => ['bg-amber-900 text-amber-300', 'bg-amber-400', __('driver.break_active')],
+                                    'active' => ['bg-green-900 text-green-300', 'bg-green-400', __('driver.shift_active')],
+                                    default => ['bg-gray-700 text-gray-400', 'bg-gray-500', __('driver.shift_inactive')],
+                                };
+                            @endphp
+                            <span data-shift-badge class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap {{ $badge[0] }}">
+                                <span data-shift-dot class="h-1.5 w-1.5 rounded-full {{ $badge[1] }}"></span>
+                                <span data-shift-text>{{ $badge[2] }}</span>
                             </span>
 
                             <div x-data="connectivityIndicator()" class="flex items-center gap-1">

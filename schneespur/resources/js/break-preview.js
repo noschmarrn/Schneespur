@@ -12,7 +12,7 @@ function moments(value, stored) {
     const wall = value ? Date.parse(`${value}:00Z`) : NaN;
     if (Number.isNaN(wall)) return [];
 
-    if (stored && wallClock(Date.parse(stored)) === wall) return [Math.floor(Date.parse(stored) / 60000) * 60000];
+    if (stored && wallClock(Date.parse(stored)) === wall) return [Date.parse(stored)];
 
     return [wall - 864e5, wall + 864e5]
         .map((near) => wall - (wallClock(near) - near))
@@ -20,10 +20,10 @@ function moments(value, stored) {
 }
 
 /** „12:00–12:30 (0:30)“, leer solange die Eingabe keinen Zeitraum ergibt. */
-export function breakPreview(start, end, stored = []) {
+export function breakPreview(start, end, stored = [], extending = false) {
     // Verlängern: die Lesart, die die bisherige Pause umfaßt, geht vor.
-    const [oldStart, oldEnd] = stored.map((iso) => Math.floor(Date.parse(iso) / 60000) * 60000);
-    const extendsOld = ([s, e]) => Number(s <= oldStart && e >= oldEnd);
+    const [oldStart, oldEnd] = stored.map((iso) => Date.parse(iso));
+    const extendsOld = ([s, e]) => Number(extending && s <= oldStart && e >= oldEnd);
 
     const [best] = moments(start, stored[0])
         .flatMap((s) => moments(end, stored[1]).map((e) => [s, e]))

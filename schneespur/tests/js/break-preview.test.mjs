@@ -27,7 +27,20 @@ test('clock change: real duration, shortest reading of the double hour', () => {
 test('unchanged field keeps its stored moment', () => {
     zone('Europe/Berlin');
     const stored = ['2026-10-25T00:50:00Z', '2026-10-25T01:10:00Z'];
-    assert.equal(breakPreview('2026-10-25T02:50', '2026-10-25T02:55', stored), '02:50–02:55 (1:05)');
+    assert.equal(breakPreview('2026-10-25T02:50', '2026-10-25T02:55', stored, true), '02:50–02:55 (1:05)');
+});
+
+test('only extending prefers the reading that covers the old break', () => {
+    zone('Europe/Berlin');
+    const stored = ['2026-10-25T00:50:00Z', '2026-10-25T01:50:00Z'];
+    assert.equal(breakPreview('2026-10-25T02:50', '2026-10-25T02:55', stored), '02:50–02:55 (0:05)');
+});
+
+test('duration is rounded to the nearest minute, seconds of stored moments count', () => {
+    zone('Europe/Berlin');
+    const stored = ['2026-12-21T11:00:40Z', '2026-12-21T11:30:00Z'];
+    assert.equal(breakPreview('2026-12-21T12:00', '2026-12-21T12:30', stored), '12:00–12:30 (0:29)');
+    assert.equal(breakPreview('2026-12-21T12:00', '2026-12-21T12:30', ['2026-12-21T11:00:30Z', stored[1]]), '12:00–12:30 (0:30)');
 });
 
 test('nothing for empty, reversed or skipped times', () => {

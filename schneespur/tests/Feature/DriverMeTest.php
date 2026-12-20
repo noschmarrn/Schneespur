@@ -321,4 +321,86 @@ class DriverMeTest extends TestCase
             $this->get($page)->assertSeeInOrder(['data-shift-text', __('driver.shift_active'), '</nav>'], false);
         }
     }
+
+    private function makeJob(WorkShift $shift, string $start, string $end): void
+    {
+        $object = CustomerObject::first() ?? CustomerObject::create(['customer_id' => Customer::create(['name' => 'K'])->id, 'name' => 'O']);
+        Job::create(['customer_id' => $object->customer_id, 'customer_object_id' => $object->id, 'user_id' => $shift->user_id,
+            'work_shift_id' => $shift->id, 'type' => 'raumen', 'started_at' => $start, 'ended_at' => $end]);
+    }
+
+    public function test_typed_minutes_meet_shift_start_and_end_with_seconds(): void
+    {
+        $shift = $this->shift('2026-12-21 05:00:30', '2026-12-21 13:00:30');
+
+        $this->add($shift, '2026-12-21T06:00', '2026-12-21T06:20')->assertSessionHas('success');
+        $this->assertBreak(ShiftBreak::latest('id')->first(), '2026-12-21 05:00:30', '2026-12-21 05:20:00');
+        $this->add($shift, '2026-12-21T13:30', '2026-12-21T14:00')->assertSessionHas('success');
+        $this->assertBreak(ShiftBreak::latest('id')->first(), '2026-12-21 12:30:00', '2026-12-21 13:00:30');
+    }
+
+    public function test_typed_minutes_meet_jobs_of_any_shift_of_the_driver(): void
+    {
+        $shift = $this->shift('2026-12-21 05:00:00', '2026-12-21 14:00:00');
+        $manual = $this->shift('2026-12-21 09:00:00', '2026-12-21 11:00:30', null, ['is_manual' => true]);
+        $this->makeJob($manual, '2026-12-21 09:00:00', '2026-12-21 11:00:30');
+        $this->makeJob($shift, '2026-12-21 11:30:30', '2026-12-21 12:30:30');
+
+        $this->add($shift, '2026-12-21T12:00', '2026-12-21T12:30')->assertSessionHas('success');
+        $break = ShiftBreak::sole();
+        $this->assertBreak($break, '2026-12-21 11:00:30', '2026-12-21 11:30:30');
+
+        $break->update(['started_at' => '2026-12-21 11:10:00', 'ended_at' => '2026-12-21 11:20:00']);
+        $this->extend($break, '2026-12-21T12:00', '2026-12-21T12:30')->assertSessionHas('success');
+        $this->assertBreak($break, '2026-12-21 11:00:30', '2026-12-21 11:30:30');
+    }
+
+    public function test_typed_minutes_meet_other_breaks(): void
+    {
+        $shift = $this->shift('2026-12-21 05:00:00', '2026-12-21 14:00:00');
+        $this->pause($shift, '2026-12-21 08:50:00', '2026-12-21 09:00:30');
+        $this->pause($shift, '2026-12-21 09:30:30', '2026-12-21 09:40:00');
+
+        $this->add($shift, '2026-12-21T10:00', '2026-12-21T10:30')->assertSessionHas('success');
+        $this->assertBreak(ShiftBreak::latest('id')->first(), '2026-12-21 09:00:30', '2026-12-21 09:30:30');
+    }
+
+    public function test_no_snapping_where_it_would_turn_the_period_around(): void
+    {
+        $shift = $this->shift('2026-12-21 05:00:00', '2026-12-21 14:00:00');
+        $this->makeJob($shift, '2026-12-21 11:00:30', '2026-12-21 11:30:30');
+
+        // Gleiche Minute bleibt leer, auch wenn das Einsatzende sie zu 30 Sekunden strecken könnte.
+        $this->add($shift, '2026-12-21T12:00', '2026-12-21T12:00')
+            ->assertSessionHasErrors(['ended_at' => __('workshift.break_edit_end_not_after_start')]);
+        // Eine Minute früher ist eine echte Überschneidung.
+        $this->add($shift, '2026-12-21T12:29', '2026-12-21T12:40')->assertSessionHasErrors('ended_at');
+        $this->assertSame(0, ShiftBreak::count());
+    }
+
+    public function test_breaks_with_seconds_add_up_on_the_page(): void
+    {
+        $this->assertSame(['0:59', '1:00', '1:00', '9:00', '0:00'], array_map(format_hours(...), [3569, 3570, 3600, 32370, 29]));
+    }
+
+    public function test_foreign_shift_is_not_found_before_the_input_is_checked(): void
+    {
+        $foreign = $this->shift('2026-12-21 06:00:00', '2026-12-21 14:00:00', $this->user('Andere', 'driver'));
+        $this->add($foreign, 'quatsch', '')->assertNotFound();
+        $this->extend($this->pause($foreign, '2026-12-21 08:00:00', '2026-12-21 08:30:00'), 'quatsch', '')->assertNotFound();
+    }
+
+    public function test_badge_shows_a_running_break_on_every_driver_page(): void
+    {
+        $this->pause($this->shift('2026-12-23 06:00:00', null), '2026-12-23 11:00:00', null);
+        $this->actingAs($this->driver);
+        foreach (['/driver', '/driver/me', '/driver/jobs'] as $page) {
+            $this->get($page)->assertSeeInOrder(['data-shift-badge', 'bg-amber-900', 'data-shift-text', __('driver.break_active'), '</nav>'], false);
+        }
+    }
+
+    public function test_log_is_in_the_order_of_the_changes(): void
+    {
+        $this->assertStringContainsString('order by "id"', WorkShift::make()->breakChanges()->toSql());
+    }
 }

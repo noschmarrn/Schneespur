@@ -24,6 +24,6 @@
         </div>
     @endforeach
     <p class="text-sm text-gray-300" aria-live="polite">{{ __('me.preview') }}:
-        <strong class="text-gray-100" x-text="window.schneespurBreakPreview(start, end, stored) || '–'">–</strong></p>
+        <strong class="text-gray-100" x-text="window.schneespurBreakPreview(start, end, stored, true) || '–'">–</strong></p>
     <button type="submit" class="w-full min-h-[48px] rounded-lg bg-blue-600 px-4 text-base font-semibold text-white hover:bg-blue-500 transition">{{ $break ? __('me.extend_save') : __('me.add_save') }}</button>
 </form>
