@@ -15,6 +15,7 @@ return [
     'jobs_edit' => 'Einsätze bearbeiten',
     'jobs_delete' => 'Einsätze löschen',
     'workshifts_view' => 'Schichten anzeigen',
+    'workshifts_edit' => 'Pausen in Schichten kürzen und löschen',
     'reports_view' => 'Auswertungen & Exporte anzeigen',
     'alerts_view' => 'Warnungen anzeigen',
     'alerts_resolve' => 'Warnungen auflösen',

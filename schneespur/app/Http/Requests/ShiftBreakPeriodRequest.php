@@ -89,10 +89,10 @@ class ShiftBreakPeriodRequest extends FormRequest
             return [[$start, $end]];
         }
 
-        $snapStart = $stored?->started_at->eq($start) ? $start
+        $snapStart = $stored?->started_at?->eq($start) ? $start
             : $this->boundaries($shift, 'ended_at', $start, $stored)->push($shift->started_at)
                 ->filter(fn ($m) => $this->sameMinute($m, $start))->max() ?? $start;
-        $snapEnd = $stored?->ended_at->eq($end) ? $end
+        $snapEnd = $stored?->ended_at?->eq($end) ? $end
             : $this->boundaries($shift, 'started_at', $end, $stored)->push($shift->ended_at)
                 ->filter(fn ($m) => $this->sameMinute($m, $end))->min() ?? $end;
 

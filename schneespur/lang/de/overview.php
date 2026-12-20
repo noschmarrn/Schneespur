@@ -40,7 +40,7 @@ return [
     'driver_report_select_driver'      => 'Fahrer auswählen',
     'driver_report_no_driver_selected' => 'Bitte wählen Sie einen Fahrer aus.',
     'driver_report_total_jobs'         => 'Gesamt-Einsätze',
-    'driver_report_total_hours'        => 'Gesamt-Arbeitsstunden',
+    'driver_report_total_hours'        => 'Gesamt-Einsatzzeit',
     'driver_report_customer_count'     => 'Bediente Kunden',
     'driver_report_type_breakdown'     => 'Aufschlüsselung nach Einsatzart',
     'driver_report_shift_count'        => 'Anzahl Schichten',
@@ -48,6 +48,8 @@ return [
     'driver_report_shift_avg'          => 'Durchschnittliche Schichtdauer',
     'driver_report_no_jobs'            => 'Keine Einsätze im ausgewählten Zeitraum.',
     'driver_report_no_shifts'          => 'Keine Schichten im ausgewählten Zeitraum.',
+    'driver_report_no_jobs_or_shifts'  => 'Keine Einsätze und keine Schichten im ausgewählten Zeitraum.',
+    'driver_report_running'            => 'Eine laufende Schicht zählt erst mit, wenn sie beendet ist.',
 
     'customer_report_title'              => 'Kunden-Auswertung',
     'customer_report_select_customer'    => 'Kunde auswählen',

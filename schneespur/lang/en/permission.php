@@ -15,6 +15,7 @@ return [
     'jobs_edit' => 'Edit jobs',
     'jobs_delete' => 'Delete jobs',
     'workshifts_view' => 'View work shifts',
+    'workshifts_edit' => 'Shorten and delete breaks in work shifts',
     'reports_view' => 'View reports & exports',
     'alerts_view' => 'View alerts',
     'alerts_resolve' => 'Resolve alerts',

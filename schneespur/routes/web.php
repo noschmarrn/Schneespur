@@ -23,6 +23,7 @@ use App\Http\Controllers\Admin\CsvExportController;
 use App\Http\Controllers\Admin\CustomerPdfController;
 use App\Http\Controllers\Admin\DriverExportController;
 use App\Http\Controllers\Admin\VehicleController;
+use App\Http\Controllers\Admin\AdminShiftBreakController;
 use App\Http\Controllers\Admin\AdminWorkShiftController;
 use App\Http\Controllers\Admin\CustomerReportController;
 use App\Http\Controllers\Admin\DriverReportController;
@@ -227,6 +228,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     Route::get('/workshifts', [AdminWorkShiftController::class, 'index'])->name('workshifts.index');
     Route::get('/workshifts/{workShift}', [AdminWorkShiftController::class, 'show'])->name('workshifts.show');
+    Route::patch('/workshifts/{workShift}/breaks/{break}', [AdminShiftBreakController::class, 'shorten'])->name('workshifts.breaks.shorten');
+    Route::delete('/workshifts/{workShift}/breaks/{break}', [AdminShiftBreakController::class, 'destroy'])->name('workshifts.breaks.destroy');
 
     Route::get('/overview/daily', [OverviewController::class, 'daily'])->name('overview.daily');
     Route::get('/overview/monthly', [OverviewController::class, 'monthly'])->name('overview.monthly');
