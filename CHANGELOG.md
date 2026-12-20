@@ -6,7 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/). Unless noted, r
 
 ---
 
-## [1.4.0] — Unreleased — Breaks, My Area, shift export
+## [1.4.0] — 2026-12-20 — Breaks, My Area, shift export
 
 Drivers can record breaks, also without a signal, and get their own area with their shifts, working time and password. Working time is now calculated in one place, with breaks deducted, and can be downloaded as PDF or CSV.
 
