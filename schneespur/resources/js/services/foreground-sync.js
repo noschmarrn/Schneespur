@@ -82,8 +82,10 @@ export class ForegroundSync {
         let csrfToken;
         try {
             csrfToken = await this._refreshCsrfToken();
-        } catch {
-            window.dispatchEvent(new CustomEvent('sync:error', { detail: { reason: 'csrf_refresh_failed' } }));
+        } catch (e) {
+            // signed_out: ohne den Fahrer geht es nicht weiter (Hinweis in layouts/driver.blade.php).
+            const reason = e.signedOut ? 'signed_out' : 'csrf_refresh_failed';
+            window.dispatchEvent(new CustomEvent('sync:error', { detail: { reason } }));
             this._retryIn(CSRF_RETRY_DELAY_MS);
             return true;
         }
@@ -193,12 +195,14 @@ export class ForegroundSync {
             redirect: 'manual',
         });
         if (!response.ok) {
-            // Umgeleitet = Sitzung weg: die zwischengespeicherten Seiten dieses
-            // Fahrers gehören nicht mehr auf das Gerät.
-            if (response.type === 'opaqueredirect') {
+            // Umgeleitet = Sitzung weg oder Datenschutzhinweise neu zu bestätigen:
+            // die zwischengespeicherten Seiten dieses Fahrers gehören nicht mehr
+            // auf das Gerät.
+            const signedOut = response.type === 'opaqueredirect';
+            if (signedOut) {
                 await clearDriverCache(globalThis.caches);
             }
-            throw new Error('csrf refresh http ' + response.status);
+            throw Object.assign(new Error('csrf refresh http ' + response.status), { signedOut });
         }
         const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
         const token = doc.querySelector('meta[name="csrf-token"]')?.getAttribute('content');

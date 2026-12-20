@@ -59,6 +59,22 @@ class DriverBreakViewTest extends TestCase
         $this->assertStringContainsString(__('driver.break_start_now'), $html);
     }
 
+    /** Sonst wartet die Warteschlange still, bis jemand die Seite neu lädt. */
+    public function test_every_driver_page_can_ask_to_sign_in_again(): void
+    {
+        foreach (['de' => 'melden Sie sich neu an', 'en' => 'sign in again'] as $locale => $text) {
+            $this->driver->forceFill(['locale' => $locale])->save();
+
+            foreach (['driver.home', 'driver.jobs.index', 'driver.me'] as $route) {
+                $html = $this->actingAs($this->driver->fresh())->get(route($route))->assertOk()->getContent();
+
+                $this->assertStringContainsString($text, $html);
+                $this->assertStringContainsString("\$event.detail.reason === 'signed_out'", $html);
+                $this->assertMatchesRegularExpression('/<a href="'.preg_quote(route('driver.home'), '/').'"[^>]*>'.preg_quote(__('driver.signed_out_link', [], $locale), '/').'/', $html);
+            }
+        }
+    }
+
     public function test_the_job_forms_identify_the_job(): void
     {
         $html = $this->page();

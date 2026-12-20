@@ -224,4 +224,6 @@ return [
     'offline_not_saved' => 'This action could not be saved on your device. Please try again.',
     'queue_sending' => 'Sending your action …',
     'dash_photo_pending_hint' => 'You can add photos as soon as the job start has been sent.',
+    'signed_out_notice' => 'Your entries cannot be sent right now. Please sign in again or confirm the current privacy notice. The entries are saved on this device and will be sent afterwards.',
+    'signed_out_link' => 'Continue',
 ];

@@ -48,13 +48,20 @@ export async function clearCacheOnDriverChange(doc, storage, cachesApi) {
 
 // Beim allerersten Aufruf steuert der Service Worker die Seite noch nicht, und
 // nach einem Fahrerwechsel ist sie gerade verworfen worden. Ohne Nachladen
-// ließe sich die App dann im Funkloch nicht neu öffnen.
-export async function storeDriverPages(cachesApi, fetchApi = globalThis.fetch) {
+// ließe sich die App dann im Funkloch nicht neu öffnen. Nach einem Update
+// verweist eine alte Seite auf gelöschte Dateien; maßgeblich ist die offene Seite.
+export async function storeDriverPages(cachesApi, fetchApi = globalThis.fetch, doc = globalThis.document) {
     if (!cachesApi) return;
+    const assets = Array.from(doc?.querySelectorAll('script[src*="/build/"], link[href*="/build/"]') ?? [],
+        (el) => new URL(el.src || el.href).pathname);
     try {
         const cache = await cachesApi.open(DRIVER_CACHE);
         for (const [url, accept] of [['/driver', 'text/html'], ['/driver/job/active', 'application/json']]) {
-            if (await cache.match(url)) continue;
+            const cached = await cache.match(url);
+            if (cached) {
+                const html = url === '/driver' && assets.length ? await cached.text() : null;
+                if (html === null || assets.every((path) => html.includes(path))) continue;
+            }
             const response = await fetchApi(url, { headers: { Accept: accept }, credentials: 'same-origin', redirect: 'manual' });
             if (response.status === 200) await cache.put(url, response);
         }

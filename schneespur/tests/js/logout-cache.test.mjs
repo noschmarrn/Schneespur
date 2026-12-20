@@ -147,3 +147,25 @@ test('missing driver pages are stored, but never a redirect', async () => {
     await assert.doesNotReject(storeDriverPages(cachesApi, async () => { throw new Error('offline'); }));
     await assert.doesNotReject(storeDriverPages(undefined));
 });
+
+// Nach einem Update verweist die alte Seite auf ein gelöschtes Bündel und ginge offline nicht auf.
+test('a cached driver page without the current assets is replaced, a current one is kept', async () => {
+    const page = (hash) => ({ status: 200, text: async () => `<script src="https://x.test/build/assets/app-${hash}.js"></script>` });
+    const doc = { querySelectorAll: () => [{ src: 'https://x.test/build/assets/app-new.js' }] };
+    const old = page('old');
+    const store = new Map([['/driver', old], ['/driver/job/active', { status: 200 }]]);
+    const cachesApi = { open: async () => ({ match: async (u) => store.get(u), put: async (u, r) => { store.set(u, r); } }) };
+    const fetched = [];
+    const answer = (response) => async (url) => { fetched.push(url); return response; };
+
+    await storeDriverPages(cachesApi, answer({ status: 0, type: 'opaqueredirect' }), doc);
+    assert.equal(store.get('/driver'), old);
+
+    const fresh = page('new');
+    await storeDriverPages(cachesApi, answer(fresh), doc);
+    assert.equal(store.get('/driver'), fresh);
+
+    await storeDriverPages(cachesApi, answer(page('newer')), doc);
+    assert.equal(store.get('/driver'), fresh);
+    assert.deepEqual(fetched, ['/driver', '/driver']);
+});

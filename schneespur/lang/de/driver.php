@@ -224,4 +224,6 @@ return [
     'offline_not_saved' => 'Die Aktion konnte auf diesem Gerät nicht gespeichert werden. Bitte versuchen Sie es noch einmal.',
     'queue_sending' => 'Aktion wird übertragen …',
     'dash_photo_pending_hint' => 'Fotos sind möglich, sobald der Einsatzstart übertragen ist.',
+    'signed_out_notice' => 'Ihre Eingaben können gerade nicht gesendet werden. Bitte melden Sie sich neu an oder bestätigen Sie die neue Datenschutz-Information. Die Eingaben sind auf diesem Gerät gespeichert und werden danach gesendet.',
+    'signed_out_link' => 'Jetzt fortfahren',
 ];

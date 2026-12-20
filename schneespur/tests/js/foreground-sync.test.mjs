@@ -4,6 +4,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { ForegroundSync } from '../../resources/js/services/foreground-sync.js';
 import { SyncQueue } from '../../resources/js/services/sync-queue.js';
+import { installLogoutCacheClear } from '../../resources/js/services/logout-cache.js';
 
 // foreground-sync.js reaches for window/document/navigator/fetch directly,
 // not just IndexedDB. Plain Node has none of them (and no DOMParser), so we
@@ -280,6 +281,66 @@ test('a stale tab of driver A does not replay A entries under the server session
 
     assert.equal(sent.length, 0);
     assert.equal(await fs.queue.getCount(), 1);
+});
+
+// Ohne diesen Grund sähe der Fahrer den Rest der Schicht nur „wird übertragen“.
+test('a redirected csrf refresh asks to sign in; the entry is sent by the first run after that', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({ url: '/driver/job/end', method: 'POST', data: {} });
+    const sent = [];
+    globalThis.window.axios = axiosStub((config) => { sent.push(config.url); return Promise.resolve({ status: 200 }); });
+    const events = [];
+    globalThis.window.dispatchEvent = (event) => events.push([event.type, event.detail.reason]);
+
+    fetchStub({ ok: false, status: 0, type: 'opaqueredirect', text: async () => '' });
+    await fs.flush();
+    assert.deepEqual(events.at(-1), ['sync:error', 'signed_out']);
+    assert.equal(await fs.queue.getCount(), 1);
+
+    fetchStub(htmlResponse(htmlWithToken('after-login')));
+    await fs.flush();
+    assert.deepEqual(events.at(-1), ['sync:complete', undefined]);
+    assert.deepEqual(sent, ['/driver/job/end']);
+    fs.destroy();
+});
+
+test('a network failure during the csrf refresh does not ask to sign in', async () => {
+    const fs = new ForegroundSync();
+    await fs.queue.init();
+    await fs.queue.addRequest({ url: '/driver/job/end', method: 'POST', data: {} });
+    globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+    let reason = null;
+    globalThis.window.dispatchEvent = (event) => { if (event.type === 'sync:error') reason = event.detail.reason; };
+    await fs.flush();
+    fs.destroy();
+
+    assert.equal(reason, 'csrf_refresh_failed');
+});
+
+// Anmelden räumt die Seiten weg, nicht die Warteschlange. Die Anmeldeseite hat keine driver-id.
+test('signing in again clears the page cache but keeps the queue of the same driver', async () => {
+    asDriver(7);
+    const before = new SyncQueue();
+    await before.init();
+    await before.addRequest({ url: '/driver/job/end', method: 'POST', data: {} });
+
+    let submitListener;
+    const deleted = [];
+    let submitted = 0;
+    installLogoutCacheClear(
+        { addEventListener: (type, fn) => { submitListener = fn; } },
+        { delete: async (name) => { deleted.push(name); return true; } },
+    );
+    await submitListener({
+        target: { method: 'post', action: 'https://x.test/login', dataset: {}, submit: () => { submitted++; } },
+        preventDefault() {},
+    });
+    assert.deepEqual([deleted, submitted], [['driver-pages-cache'], 1]);
+
+    const after = new SyncQueue();
+    await after.init();
+    assert.deepEqual((await after.getPending()).map((e) => e.url), ['/driver/job/end']);
 });
 
 test('a csrf refresh that is redirected (session gone) clears the cached driver pages', async () => {

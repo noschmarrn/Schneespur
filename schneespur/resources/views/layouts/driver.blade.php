@@ -115,6 +115,15 @@
 
             {{-- Page content --}}
             <main class="flex-1 px-4 py-4 pb-24">
+                {{-- Nur für foreground-sync.js: die Warteschlange kommt ohne den Fahrer nicht weiter.
+                     Ein fehlendes Netz meldet einen anderen Grund und zeigt hier nichts. --}}
+                <div x-data="{ show: false }" x-show="show" x-cloak role="alert"
+                     x-on:sync:error.window="if ($event.detail.reason === 'signed_out') show = true"
+                     x-on:sync:complete.window="show = false"
+                     class="sticky top-2 z-30 mb-4 rounded-lg border border-amber-600 bg-amber-950 p-4 text-sm text-amber-100 shadow-lg">
+                    <p>{{ __('driver.signed_out_notice') }}</p>
+                    <a href="{{ route('driver.home') }}" class="mt-3 flex min-h-[44px] items-center justify-center rounded-lg bg-amber-500 px-4 font-semibold text-gray-900 hover:bg-amber-400 transition">{{ __('driver.signed_out_link') }}</a>
+                </div>
                 @extensionSlot('driver.content.before')
                 <x-driver-flash-message />
                 @if (Auth::user()->password_set_by_admin)
