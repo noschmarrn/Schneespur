@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Models\WorkShift;
 use App\Services\Format\Formatter;
 use App\Services\Pdf\PdfRendererRegistry;
 use App\Support\CsvCell;
@@ -18,6 +19,9 @@ use League\Csv\Writer;
 /** Schichten mit Pausen und Arbeitszeit als CSV oder PDF, ohne Kunden und Preise. Ungültige Daten zählen wie leere. */
 class ShiftExportService
 {
+    /** Mehr sprengt beim PDF-Aufbau die 128 MB und 30 Sekunden einfacher Webhoster. */
+    public const PDF_MAX_SHIFTS = 500;
+
     public function __construct(private readonly PdfRendererRegistry $renderers) {}
 
     /** @param array<int> $driverIds */
@@ -46,7 +50,7 @@ class ShiftExportService
         foreach ($driverIds as $driverId) {
             $name = User::withAnonymized()->findOrFail($driverId)->displayName();
             $rows = WorkTime::forDriver($driverId, $fromUtc, $toUtc);
-            $this->shifts($rows)->loadExists('breakChanges');
+            $this->shifts($rows);
 
             foreach ($rows as $row) {
                 $shift = $row->shift;
@@ -62,12 +66,22 @@ class ShiftExportService
                     $row->running ? '' : (string) self::minutes($row->deductedSeconds),
                     $row->running ? '' : sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60),
                     $row->running ? '' : format_number($minutes / 60, 2),
-                    implode(', ', array_filter([self::note($row), $shift->break_changes_exists ? __('export.shift_breaks_changed') : ''])),
+                    self::note($row),
                 ]);
             }
         }
 
         return $csv->toString();
+    }
+
+    public function tooLargeForPdf(User $driver, ?string $from, ?string $to): bool
+    {
+        [$fromUtc, $toUtc] = LocalDay::range($from, $to);
+
+        return WorkShift::where('user_id', $driver->id)
+            ->when($fromUtc, fn ($q) => $q->where('started_at', '>=', $fromUtc))
+            ->when($toUtc, fn ($q) => $q->where('started_at', '<', $toUtc))
+            ->count() > self::PDF_MAX_SHIFTS;
     }
 
     public function pdf(User $driver, ?string $from, ?string $to): string
@@ -145,6 +159,7 @@ class ShiftExportService
         return implode(', ', array_filter([
             $row->shift->is_manual ? __('me.manual') : '',
             $row->contained ? __('me.contained') : '',
+            $row->shift->break_changes_exists ? __('export.shift_breaks_changed') : '',
         ]));
     }
 
@@ -154,9 +169,13 @@ class ShiftExportService
         return format_date($moment) === format_date($previous) ? format_time($moment) : format_datetime($moment);
     }
 
-    /** @param list<ShiftWorkTime> $rows */
+    /**
+     * Die Schichten der Zeilen, mit der Angabe für note(), ob Pausen geändert wurden.
+     *
+     * @param  list<ShiftWorkTime>  $rows
+     */
     private function shifts(array $rows): Collection
     {
-        return new Collection(array_column($rows, 'shift'));
+        return (new Collection(array_column($rows, 'shift')))->loadExists('breakChanges');
     }
 }

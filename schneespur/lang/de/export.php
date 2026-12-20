@@ -45,6 +45,7 @@ return [
     'shift_title'             => 'Schichten',
     'shift_btn_pdf'           => 'PDF herunterladen',
     'shift_pdf_needs_driver'  => 'Bitte wählen Sie einen Fahrer und klicken Sie auf „Filtern“. Das PDF gibt es nur je Fahrer, die CSV auch für alle.',
+    'shift_pdf_too_large'     => 'Das PDF fasst höchstens :max Schichten. Bitte wählen Sie einen kürzeren Zeitraum oder laden Sie die CSV herunter.',
     'shift_period_all'        => 'Gesamter Zeitraum',
     'shift_period_from'       => 'ab :date',
     'shift_period_to'         => 'bis :date',

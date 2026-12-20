@@ -30,6 +30,10 @@ class ShiftExportController extends Controller
         if ($format === 'pdf' && ! $driver) {
             return redirect()->route('admin.workshifts.index', $filter)->with('error', __('export.shift_pdf_needs_driver'));
         }
+        if ($format === 'pdf' && $export->tooLargeForPdf($driver, $from, $to)) {
+            return redirect()->route('admin.workshifts.index', $filter)
+                ->with('error', __('export.shift_pdf_too_large', ['max' => ShiftExportService::PDF_MAX_SHIFTS]));
+        }
 
         [$fromUtc, $toUtc] = LocalDay::range($from, $to);
         $driverIds = User::withAnonymized()

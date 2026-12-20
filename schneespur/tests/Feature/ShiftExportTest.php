@@ -39,6 +39,14 @@ class ShiftReportHtmlRenderer extends DomPdfRenderer
     }
 }
 
+class ShiftReportStubRenderer extends DomPdfRenderer
+{
+    public function render(string $view, array $data, array $options = []): string
+    {
+        return '%PDF-stub';
+    }
+}
+
 class ShiftExportTest extends TestCase
 {
     use CreatesFormatFixtures;
@@ -246,6 +254,7 @@ class ShiftExportTest extends TestCase
             '23.12.2026 13:00 – Chefin hat Pause 12:00–12:45 auf 12:00–12:30 gekürzt'] as $expected) {
             $this->assertStringContainsString($expected, $text);
         }
+        $this->assertStringContainsString('gekürzt 8:30 Pausen nachträglich geändert', $text);
         $this->assertSame('Pausen nachträglich geändert', $this->rows($this->csv())[0]['Hinweis']);
     }
 
@@ -264,6 +273,37 @@ class ShiftExportTest extends TestCase
         $this->assertSame(51, substr_count($text, ' 1:00'));
         $this->assertSame(12, substr_count($text, 'gelöscht'));
         $this->assertSame(1, substr_count($text, 'Summe 0 min 51:00'));
+    }
+
+    public function test_pdf_stops_above_500_shifts_and_both_pages_say_why(): void
+    {
+        app(PdfRendererRegistry::class)->register('dompdf', ShiftReportStubRenderer::class);
+        WorkShift::insert(array_map(fn ($i) => [
+            'user_id' => $this->driver->id,
+            'started_at' => Carbon::parse('2025-01-01 06:00:00')->addDays($i),
+            'ended_at' => Carbon::parse('2025-01-01 07:00:00')->addDays($i),
+        ], range(0, 499)));
+        // Gleich viele Schichten eines anderen zählen nicht mit.
+        $this->shift('2025-01-01 06:00:00', '2025-01-01 07:00:00', user: $this->user('Andere', 'driver'));
+        $driverUrl = route('driver.me.export', ['format' => 'pdf', 'from' => '', 'to' => '']);
+        $adminUrl = route('admin.workshifts.export', ['format' => 'pdf', 'user_id' => $this->driver->id, 'started_before' => '2026-12-31']);
+        $admin = $this->admin();
+
+        $this->actingAs($this->driver)->get($driverUrl)->assertOk();
+        $this->actingAs($admin)->get($adminUrl)->assertOk();
+
+        $this->shift('2026-12-21 06:00:00', '2026-12-21 07:00:00');
+        $message = 'Das PDF fasst höchstens 500 Schichten';
+
+        $this->actingAs($this->driver)->get($driverUrl)->assertRedirect(route('driver.me', ['from' => '', 'to' => '']));
+        $this->get(route('driver.me', ['from' => '', 'to' => '']))->assertOk()->assertSee($message);
+        $this->actingAs($admin)->get($adminUrl)
+            ->assertRedirect(route('admin.workshifts.index', ['user_id' => $this->driver->id, 'started_before' => '2026-12-31']));
+        $this->get(route('admin.workshifts.index'))->assertOk()->assertSee($message);
+
+        // Kürzerer Zeitraum und CSV gehen weiter.
+        $this->get($adminUrl.'&started_after=2026-01-01')->assertOk();
+        $this->get(str_replace('format=pdf', 'format=csv', $adminUrl))->assertOk();
     }
 
     public function test_no_customer_name_in_either_format(): void

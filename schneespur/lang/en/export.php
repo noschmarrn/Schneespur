@@ -45,6 +45,7 @@ return [
     'shift_title'             => 'Shifts',
     'shift_btn_pdf'           => 'Download PDF',
     'shift_pdf_needs_driver'  => 'Please choose a driver and click "Filter". The PDF covers one driver at a time; the CSV can cover all of them.',
+    'shift_pdf_too_large'     => 'The PDF holds up to :max shifts. Please choose a shorter period or download the CSV.',
     'shift_period_all'        => 'All dates',
     'shift_period_from'       => 'from :date',
     'shift_period_to'         => 'until :date',
