@@ -9,13 +9,15 @@ use App\Exceptions\JobLifecycleException;
 use App\Http\Controllers\Controller;
 use App\Services\Extension\LifecycleFieldRegistry;
 use App\Services\JobLifecycleService;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Symfony\Component\HttpFoundation\Response;
 
 class DriverShiftController extends Controller
 {
-    public function start(Request $request): RedirectResponse
+    use RejectsQueuedActions;
+
+    public function start(Request $request): Response
     {
         $registry = app(LifecycleFieldRegistry::class);
         $validated = $request->validate(array_merge(
@@ -30,13 +32,13 @@ class DriverShiftController extends Controller
         try {
             app(JobLifecycleService::class)->startShift($request->user(), $extra, $at);
         } catch (JobLifecycleException $e) {
-            return redirect()->back()->with('error', $e->getMessage());
+            return $this->rejected($request, $e);
         }
 
         return redirect()->back()->with('success', __('workshift.started'));
     }
 
-    public function end(Request $request): RedirectResponse
+    public function end(Request $request): Response
     {
         $registry = app(LifecycleFieldRegistry::class);
         $validated = $request->validate(array_merge(
@@ -52,7 +54,7 @@ class DriverShiftController extends Controller
         try {
             $service->endShift($request->user(), $extra, $at);
         } catch (JobLifecycleException $e) {
-            return redirect()->back()->with('error', $e->getMessage());
+            return $this->rejected($request, $e);
         }
 
         return redirect()->back()->with('success', __('workshift.ended'));

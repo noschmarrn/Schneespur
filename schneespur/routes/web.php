@@ -42,6 +42,7 @@ use App\Http\Controllers\Admin\WeatherSettingsController;
 use App\Http\Controllers\Admin\FormatSettingsController;
 use App\Http\Controllers\Admin\JobTypeSettingsController;
 use App\Http\Controllers\Admin\ManualJobController as AdminManualJobController;
+use App\Http\Controllers\Driver\DriverBreakController;
 use App\Http\Controllers\Driver\DriverJobController;
 use App\Http\Controllers\Driver\DriverShiftController;
 use App\Http\Controllers\Driver\DriverPhotoController;
@@ -336,6 +337,8 @@ Route::middleware(['auth', 'dsgvo', 'driver'])->prefix('driver')->name('driver.'
     })->name('home');
     Route::post('/shift/start', [DriverShiftController::class, 'start'])->name('shift.start');
     Route::post('/shift/end', [DriverShiftController::class, 'end'])->name('shift.end');
+    Route::post('/break/start', [DriverBreakController::class, 'start'])->name('break.start');
+    Route::post('/break/end', [DriverBreakController::class, 'end'])->name('break.end');
     Route::post('/job/start', [DriverJobController::class, 'start'])->name('job.start');
     Route::post('/job/end', [DriverJobController::class, 'end'])->name('job.end');
     Route::get('/job/active', [DriverJobController::class, 'active'])->name('job.active');

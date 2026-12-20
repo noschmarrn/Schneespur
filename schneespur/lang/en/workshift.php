@@ -31,4 +31,10 @@ return [
 
     'started' => 'Shift has been started.',
     'ended' => 'Shift has been ended.',
+
+    'break_started' => 'Break started.',
+    'break_ended' => 'Break ended.',
+    'break_still_running' => 'still running',
+    'break_error_job_running' => 'You cannot take a break while a job is running. Please end the job first.',
+    'break_error_manual_job' => 'The driver was on a break during this time (:from – :to). Please adjust the times.',
 ];

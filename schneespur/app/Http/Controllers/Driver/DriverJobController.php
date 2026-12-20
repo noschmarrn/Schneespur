@@ -8,6 +8,7 @@ use App\Support\LifecycleBounds;
 use App\Exceptions\JobLifecycleException;
 use App\Http\Controllers\Controller;
 use App\Models\CustomerObject;
+use App\Models\Setting;
 use App\Models\Vehicle;
 use App\Services\Extension\JobTypeRegistry;
 use App\Services\Extension\LifecycleFieldRegistry;
@@ -15,7 +16,6 @@ use App\Services\JobLifecycleService;
 use App\Services\PhotoService;
 use App\Services\Storage\StorageBackendRegistry;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -24,6 +24,8 @@ use Illuminate\Validation\Rule;
 
 class DriverJobController extends Controller
 {
+    use RejectsQueuedActions;
+
     public function start(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         $registry = app(LifecycleFieldRegistry::class);
@@ -37,6 +39,7 @@ class DriverJobController extends Controller
             'type' => ['required', Rule::in(app(JobTypeRegistry::class)->values())],
             'vehicle_id' => $vehicleRule,
             'client_occurred_at' => ['nullable', 'integer'],
+            'client_ref' => ['nullable', 'string', 'max:64'],
         ]));
 
         $customerObject = CustomerObject::findOrFail($validated['customer_object_id']);
@@ -49,20 +52,26 @@ class DriverJobController extends Controller
             ? ClientMoment::resolve($validated['client_occurred_at'], LifecycleBounds::jobStart($service->findActiveShift($request->user())))
             : null;
 
+        $onBreak = $service->findActiveBreak($request->user()) !== null;
+
         try {
-            $service->startJob(
+            $job = $service->startJob(
                 $request->user(),
                 $customerObject,
                 $validated['type'],
                 $vehicle,
                 $extra,
                 $at,
+                $validated['client_ref'] ?? null,
             );
         } catch (JobLifecycleException $e) {
             return $this->rejected($request, $e);
         }
 
-        return redirect()->back()->with('success', __('job.started'));
+        // „warning“ bleibt stehen, „success“ verschwindet nach fünf Sekunden.
+        return $onBreak && $job->wasRecentlyCreated
+            ? redirect()->back()->with('warning', __('driver.break_ended_by_job'))
+            : redirect()->back()->with('success', __('job.started'));
     }
 
     public function end(Request $request): \Symfony\Component\HttpFoundation\Response
@@ -72,6 +81,8 @@ class DriverJobController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
             'internal_notes' => ['nullable', 'string', 'max:1000'],
             'client_occurred_at' => ['nullable', 'integer'],
+            'job_id' => ['nullable', 'integer'],
+            'client_ref' => ['nullable', 'string', 'max:64'],
         ]));
 
         $extra = Arr::only($validated, $registry->fieldKeys(LifecyclePoint::JobEnd));
@@ -90,6 +101,8 @@ class DriverJobController extends Controller
                 $validated['internal_notes'] ?? null,
                 $at,
                 ...(\App\Models\CustomerObject::travelMinutesFor($service->findActiveJob($request->user())?->customerObject, $request->only(['travel_to_minutes', 'travel_from_minutes']))),
+                jobId: isset($validated['job_id']) ? (int) $validated['job_id'] : null,
+                clientRef: $validated['client_ref'] ?? null,
             );
         } catch (JobLifecycleException $e) {
             return $this->rejected($request, $e);
@@ -110,6 +123,9 @@ class DriverJobController extends Controller
             $job->loadCount('gpsPoints')->load(['customerObject.customer', 'vehicle', 'jobPhotos']);
         }
 
+        $break = $service->findActiveBreak($user);
+        $lastBreakEnd = $shift?->breaks()->reorder()->max('ended_at');
+
         $battery = Cache::get('driver_battery:'.$user->id);
         $batteryFresh = is_array($battery) && $battery['at'] >= now()->subMinutes(30)->timestamp;
 
@@ -121,9 +137,16 @@ class DriverJobController extends Controller
             'shift' => $shift ? [
                 'id' => $shift->id,
                 'started_at' => $shift->started_at->toIso8601String(),
+                'last_break_ended_at' => $lastBreakEnd ? Carbon::parse($lastBreakEnd)->toIso8601String() : null,
             ] : null,
+            'break' => $break ? [
+                'id' => $break->id,
+                'started_at' => $break->started_at->toIso8601String(),
+            ] : null,
+            'break_reminder_minutes' => (int) Setting::get('break_reminder_minutes', 0),
             'job' => $job ? [
                 'id' => $job->id,
+                'client_ref' => $job->client_ref,
                 'object_id' => $job->customer_object_id,
                 'customer_name' => $job->customerObject?->customer?->name ?? '–',
                 'object_name' => $job->customerObject?->name,
@@ -141,18 +164,4 @@ class DriverJobController extends Controller
             ] : null,
         ]);
     }
-
-    /**
-     * Ein aus der Offline-Warteschlange nachgesendeter Aufruf (client_occurred_at)
-     * bekommt 422 statt Redirect: Axios folgte dem 302, der Eintrag galt als
-     * synchronisiert, und ein abgelehnter Start verschwand ohne Spur. So bleibt
-     * er als fehlgeschlagen stehen und der Fahrer sieht ihn.
-     */
-    private function rejected(Request $request, JobLifecycleException $e): \Symfony\Component\HttpFoundation\Response
-    {
-        return $request->has('client_occurred_at')
-            ? response($e->getMessage(), 422)
-            : redirect()->back()->with('error', $e->getMessage());
-    }
-
 }

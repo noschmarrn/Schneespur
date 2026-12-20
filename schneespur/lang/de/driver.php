@@ -210,4 +210,6 @@ return [
     'travel_toggle' => 'Anfahrt/Abfahrt angeben',
     'travel_minutes_placeholder' => 'Minuten',
     'phone_battery_low' => 'Handy-Akku (OwnTracks) :level % – bitte laden',
+    'break_ended_by_job' => 'Einsatz gestartet. Ihre Pause wurde zum Einsatzbeginn beendet. War sie kürzer, kann Ihr Betrieb sie kürzen.',
+    'error_job_not_found' => 'Der Einsatz, der beendet werden soll, wurde nicht gefunden. Ein laufender Einsatz bleibt offen.',
 ];

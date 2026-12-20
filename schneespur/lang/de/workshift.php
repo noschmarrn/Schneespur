@@ -31,4 +31,10 @@ return [
 
     'started' => 'Schicht wurde gestartet.',
     'ended' => 'Schicht wurde beendet.',
+
+    'break_started' => 'Pause wurde gestartet.',
+    'break_ended' => 'Pause wurde beendet.',
+    'break_still_running' => 'läuft noch',
+    'break_error_job_running' => 'Während eines laufenden Einsatzes ist keine Pause möglich. Bitte beenden Sie zuerst den Einsatz.',
+    'break_error_manual_job' => 'In diesem Zeitraum liegt eine Pause des Fahrers (:from – :to). Bitte passen Sie die Zeiten an.',
 ];

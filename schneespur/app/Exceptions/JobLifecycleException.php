@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\Models\ShiftBreak;
 use RuntimeException;
 
 class JobLifecycleException extends RuntimeException
@@ -50,5 +51,26 @@ class JobLifecycleException extends RuntimeException
     public static function objectNotVisible(): self
     {
         return new self(__('job.object_not_visible'), self::OBJECT_NOT_VISIBLE);
+    }
+
+    /** Seit 1.4.0: Pause und Einsatz schließen sich aus. */
+    public static function breakDuringJob(): self
+    {
+        return new self(__('workshift.break_error_job_running'));
+    }
+
+    /** Seit 1.4.0: der nachgetragene Einsatz liegt in einer Pause des Fahrers. */
+    public static function manualJobDuringBreak(ShiftBreak $break): self
+    {
+        return new self(__('workshift.break_error_manual_job', [
+            'from' => format_datetime($break->started_at),
+            'to' => $break->ended_at ? format_datetime($break->ended_at) : __('workshift.break_still_running'),
+        ]));
+    }
+
+    /** Seit 1.4.0: das Einsatzende nennt einen Einsatz, den es für diesen Fahrer nicht gibt. */
+    public static function jobNotFound(): self
+    {
+        return new self(__('driver.error_job_not_found'));
     }
 }

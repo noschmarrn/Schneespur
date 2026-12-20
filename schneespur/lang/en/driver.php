@@ -210,4 +210,6 @@ return [
     'travel_toggle' => 'Enter travel time',
     'travel_minutes_placeholder' => 'Minutes',
     'phone_battery_low' => 'Phone battery (OwnTracks) :level % – please charge',
+    'break_ended_by_job' => 'Job started. Your break ended when the job began. If it was shorter, your office can correct it.',
+    'error_job_not_found' => 'The job to be ended was not found. Any job in progress stays open.',
 ];
