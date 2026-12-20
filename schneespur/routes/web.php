@@ -334,10 +334,17 @@ Route::middleware(['auth', 'dsgvo', 'driver'])->prefix('driver')->name('driver.'
             ->with(['objects' => fn ($q) => $visibility->scopeObjects($q, $user)])
             ->orderBy('name')
             ->get();
+        $home = app(\App\Services\DriverHome::class);
+        $recentCustomerIds = $home->recentCustomerIds($user);
+        // Zuletzt angefahrene zuerst, alle übrigen bleiben nach Namen.
+        $customers = $customers->sortBy(fn ($c) => ($i = $recentCustomerIds->search($c->id)) === false ? PHP_INT_MAX : $i)->values();
         $vehicles = \App\Models\Vehicle::orderBy('name')->get();
         $defaultVehicleId = $user->default_vehicle_id;
 
         return view('driver.dashboard', [
+            'recentCustomerIds' => $customers->count() > \App\Services\DriverHome::RECENT_CUSTOMERS ? $recentCustomerIds : collect(),
+            'dayClosing' => $home->dayClosing($user),
+            'weather' => $home->weather(),
             'shiftActive' => $shiftActive,
             'noObjectsAssigned' => $customers->isEmpty() && ! $visibility->seesAll($user),
             'customers' => $customers,

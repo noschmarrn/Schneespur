@@ -27,6 +27,8 @@ Drivers can record breaks, also without a signal, and get their own area with th
 - **Paid short breaks:** breaks up to a set number of minutes can count as working time. By default every break is deducted. A change applies to shifts that start afterwards.
 - **Shift export as PDF and CSV**, for the office under *Work Shifts* and for drivers in My Area. The PDF covers one driver and up to 500 shifts; the CSV has no limit.
 - Help pages for breaks, My Area, the reminder and the exports.
+- **A personal start for drivers:** a greeting with the stored weather, and after the shift the number of jobs and the working time of the day.
+- **Dashboard tiles are links.** Customers, drivers and vehicles open their list. In the lists a click anywhere on a row opens the entry.
 - Modules: events `ShiftBreakStarted` and `ShiftBreakEnded`.
 
 ### Changed
@@ -37,6 +39,12 @@ Drivers can record breaks, also without a signal, and get their own area with th
 - **Driver report:** shows shift time, breaks and working time. The sum of job durations, formerly *Total Work Hours* (“Gesamt-Arbeitsstunden”), is now called *Total Time on Jobs* (“Gesamt-Einsatzzeit”). The dashboard, the customer report and the customer portal use the same term.
 - A job cannot be added afterwards for a time in which the driver was on a break.
 - **The supplied privacy notice for drivers** now also covers shift and break times and the buffering of late locations for up to 24 hours. It no longer claims that the phone sends locations only during jobs: OwnTracks can send them at other times too, and the server discards them. Your own text and notices already confirmed stay as they are, and nobody has to confirm again. If you use your own text, check whether it needs these points.
+- **Lists fit phones and tablets.** Below 1024 pixels every row is a card, so nothing is cut off. On phones the filters of jobs and shifts are folded, and *Today*, *Yesterday* and the other shortcuts filter right away.
+- **Form fields in the office, the portal and the sign-in have a visible frame** and are large enough to tap.
+- **Driver view:** *Start job* and *End job* always stay visible at the bottom. Ending a job within its first minute asks for confirmation. A single customer is preselected, and the last three customers of the driver are listed first. Tablets in landscape use two columns.
+- The office and the driver view show your company name, the office also your logo, if they are set.
+- Buttons look the same across the office, and the German menu says *Automatische Aufgaben* instead of *Cronjobs*.
+- No page loads a font from another server (fonts.bunny.net) any more. The font was never used.
 - Pages load with far fewer database queries: the brand setting is read once per request instead of once per text.
 - Drivers can no longer edit their name and e-mail address or delete their account themselves; they find their details in My Area.
 - The English interface says *Privacy notice* and *Driver data export* instead of *GDPR …*.
@@ -64,6 +72,7 @@ Drivers can record breaks, also without a signal, and get their own area with th
 - After an update the dashboard no longer offers the version that has just been installed.
 - The driver view no longer hangs on *Uploading…* if the phone cannot read an image, and a photo whose upload fails is kept and sent again instead of being lost.
 - Password errors name the field in the chosen language, and the local backup target has a readable name.
+- The dialogs for deleting customers, objects and vehicles no longer show `<strong>` in their text.
 - Icon buttons and search fields have names for screen readers, and two pages fit small phone screens.
 
 ---

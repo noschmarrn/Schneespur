@@ -18,8 +18,7 @@ class ForecastService
 
     public function current(float $lat, float $lon): ?array
     {
-        $providerSlug = $this->registry->activeSlug();
-        $cacheKey = "weather_forecast_{$providerSlug}";
+        $cacheKey = $this->cacheKey();
         $cacheTtl = (int) Setting::get('weather_cache_ttl', self::DEFAULT_CACHE_TTL);
 
         try {
@@ -35,6 +34,17 @@ class ForecastService
 
             return $this->fetchViaProvider($lat, $lon);
         }
+    }
+
+    /** Nur, was schon gespeichert ist: die Fahreransicht darf nie auf den Wetterdienst warten. */
+    public function cached(): ?array
+    {
+        return rescue(fn () => Cache::get($this->cacheKey()), report: false);
+    }
+
+    private function cacheKey(): string
+    {
+        return 'weather_forecast_'.$this->registry->activeSlug();
     }
 
     private function fetchViaProvider(float $lat, float $lon): ?array

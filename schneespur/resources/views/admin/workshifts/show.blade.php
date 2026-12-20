@@ -68,7 +68,7 @@
         </div>
         @if ($workShift->jobs->isNotEmpty())
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200">
+                <table data-cards class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">
                         <tr>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('job.col_customer') }}</th>
@@ -100,7 +100,7 @@
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
-                                    <a href="{{ route('admin.jobs.show', $job) }}" class="text-indigo-600 hover:text-indigo-900">{{ __('workshift.view_job') }}</a>
+                                    <a data-row-link href="{{ route('admin.jobs.show', $job) }}" class="text-indigo-600 hover:text-indigo-900">{{ __('workshift.view_job') }}</a>
                                 </td>
                             </tr>
                         @endforeach

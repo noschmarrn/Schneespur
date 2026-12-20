@@ -47,7 +47,7 @@
             </select>
         </div>
         <div class="flex items-end gap-2">
-            <button type="submit" class="inline-flex items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700 focus:bg-gray-700 active:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">
+            <button type="submit" class="inline-flex items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-sm text-white hover:bg-gray-700 focus:bg-gray-700 active:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">
                 {{ __('alert.filter_btn') }}
             </button>
             <a href="{{ route('admin.alerts.index') }}" class="text-sm text-gray-600 hover:text-gray-900 underline">{{ __('alert.filter_reset') }}</a>
@@ -68,7 +68,7 @@
                           x-on:submit.prevent="if(confirm('{{ __('alert.bulk_confirm') }}')) $el.submit()">
                         @csrf
                         <input type="hidden" name="type" value="{{ $filters['type'] }}">
-                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-red-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-red-500 focus:bg-red-500 active:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition ease-in-out duration-150">
+                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-red-600 border border-transparent rounded-md font-semibold text-sm text-white hover:bg-red-500 focus:bg-red-500 active:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition ease-in-out duration-150">
                             {{ __('alert.btn_bulk_resolve') }} ({{ $counts[$filters['type']] ?? 0 }})
                         </button>
                     </form>
@@ -77,7 +77,7 @@
 
             <div class="bg-white overflow-hidden shadow-sm rounded-lg">
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
+                    <table data-cards class="min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50">
                             <tr>
                                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('alert.col_job') }}</th>
@@ -101,7 +101,7 @@
                                 @endphp
                                 <tr>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                        <a href="{{ route('admin.jobs.show', $job) }}" class="text-indigo-600 hover:text-indigo-900">
+                                        <a data-row-link href="{{ route('admin.jobs.show', $job) }}" class="text-indigo-600 hover:text-indigo-900">
                                             #{{ $job->id }} — {{ format_datetime($job->started_at) }}
                                         </a>
                                     </td>
@@ -139,7 +139,7 @@
                                                         <textarea name="note" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" placeholder="{{ __('alert.resolve_note_placeholder') }}"></textarea>
                                                     </div>
                                                     <div class="flex gap-2">
-                                                        <button type="submit" class="inline-flex items-center px-3 py-1.5 bg-indigo-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-500 focus:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">
+                                                        <button type="submit" class="inline-flex items-center px-3 py-1.5 bg-gray-800 border border-transparent rounded-md font-semibold text-sm text-white hover:bg-gray-700 focus:bg-gray-700 active:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">
                                                             {{ __('alert.btn_resolve_submit') }}
                                                         </button>
                                                         <button type="button" x-on:click="showForm = false" class="text-xs text-gray-600 hover:text-gray-900 underline">

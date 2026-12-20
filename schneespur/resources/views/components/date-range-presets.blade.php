@@ -10,11 +10,11 @@
 --}}
 @php($presetSeason = app(\App\Services\SeasonService::class)->currentOrLastSeason())
 <div x-data="datePresets('{{ $fromId }}', '{{ $toId }}', {{ $submit ? 'true' : 'false' }}, {{ app(\App\Services\Format\Formatter::class)->weekStartsOn() }}, '{{ $presetSeason->start->format('Y-m-d') }}', '{{ $presetSeason->end->format('Y-m-d') }}')" class="flex flex-wrap gap-2 mt-2">
-    <button type="button" x-on:click="today()" class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded hover:bg-gray-200 transition">{{ __('ui.date_preset_today') }}</button>
-    <button type="button" x-on:click="yesterday()" class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded hover:bg-gray-200 transition">{{ __('ui.date_preset_yesterday') }}</button>
-    <button type="button" x-on:click="lastWeek()" class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded hover:bg-gray-200 transition">{{ __('ui.date_preset_last_week') }}</button>
-    <button type="button" x-on:click="lastMonth()" class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded hover:bg-gray-200 transition">{{ __('ui.date_preset_last_month') }}</button>
-    <button type="button" x-on:click="currentSeason()" class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded hover:bg-gray-200 transition">{{ __('ui.date_preset_season') }}</button>
+    <button type="button" x-on:click="today()" class="inline-flex min-h-11 items-center rounded-full border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 transition lg:min-h-9 lg:px-3">{{ __('ui.date_preset_today') }}</button>
+    <button type="button" x-on:click="yesterday()" class="inline-flex min-h-11 items-center rounded-full border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 transition lg:min-h-9 lg:px-3">{{ __('ui.date_preset_yesterday') }}</button>
+    <button type="button" x-on:click="lastWeek()" class="inline-flex min-h-11 items-center rounded-full border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 transition lg:min-h-9 lg:px-3">{{ __('ui.date_preset_last_week') }}</button>
+    <button type="button" x-on:click="lastMonth()" class="inline-flex min-h-11 items-center rounded-full border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 transition lg:min-h-9 lg:px-3">{{ __('ui.date_preset_last_month') }}</button>
+    <button type="button" x-on:click="currentSeason()" class="inline-flex min-h-11 items-center rounded-full border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 transition lg:min-h-9 lg:px-3">{{ __('ui.date_preset_season') }}</button>
 </div>
 
 <script>
