@@ -177,4 +177,16 @@ class DriverPasswordTest extends TestCase
         $this->change()->assertSessionHasNoErrors();
         $this->assertNotSame($before, session()->getId());
     }
+
+    public function test_password_errors_name_the_field_readably(): void
+    {
+        app()->setLocale('de');
+        $this->actingAs($this->user('driver'))->put(route('password.update'), [
+            'current_password' => 'password', 'password' => 'kurz', 'password_confirmation' => 'kurz',
+        ])->assertSessionHasErrorsIn('updatePassword', ['password' => 'Das Feld Passwort muss mindestens 8 Zeichen lang sein.']);
+
+        $this->assertSame(array_keys(trans('validation.attributes', [], 'de')), array_keys(trans('validation.attributes', [], 'en')));
+        $this->assertSame('Aktuelles Passwort', trans('validation.attributes.current_password', [], 'de'));
+        $this->assertSame('E-Mail-Adresse', trans('validation.attributes.email', [], 'de'));
+    }
 }

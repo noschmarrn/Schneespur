@@ -155,7 +155,12 @@ return [
         ],
     ],
 
-    'attributes' => [],
+    'attributes' => [
+        'password'              => 'Passwort',
+        'current_password'      => 'Aktuelles Passwort',
+        'password_confirmation' => 'Passwort-Wiederholung',
+        'email'                 => 'E-Mail-Adresse',
+    ],
     'month_day' => 'Kein gültiges Datum (MM-TT).',
 
 ];

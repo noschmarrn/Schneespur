@@ -155,7 +155,12 @@ return [
         ],
     ],
 
-    'attributes' => [],
+    'attributes' => [
+        'password'              => 'password',
+        'current_password'      => 'current password',
+        'password_confirmation' => 'password confirmation',
+        'email'                 => 'e-mail address',
+    ],
     'month_day' => 'Not a valid date (MM-DD).',
 
 ];
