@@ -66,6 +66,9 @@ class ShiftBreakEditor
             $shift = $this->finishedShift($break->work_shift_id);
             // Das übergebene Modell kann veraltet sein: erst nach der Sperre lesen.
             $break = ShiftBreak::whereKey($break->id)->lockForUpdate()->firstOrFail();
+            if ($break->ended_at === null) {
+                throw ShiftBreakException::breakOpen();
+            }
             [$start, $end] = $this->range($shift, $start, $end);
             $direction($break, $start, $end);
             $this->assertFree($shift, $break, $start, $end);
@@ -80,6 +83,8 @@ class ShiftBreakEditor
 
     private function finishedShift(int $id): WorkShift
     {
+        // Wie startShift: erst der Fahrer, dann die Schicht, sonst sperren zwei Nachträge verschiedene Zeilen.
+        User::whereKey(WorkShift::findOrFail($id)->user_id)->lockForUpdate()->first();
         $shift = WorkShift::whereKey($id)->lockForUpdate()->firstOrFail();
 
         if ($shift->ended_at === null) {
@@ -92,8 +97,9 @@ class ShiftBreakEditor
     /** Die Datenbank kennt nur ganze Sekunden; Vergleiche mit gespeicherten Zeiten müssen das auch. */
     private function range(WorkShift $shift, CarbonInterface $start, CarbonInterface $end): array
     {
-        $start = Carbon::instance($start)->startOfSecond();
-        $end = Carbon::instance($end)->startOfSecond();
+        // Laravel speichert die Wanduhr: erst nach UTC, dann auf ganze Sekunden.
+        $start = Carbon::instance($start)->utc()->startOfSecond();
+        $end = Carbon::instance($end)->utc()->startOfSecond();
 
         if ($end->lte($start)) {
             throw ShiftBreakException::endNotAfterStart();

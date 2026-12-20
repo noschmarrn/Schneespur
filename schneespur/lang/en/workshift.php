@@ -45,4 +45,5 @@ return [
     'break_edit_overlaps_break' => 'There is already a break during this time (:from – :to). Please adjust the times.',
     'break_edit_not_extending' => 'A break can only be made longer: same or earlier start, same or later end, with at least one of them changed.',
     'break_edit_not_shortening' => 'A break can only be made shorter: the new period must lie within the current one and differ from it.',
+    'break_edit_open' => 'This break has not ended yet and cannot be changed.',
 ];

@@ -33,6 +33,11 @@ class ShiftBreakException extends RuntimeException
         return new self(__('workshift.break_edit_overlaps_break', self::period($from, $to)));
     }
 
+    public static function breakOpen(): self
+    {
+        return new self(__('workshift.break_edit_open'));
+    }
+
     public static function notExtending(): self
     {
         return new self(__('workshift.break_edit_not_extending'));

@@ -14,6 +14,7 @@ use App\Models\WorkShift;
 use App\Services\ShiftBreakEditor;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\Support\CreatesFormatFixtures;
 use Tests\TestCase;
@@ -218,5 +219,38 @@ class ShiftBreakEditorTest extends TestCase
             }
         }
         $this->assertSame(0, ShiftBreakChange::count());
+    }
+
+    public function test_non_utc_input_is_stored_and_checked_as_utc(): void
+    {
+        $this->makeJob('2026-12-21 13:00:00', '2026-12-21 14:00:00');
+        $local = fn (string $s) => Carbon::parse($s, 'UTC')->setTimezone('Europe/Berlin');
+
+        // 13:30-14:30 Berlin = 12:30-13:30 UTC: frei, und so gespeichert.
+        $b = $this->editor->add($this->shift, $this->driver, $local('2026-12-21 12:30:00'), $local('2026-12-21 12:45:00'));
+        $this->assertSame('2026-12-21 12:30:00', $b->fresh()->started_at->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-21 12:45:00', ShiftBreakChange::sole()->new_ended_at->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-21 12:30:00', DB::table('shift_breaks')->value('started_at'));
+
+        // 13:30 UTC in Berlin geschrieben liegt im Einsatz (13:00-14:00 UTC).
+        $this->expectException(ShiftBreakException::class);
+        $this->editor->add($this->shift, $this->driver, $local('2026-12-21 13:30:00'), $local('2026-12-21 13:45:00'));
+    }
+
+    public function test_open_break_on_finished_shift_blocks_extend_and_shorten_but_not_delete(): void
+    {
+        $b = $this->makeBreak('2026-12-21 12:00:00', null);
+        foreach ([
+            fn () => $this->editor->extend($b, $this->driver, $this->t('2026-12-21 11:50:00'), $this->t('2026-12-21 12:30:00')),
+            fn () => $this->editor->shorten($b, $this->admin, $this->t('2026-12-21 12:10:00'), $this->t('2026-12-21 12:30:00')),
+        ] as $call) {
+            try {
+                $call();
+                $this->fail('open break');
+            } catch (ShiftBreakException) {
+            }
+        }
+        $this->editor->delete($b, $this->admin);
+        $this->assertNull(ShiftBreak::find($b->id));
     }
 }

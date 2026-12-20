@@ -45,4 +45,5 @@ return [
     'break_edit_overlaps_break' => 'In diesem Zeitraum gibt es schon eine Pause (:from – :to). Bitte passen Sie die Zeiten an.',
     'break_edit_not_extending' => 'Eine Pause kann nur verlängert werden: früherer oder gleicher Beginn, späteres oder gleiches Ende, und mindestens eines davon geändert.',
     'break_edit_not_shortening' => 'Eine Pause kann nur gekürzt werden: der neue Zeitraum muss ganz im bisherigen liegen und sich von ihm unterscheiden.',
+    'break_edit_open' => 'Diese Pause ist noch nicht beendet und lässt sich nicht ändern.',
 ];
