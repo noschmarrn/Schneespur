@@ -73,6 +73,8 @@ export default defineConfig({
                         // fetch('/driver') ein frisches CSRF-Token, das nie aus
                         // dem Speicher kommen darf.
                         urlPattern: ({ request, sameOrigin, url }) => sameOrigin
+                            // Downloads nicht speichern, sie verdrängten Seiten aus den 50 Plätzen.
+                            && url.pathname !== '/driver/me/export'
                             && (url.pathname.startsWith('/driver/')
                                 || (url.pathname === '/driver' && request.mode === 'navigate')),
                         handler: 'NetworkFirst',

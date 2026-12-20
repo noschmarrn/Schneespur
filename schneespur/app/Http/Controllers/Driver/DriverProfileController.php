@@ -16,14 +16,8 @@ class DriverProfileController extends Controller
     {
         $user = $request->user();
 
-        $from = $request->query('from');
-        $to = $request->query('to');
-        if (! $request->hasAny(['from', 'to'])) {
-            $today = Carbon::now(LocalDay::zone());
-            $from = $today->copy()->startOfWeek(app(Formatter::class)->weekStartsOnCarbon())->format('Y-m-d');
-            $to = $today->format('Y-m-d');
-        }
-        [$fromUtc, $toUtc] = LocalDay::range(is_string($from) ? $from : null, is_string($to) ? $to : null);
+        [$from, $to] = self::period($request);
+        [$fromUtc, $toUtc] = LocalDay::range($from, $to);
 
         $rows = WorkTime::forDriver($user->id, $fromUtc, $toUtc);
         $confirmation = $user->latestDsgvoConfirmation();
@@ -40,5 +34,24 @@ class DriverProfileController extends Controller
                 ? markdown_safe(dsgvo_apply_company_placeholders($confirmation->notice_text_snapshot))
                 : null,
         ]);
+    }
+
+    /**
+     * Der gewählte Zeitraum, ohne Angabe die laufende Woche. Gilt auch für den Export.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    public static function period(Request $request): array
+    {
+        if (! $request->hasAny(['from', 'to'])) {
+            $today = Carbon::now(LocalDay::zone());
+
+            return [
+                $today->copy()->startOfWeek(app(Formatter::class)->weekStartsOnCarbon())->format('Y-m-d'),
+                $today->format('Y-m-d'),
+            ];
+        }
+
+        return array_map(fn ($date) => is_string($date) ? $date : null, [$request->query('from'), $request->query('to')]);
     }
 }

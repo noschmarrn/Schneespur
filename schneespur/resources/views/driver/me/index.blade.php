@@ -51,6 +51,11 @@
                     <span>{{ __('me.total') }}</span>
                     <span class="text-lg tabular-nums">{{ format_hours($totals['work_seconds']) }}</span>
                 </p>
+                <div class="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
+                    @foreach (['pdf' => __('export.shift_btn_pdf'), 'csv' => __('export.csv_btn_download')] as $format => $label)
+                        <a href="{{ route('driver.me.export', ['format' => $format, 'from' => $from, 'to' => $to]) }}" class="flex min-h-[44px] items-center justify-center rounded-lg bg-gray-700 px-4 text-center text-sm font-semibold text-gray-100 hover:bg-gray-600 transition">{{ $label }}</a>
+                    @endforeach
+                </div>
             @else
                 <p class="text-sm text-gray-400">{{ __('me.no_shifts') }}</p>
             @endif

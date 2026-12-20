@@ -33,6 +33,11 @@
 
     <div class="mt-6">
         @if ($shifts->count())
+            <div class="mb-3 flex flex-wrap justify-end gap-2">
+                @foreach (['pdf' => __('export.shift_btn_pdf'), 'csv' => __('export.csv_btn_download')] as $format => $label)
+                    <a href="{{ route('admin.workshifts.export', ['format' => $format] + request()->only(['user_id', 'started_after', 'started_before'])) }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">{{ $label }}</a>
+                @endforeach
+            </div>
             <div class="bg-white overflow-hidden shadow-sm rounded-lg">
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200">
