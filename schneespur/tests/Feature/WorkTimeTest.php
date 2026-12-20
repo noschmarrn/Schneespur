@@ -291,6 +291,9 @@ class WorkTimeTest extends TestCase
                 $covered += array_fill_keys(range($start, $end - 1), true);
             }
 
+            // Laufende Schicht quer darüber: verbindet alles, zählt selbst nichts, ihre Pausen schon.
+            $running = $this->shift($time(mt_rand(0, 100)), null);
+
             $before = $this->workTotal();
             $this->assertSame(count($covered) * 900, $before);
             foreach (range(1, 8) as $i) {
@@ -301,6 +304,10 @@ class WorkTimeTest extends TestCase
                 $break->update(['ended_at' => $time($end)]);
                 $this->assertLessThanOrEqual($added, $before = $this->workTotal());
             }
+
+            $pauseAt = $running->started_at->copy()->addMinutes(mt_rand(0, 180) * 15);
+            $this->addBreak($running, $pauseAt->format('Y-m-d H:i:s'), $pauseAt->addHours(2)->format('Y-m-d H:i:s'));
+            $this->assertLessThanOrEqual($before, $this->workTotal());
 
             $all = $this->rows();
             $byDay = [];

@@ -22,7 +22,7 @@ final class WorkTime
     public static function forDriver(int $userId, ?CarbonInterface $fromUtc, ?CarbonInterface $toUtc): array
     {
         return array_values(array_filter(
-            self::calculate(self::connectedShifts($userId, $fromUtc, $toUtc)),
+            self::rows($userId, $fromUtc, $toUtc),
             fn (ShiftWorkTime $row) => ($fromUtc === null || $row->shift->started_at->gte($fromUtc))
                 && ($toUtc === null || $row->shift->started_at->lt($toUtc)),
         ));
@@ -30,7 +30,7 @@ final class WorkTime
 
     public static function forShift(WorkShift $shift): ShiftWorkTime
     {
-        return self::calculate(self::connectedShifts($shift->user_id, $shift->started_at, $shift->started_at))[$shift->id];
+        return self::rows($shift->user_id, $shift->started_at, $shift->started_at)[$shift->id];
     }
 
     /**
@@ -48,17 +48,23 @@ final class WorkTime
         ];
     }
 
+    /** @return array<int, ShiftWorkTime> */
+    private static function rows(int $userId, ?CarbonInterface $from, ?CarbonInterface $to): array
+    {
+        // Einmal festhalten: sonst wüchse der Zeitraum bei laufender Schicht endlos mit der Uhr.
+        $now = now();
+
+        return self::calculate(self::connectedShifts($userId, $from, $to, $now), $now);
+    }
+
     /**
      * Alle Schichten, die den Zeitraum berühren, samt allen, die wiederum diese
      * berühren: sonst hinge das Ergebnis einer Zeile vom gefragten Zeitraum ab.
      *
      * @return Collection<int, WorkShift>
      */
-    private static function connectedShifts(int $userId, ?CarbonInterface $from, ?CarbonInterface $to): Collection
+    private static function connectedShifts(int $userId, ?CarbonInterface $from, ?CarbonInterface $to, CarbonInterface $now): Collection
     {
-        // Einmal festhalten: sonst wüchse der Zeitraum bei laufender Schicht endlos mit der Uhr.
-        $now = now();
-
         do {
             $shifts = WorkShift::where('user_id', $userId)
                 ->when($to, fn ($q) => $q->where('started_at', '<=', $to))
@@ -88,9 +94,9 @@ final class WorkTime
      * @param  Collection<int, WorkShift>  $shifts  nach Beginn
      * @return array<int, ShiftWorkTime> je Schicht-ID, Reihenfolge wie übergeben
      */
-    private static function calculate(Collection $shifts): array
+    private static function calculate(Collection $shifts, CarbonInterface $now): array
     {
-        $blocks = self::breakBlocks($shifts);
+        $blocks = self::breakBlocks($shifts, $now);
         $paidBreakIds = [];
         foreach ($blocks as $block) {
             if (! $block['deducted']) {
@@ -99,21 +105,29 @@ final class WorkTime
         }
 
         // Echte Schichten zuerst, Nachträge bekommen nur, was übrig bleibt.
+        // Innerhalb beider Gruppen steigt der Beginn, darum genügt dort das bisher späteste Ende.
         $rows = [];
-        $taken = [];
+        $realShares = [];
+        $coveredUntil = [false => PHP_INT_MIN, true => PHP_INT_MIN];
         foreach ($shifts->sortBy('is_manual') as $shift) {
             $share = [];
             if ($shift->ended_at !== null) {
-                $share = self::without([$shift->started_at->getTimestamp(), $shift->ended_at->getTimestamp()], $taken);
-                array_push($taken, ...$share);
+                $end = $shift->ended_at->getTimestamp();
+                $start = max($shift->started_at->getTimestamp(), $coveredUntil[$shift->is_manual]);
+                $coveredUntil[$shift->is_manual] = max($end, $coveredUntil[$shift->is_manual]);
+                $share = self::without($start, $end, $shift->is_manual ? $realShares : []);
+                if (! $shift->is_manual) {
+                    array_push($realShares, ...$share);
+                }
             }
 
-            $shiftSeconds = array_sum(array_map(fn ($part) => $part[1] - $part[0], $share));
+            $shiftSeconds = 0;
             $breakSeconds = 0;
             $deductedSeconds = 0;
-            foreach ($share as [$start, $end]) {
-                foreach ($blocks as $block) {
-                    $overlap = max(0, min($end, $block['end']) - max($start, $block['start']));
+            foreach ($share as ['start' => $start, 'end' => $end]) {
+                $shiftSeconds += $end - $start;
+                foreach (self::overlapping($blocks, $start, $end) as $block) {
+                    $overlap = min($end, $block['end']) - max($start, $block['start']);
                     $breakSeconds += $overlap;
                     $deductedSeconds += $block['deducted'] ? $overlap : 0;
                 }
@@ -143,18 +157,20 @@ final class WorkTime
      * @param  Collection<int, WorkShift>  $shifts
      * @return list<array{start:int, end:int, limit:int, ids:array<int, true>, deducted:bool}>
      */
-    private static function breakBlocks(Collection $shifts): array
+    private static function breakBlocks(Collection $shifts, CarbonInterface $now): array
     {
         $breaks = [];
         foreach ($shifts as $shift) {
-            $shiftEnd = $shift->ended_at ?? now();
+            $shiftStart = $shift->started_at->getTimestamp();
+            $shiftEnd = ($shift->ended_at ?? $now)->getTimestamp();
             foreach ($shift->breaks as $break) {
                 // Eine offene Pause reicht bis jetzt bzw. Schichtende; außerhalb der eigenen Schicht zählt nichts.
-                $start = $break->started_at->max($shift->started_at)->getTimestamp();
-                $end = ($break->ended_at ?? $shiftEnd)->min($shiftEnd)->getTimestamp();
+                $start = max($break->started_at->getTimestamp(), $shiftStart);
+                $breakEnd = $break->ended_at?->getTimestamp();
+                $end = min($breakEnd ?? $shiftEnd, $shiftEnd);
                 if ($end > $start) {
                     // Offene Pausen gelten nie als bezahlt, ihre Dauer steht noch nicht fest.
-                    $limit = $break->ended_at === null ? -1 : $shift->paid_break_max_minutes * 60;
+                    $limit = $breakEnd === null ? -1 : $shift->paid_break_max_minutes * 60;
                     $breaks[] = ['start' => $start, 'end' => $end, 'limit' => $limit, 'ids' => [$break->id => true]];
                 }
             }
@@ -177,22 +193,51 @@ final class WorkTime
     }
 
     /**
-     * @param  array{0:int, 1:int}  $interval
-     * @param  list<array{0:int, 1:int}>  $taken
-     * @return list<array{0:int, 1:int}> was von $interval übrig bleibt
+     * @param  list<array{start:int, end:int}>  $taken  sortiert, überschneidungsfrei
+     * @return list<array{start:int, end:int}> was von [$start, $end) übrig bleibt
      */
-    private static function without(array $interval, array $taken): array
+    private static function without(int $start, int $end, array $taken): array
     {
-        $parts = [$interval];
-        foreach ($taken as [$start, $end]) {
-            $rest = [];
-            foreach ($parts as [$partStart, $partEnd]) {
-                $rest[] = [$partStart, min($partEnd, $start)];
-                $rest[] = [max($partStart, $end), $partEnd];
+        $parts = [];
+        foreach (self::overlapping($taken, $start, $end) as $cut) {
+            if ($cut['start'] > $start) {
+                $parts[] = ['start' => $start, 'end' => $cut['start']];
             }
-            $parts = array_filter($rest, fn ($part) => $part[1] > $part[0]);
+            $start = $cut['end'];
+        }
+        if ($end > $start) {
+            $parts[] = ['start' => $start, 'end' => $end];
         }
 
-        return array_values(array_filter($parts, fn ($part) => $part[1] > $part[0]));
+        return $parts;
+    }
+
+    /**
+     * Binäre Suche statt Durchlauf: bei Jahren an Schichten wüchse die Rechenzeit sonst quadratisch.
+     *
+     * @template T of array{start:int, end:int}
+     *
+     * @param  list<T>  $intervals  sortiert, überschneidungsfrei
+     * @return list<T> die Intervalle, die [$start, $end) schneiden
+     */
+    private static function overlapping(array $intervals, int $start, int $end): array
+    {
+        $low = 0;
+        $high = count($intervals);
+        while ($low < $high) {
+            $middle = intdiv($low + $high, 2);
+            if ($intervals[$middle]['end'] <= $start) {
+                $low = $middle + 1;
+            } else {
+                $high = $middle;
+            }
+        }
+
+        $found = [];
+        for ($i = $low; isset($intervals[$i]) && $intervals[$i]['start'] < $end; $i++) {
+            $found[] = $intervals[$i];
+        }
+
+        return $found;
     }
 }
