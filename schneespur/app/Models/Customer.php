@@ -38,6 +38,12 @@ class Customer extends Authenticatable
         'remember_token',
     ];
 
+    /** Anrede in Mails: Ansprechpartner des Objekts, sonst des Kunden, sonst der Kunde – nie der Objektname. */
+    public function greetingName(?CustomerObject $object = null): string
+    {
+        return $object?->contact_name ?: $this->contact_name ?: $this->name;
+    }
+
     protected function casts(): array
     {
         return [

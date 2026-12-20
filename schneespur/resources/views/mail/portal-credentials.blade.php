@@ -1,5 +1,5 @@
 <x-mail::message>
-{{ __('notification.greeting', ['name' => $customer->contact_name ?? $customer->name]) }}
+{{ __('notification.greeting', ['name' => $customer->greetingName()]) }}
 
 @if($isReset)
 {{ __('notification.portal_credentials_reset_body') }}

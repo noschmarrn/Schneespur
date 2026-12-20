@@ -1,6 +1,5 @@
 <x-mail::message>
-@php $mailContact = $customerObject ?? $customer; @endphp
-{{ __('notification.greeting', ['name' => $mailContact->contact_name ?? $mailContact->name ?? $customer->name]) }}
+{{ __('notification.greeting', ['name' => $customer->greetingName($customerObject)]) }}
 
 @if($customerObject)
 {{ __('notification.customer_report_object_body', [

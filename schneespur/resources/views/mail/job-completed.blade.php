@@ -1,6 +1,5 @@
 <x-mail::message>
-@php $mailContact = $job->customerObject ?? $job->customer; @endphp
-{{ __('notification.greeting', ['name' => $mailContact->contact_name ?? $mailContact->name ?? '']) }}
+{{ __('notification.greeting', ['name' => $job->customer->greetingName($job->customerObject)]) }}
 
 @if($isWeatherUpdate)
 {{ __('notification.weather_update_note') }}
